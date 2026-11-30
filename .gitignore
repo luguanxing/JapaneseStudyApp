@@ -1,0 +1,34 @@
+# ---- 不上传的内容（README「没有上传的内容」里有说明）----
+# GENKI 教材音频切出来的假名录音、本地生成的例词音频：有版权，只给自己学习用
+/audio/
+# 安装包：构建产物，而且会把本机的 audio/ 一起打包进去
+*.ipa
+
+# 密钥与签名文件
+keys.env
+.env
+.env.*
+*.mobileprovision
+*.provisionprofile
+*.p12
+*.p8
+
+# 本机设置
+.claude/settings.local.json
+.DS_Store
+._*
+
+# Xcode 用户状态与构建产物
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.xcarchive/
+*.dSYM/
+*.dSYM.zip
+
+# Python / Node
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/

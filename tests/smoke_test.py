@@ -1,0 +1,490 @@
+"""界面冒烟测试：用 WebKit（Safari 内核）模拟 iPhone 13 打开 index.html，把五十音表和随机测试点一遍。
+运行：python3 tests/smoke_test.py      （需要 pip install playwright && playwright install webkit）
+"""
+import functools
+import http.server
+import pathlib
+import re
+import sys
+import threading
+import time
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+# 记录页面实际调用的播放：<audio> 播了哪个文件、什么速度；系统语音念了什么
+RECORD_PLAYBACK = """
+window.__plays = [];
+const realPlay = HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play = function () {
+  window.__plays.push({ src: this.currentSrc || this.src, rate: this.playbackRate });
+  return realPlay.call(this);
+};
+window.__spoken = [];
+if (window.SpeechSynthesis) {  // WebKit 不让改实例上的方法，只能改原型
+  const realSpeak = SpeechSynthesis.prototype.speak;
+  SpeechSynthesis.prototype.speak = function (u) { window.__spoken.push(u.text); return realSpeak.call(this, u); };
+}
+"""
+
+
+def kana_audio(kana):
+    """假名对应的音频文件（独立按规则算，不用页面的代码）：片假名按平假名算，を・ぢ・づ 用 お・じ・ず 的。"""
+    hira = ''.join(chr(ord(c) - 0x60) if 0x30A1 <= ord(c) <= 0x30F6 else c for c in kana)
+    hira = {'を': 'お', 'ぢ': 'じ', 'づ': 'ず'}.get(hira, hira)
+    return 'audio/kana/' + '-'.join(f'{ord(c):x}' for c in hira) + '.mp3'
+
+
+def plays_after_click(page, selector, wait=300):
+    """清空播放记录，点一下，等 wait 毫秒，返回这一下引起的播放。"""
+    page.evaluate('window.__plays = []')
+    page.click(selector)
+    page.wait_for_timeout(wait)
+    return page.evaluate('window.__plays')
+
+
+# 笔顺：这个范围里的笔画是不是都写完了（每笔的虚线偏移都收到 0）
+ALL_DRAWN = """sel => [...document.querySelectorAll(sel + ' .ink path')]
+  .every(p => Math.abs(parseFloat(getComputedStyle(p).strokeDashoffset) || 0) < 0.5)"""
+
+
+def all_drawn(page, sel='#detail .stroke-set'):
+    return page.evaluate(ALL_DRAWN, sel)
+
+
+def wait_all_drawn(page, sel='#detail .stroke-set'):
+    page.wait_for_function(ALL_DRAWN, arg=sel, timeout=15000)
+
+
+# 等到第 2 笔正在写（第 1 笔已写完），读出这两笔的颜色，和页面的强调色（红）、墨色（黑）
+COLORS_WHILE_WRITING_2ND = """async sel => {
+  const paths = [...document.querySelectorAll(sel + ' .ink path')];
+  const offset = p => parseFloat(getComputedStyle(p).strokeDashoffset) || 0;
+  const resolve = v => { const d = document.createElement('div'); d.style.color = v; document.body.append(d);
+                         const c = getComputedStyle(d).color; d.remove(); return c; };
+  for (let i = 0; i < 900; i++) {
+    const o = offset(paths[1]);
+    if (offset(paths[0]) < 0.5 && o > 1 && o < paths[1].getTotalLength()) {
+      return { writing: getComputedStyle(paths[1]).stroke, done: getComputedStyle(paths[0]).stroke,
+               accent: resolve('var(--accent)'), ink: resolve('var(--ink)') };
+    }
+    await new Promise(r => requestAnimationFrame(r));
+  }
+  return null;
+}"""
+
+# 点一下这组格子（重写），读出每一笔什么时候开始写、写多久（毫秒）
+REPLAY_TIMING = """sel => {
+  const set = document.querySelector(sel);
+  set.click();
+  return [...set.querySelectorAll('.ink path')].map(p => {
+    const t = p.getAnimations()[0].effect.getTiming();
+    return [t.delay, t.duration];
+  });
+}"""
+
+
+# 顺序播放用：不真的出声。<audio> 一 play 就记下放的是哪个文件；「放完了」(ended) 由测试来触发
+FAKE_AUDIO = """
+window.__plays = [];
+HTMLMediaElement.prototype.play = function () {
+  window.__plays.push([this.src, this.playbackRate]);
+  window.__media = this;
+  return Promise.resolve();
+};
+"""
+
+# 高亮的格子能不能看见：整格在顶栏下面、底栏上面
+READING_IN_VIEW = """() => {
+  const r = document.querySelector('#chart .cell.reading').getBoundingClientRect();
+  return r.top >= document.querySelector('.top').getBoundingClientRect().bottom &&
+         r.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top;
+}"""
+
+# 高亮格子的底色、边框，和页面的浅红底（--accent-soft）、红色（--accent）
+READING_LOOK = """() => {
+  const resolve = (prop, v) => { const d = document.createElement('div'); d.style[prop] = v; document.body.append(d);
+                                 const c = getComputedStyle(d)[prop]; d.remove(); return c; };
+  const s = getComputedStyle(document.querySelector('#chart .cell.reading'));
+  return { bg: s.backgroundColor, border: s.borderTopColor,
+           soft: resolve('backgroundColor', 'var(--accent-soft)'), accent: resolve('color', 'var(--accent)') };
+}"""
+
+
+def reading(page):
+    """正在读（高亮）的格子。"""
+    return page.eval_on_selector_all('#chart .cell.reading', 'cs => cs.map(c => c.dataset.kana)')
+
+
+def played(page):
+    """放过的文件，按顺序（去掉 http://主机/ 前缀）。"""
+    return [src.split('/', 3)[3] for src, _ in page.evaluate('window.__plays')]
+
+
+def rates(page):
+    """每次放的倍速，按顺序。"""
+    return [rate for _, rate in page.evaluate('window.__plays')]
+
+
+def finish_clip(page):
+    """当前这个音放完了：触发 ended，再把页面里的时间往前拨 1 秒（读完一个会停一下再读下一个）。"""
+    page.evaluate("window.__media.dispatchEvent(new Event('ended'))")
+    page.clock.run_for(1000)
+
+
+def check_play_all(browser, p, url):
+    """五十音表的「播放」：从第一个字开始一个个读，读到哪个格子就高亮哪个；平假名、片假名都能用。"""
+    context = browser.new_context(**p.devices['iPhone 13'])
+    context.add_init_script(FAKE_AUDIO)
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.clock.install()
+    page.goto(url, wait_until='domcontentloaded')
+
+    # 「播放」在「点格子听 GENKI 原声」那一行的右边，倍速下拉框紧挨在它右边、靠最右
+    btn = page.locator('#play-all')
+    expect(btn).to_have_text('播放')
+    b, r = btn.bounding_box(), page.locator('#play-rate').bounding_box()
+    hint, chart = page.locator('.chart-bar .hint').bounding_box(), page.locator('#chart').bounding_box()
+    assert abs((r['x'] + r['width']) - (chart['x'] + chart['width'])) <= 1, (r, chart)
+    assert 0 <= r['x'] - (b['x'] + b['width']) <= 12, ('倍速不在播放右边', b, r)
+    for box in (b, r):
+        assert box['y'] < hint['y'] + hint['height'] and hint['y'] < box['y'] + box['height'], ('不在同一行', box, hint)
+
+    # 点「播放」：读 あ，あ 那格高亮（浅红底、红边），按钮变成「停止」
+    btn.click()
+    assert played(page) == [kana_audio('あ')], played(page)
+    assert reading(page) == ['あ']
+    look = page.evaluate(READING_LOOK)
+    assert look['bg'] == look['soft'] and look['border'] == look['accent'], look
+    expect(btn).to_have_text('停止')
+
+    # あ 放完，停一下读 い：高亮跟着走
+    finish_clip(page)
+    assert played(page) == [kana_audio(k) for k in 'あい'], played(page)
+    assert reading(page) == ['い']
+
+    # 切到片假名：高亮留在同一格（イ），接着读 ウ
+    page.click('[data-script="kata"]')
+    assert reading(page) == ['イ']
+    finish_clip(page)
+    assert played(page)[-1] == kana_audio('ウ') and reading(page) == ['ウ'], (played(page), reading(page))
+
+    # 一直读到下面看不见的 ル（ら行）：页面跟着滚，高亮的格子不被顶栏、底栏挡住
+    for _ in range(38):
+        finish_clip(page)
+    assert reading(page) == ['ル'], reading(page)
+    for _ in range(30):  # 平滑滚动要一点时间
+        if page.evaluate(READING_IN_VIEW):
+            break
+        page.wait_for_timeout(100)
+    assert page.evaluate(READING_IN_VIEW), '读到的格子被挡住了，页面没跟着滚'
+
+    # 再点一下「停止」：高亮没了，按钮变回「播放」，不再往下读
+    btn.click()
+    expect(btn).to_have_text('播放')
+    assert reading(page) == []
+    n = len(played(page))
+    finish_clip(page)
+    assert len(played(page)) == n, played(page)[n:]
+
+    # 再点「播放」从头读；读的时候点别的格子：顺序播放停下，只放点的那个
+    btn.click()
+    assert played(page)[n:] == [kana_audio('ア')] and reading(page) == ['ア'], (played(page)[n:], reading(page))
+    page.click('#chart .cell[data-kana="カ"]')
+    expect(btn).to_have_text('播放')
+    assert reading(page) == []
+    finish_clip(page)
+    assert played(page)[n:] == [kana_audio('ア'), kana_audio('カ')], played(page)[n:]
+
+    # 读的时候切到别的页：停下
+    btn.click()
+    page.click('[data-tab="quiz"]')
+    page.click('[data-tab="chart"]')
+    expect(btn).to_have_text('播放')
+    assert reading(page) == []
+    n = len(played(page))
+    finish_clip(page)
+    assert len(played(page)) == n, played(page)[n:]
+
+    # 平假名从头读到尾：表里 104 个字按顺序每个读一遍，读完按钮变回「播放」
+    page.click('[data-script="hira"]')
+    order = page.eval_on_selector_all('#chart .cell[data-kana]', 'cs => cs.map(c => c.dataset.kana)')
+    assert len(order) == 104
+    page.evaluate('window.__plays = []')
+    btn.click()
+    for _ in range(len(order) - 1):
+        finish_clip(page)
+    assert reading(page) == [order[-1]], reading(page)
+    finish_clip(page)
+    assert played(page) == [kana_audio(k) for k in order]
+    assert reading(page) == []
+    expect(btn).to_have_text('播放')
+
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+
+def check_play_rate(browser, p, url):
+    """「播放」右边的倍速：默认 1x，还有 1.5x、2x。声音和两个字之间的停顿一起变快；记住选的；单点格子还是原速。"""
+    context = browser.new_context(**p.devices['iPhone 13'])
+    context.add_init_script(FAKE_AUDIO)
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.clock.install()
+    page.goto(url, wait_until='domcontentloaded')
+    page.clock.pause_at(time.time() * 1000 + 60_000)  # 停住页面里的时间，只在测试拨动时往前走
+    ended = "window.__media.dispatchEvent(new Event('ended'))"
+
+    rate = page.locator('#play-rate')
+    expect(rate.locator('option')).to_have_text(['1x', '1.5x', '2x'])
+    expect(rate).to_have_value('1')
+
+    # 1x：原速放，读完停 0.4 秒再读下一个
+    page.click('#play-all')
+    assert rates(page) == [1], rates(page)
+    page.evaluate(ended)
+    page.clock.run_for(350)
+    assert rates(page) == [1], '1x 停顿不到 0.4 秒就读下一个了'
+    page.clock.run_for(100)
+    assert rates(page) == [1, 1], rates(page)
+
+    # 读的时候换成 2x：正在放的马上变快；下一个 2 倍速放，停顿也减半（0.2 秒）
+    rate.select_option('2')
+    assert page.evaluate('window.__media.playbackRate') == 2
+    page.evaluate(ended)
+    page.clock.run_for(150)
+    assert rates(page) == [1, 1], '2x 停顿不到 0.2 秒就读下一个了'
+    page.clock.run_for(100)
+    assert rates(page) == [1, 1, 2], ('2x 停顿没有减半', rates(page))
+
+    # 倍速只管「播放」：单点一个格子还是原速
+    page.click('#chart .cell[data-kana="か"]')
+    assert rates(page)[-1] == 1, rates(page)
+
+    # 刷新后还是 2x，接着用
+    page.reload(wait_until='domcontentloaded')
+    expect(rate).to_have_value('2')
+    page.click('#play-all')
+    assert rates(page) == [2], rates(page)
+    page.click('#play-all')
+
+    # 1.5x
+    rate.select_option('1.5')
+    page.evaluate('window.__plays = []')
+    page.click('#play-all')
+    assert rates(page) == [1.5], rates(page)
+    page.click('#play-all')
+
+    # 存的值不对（手动改坏、以后改了选项）就用 1x
+    page.evaluate("""localStorage.setItem('gojuon:v1', JSON.stringify(
+        Object.assign(JSON.parse(localStorage.getItem('gojuon:v1') || '{}'), { rate: 3 })))""")
+    page.reload(wait_until='domcontentloaded')
+    expect(rate).to_have_value('1')
+
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+
+def serve(root):
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+    class Server(http.server.ThreadingHTTPServer):
+        def handle_error(self, request, client_address):
+            # 页面换音频、刷新时浏览器会掐断还没下载完的请求，不算错
+            if not isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
+                super().handle_error(request, client_address)
+    server = Server(('127.0.0.1', 0), functools.partial(Quiet, directory=str(root)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+# 平假名清音参考表（GENKI 写法），用来核对揭晓出来的读音
+BASIC = dict(t.split(':') for t in (
+    'あ:a い:i う:u え:e お:o か:ka き:ki く:ku け:ke こ:ko さ:sa し:shi す:su せ:se そ:so '
+    'た:ta ち:chi つ:tsu て:te と:to な:na に:ni ぬ:nu ね:ne の:no は:ha ひ:hi ふ:fu へ:he ほ:ho '
+    'ま:ma み:mi む:mu め:me も:mo や:ya ゆ:yu よ:yo ら:ra り:ri る:ru れ:re ろ:ro わ:wa を:o ん:n'
+).split())
+
+
+def main():
+    server = serve(ROOT)
+    url = f'http://127.0.0.1:{server.server_address[1]}/index.html'
+    with sync_playwright() as p:
+        browser = p.webkit.launch()
+        context = browser.new_context(**p.devices['iPhone 13'])
+        context.add_init_script(RECORD_PLAYBACK)
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(url, wait_until='domcontentloaded')
+
+        # 五十音表：清音 46 + 浊音・半浊音 25 + 拗音 33
+        expect(page.locator('#chart .cell[data-kana]')).to_have_count(104)
+        expect(page.locator('#chart .cell[data-kana="し"]')).to_contain_text('shi')
+        expect(page.locator('#chart .cell[data-kana="ん"]')).to_contain_text('n')
+
+        # 切到片假名，表跟着变
+        page.click('[data-script="kata"]')
+        expect(page.locator('#chart .cell[data-kana="シ"]')).to_contain_text('shi')
+        expect(page.locator('#chart .cell[data-kana="し"]')).to_have_count(0)
+        page.click('[data-script="hira"]')
+
+        # 随机测试：先只出字，按钮是「显示读音」
+        page.click('[data-tab="quiz"]')
+        progress, kana, romaji = page.locator('#quiz-progress'), page.locator('#quiz-kana'), page.locator('#quiz-romaji')
+        button = page.locator('#quiz-btn')
+        expect(progress).to_have_text(re.compile(r'^1 / 46'))
+        expect(romaji).to_be_hidden()
+        expect(button).to_have_text('显示读音')
+
+        # 按一下：显示正确读音，字不换
+        first = kana.inner_text()
+        button.click()
+        expect(romaji).to_be_visible()
+        expect(romaji).to_have_text(BASIC[first])
+        expect(kana).to_have_text(first)
+        expect(button).to_have_text('下一个')
+
+        # 再按一下：换下一个字，读音又藏起来
+        button.click()
+        expect(progress).to_have_text(re.compile(r'^2 / 46'))
+        expect(romaji).to_be_hidden()
+        assert kana.inner_text() != first, '第二下应该换字'
+
+        # 点字卡本身也能显示读音
+        page.click('#quiz-card')
+        expect(romaji).to_be_visible()
+        expect(romaji).to_have_text(BASIC[kana.inner_text()])
+
+        # 勾选浊音：重新打乱出题，总数变成 71
+        page.locator('#opt-dakuten').check()
+        expect(progress).to_have_text(re.compile(r'^1 / 71'))
+        expect(romaji).to_be_hidden()
+
+        # 刷新后设置还在（停在随机测试、带浊音）
+        page.reload(wait_until='domcontentloaded')
+        expect(page.locator('#view-quiz')).to_be_visible()
+        expect(progress).to_have_text(re.compile(r'^1 / 71'))
+
+        # 详情：平假名、片假名写在一起；用不着平/片切换
+        page.click('[data-tab="detail"]')
+        expect(page.locator('#view-detail')).to_be_visible()
+        expect(page.locator('.seg')).to_be_hidden()
+        cells = page.locator('#detail-grid .cell[data-kana]')
+        expect(cells).to_have_count(104)
+        expect(page.locator('#detail-grid .cell[data-kana="あ"]')).to_contain_text('ア')
+
+        # 点开 あ：看到罗马字和两个字源
+        page.click('#detail-grid .cell[data-kana="あ"]')
+        sheet = page.locator('#detail')
+        expect(sheet).to_be_visible()
+        expect(page.locator('#detail-hira')).to_have_text('あ')
+        expect(page.locator('#detail-kata')).to_have_text('ア')
+        expect(page.locator('#detail-romaji')).to_have_text('a')
+        expect(sheet).to_contain_text('安')
+        expect(sheet).to_contain_text('阿')
+
+        # 笔顺：平假名 あ 3 笔、片假名 ア 2 笔，带编号；打开时一笔一笔写出来
+        hira_set = page.locator('#detail .stroke-set[data-script="hira"]')
+        kata_set = page.locator('#detail .stroke-set[data-script="kata"]')
+        expect(hira_set.locator('.ink path')).to_have_count(3)
+        expect(kata_set.locator('.ink path')).to_have_count(2)
+        expect(hira_set.locator('.nums text')).to_have_text(['1', '2', '3'])
+        expect(kata_set.locator('.nums text')).to_have_text(['1', '2'])
+        assert not all_drawn(page), '刚打开就全写完了，没有一笔一笔写'
+        # 为了看清笔顺：格子够大；正在写的那一笔是红色、写完的是黑色，一眼看出写到第几笔
+        assert hira_set.locator('.stroke-svg').bounding_box()['width'] >= 140
+        c = page.evaluate(COLORS_WHILE_WRITING_2ND, '#detail .stroke-set[data-script="hira"]')
+        assert c and c['writing'] == c['accent'] and c['done'] == c['ink'], c
+        wait_all_drawn(page)
+        # 写得慢、一次只写一笔：点一下平假名重写，每笔至少写 0.5 秒，写完停至少 0.3 秒才写下一笔
+        timing = page.evaluate(REPLAY_TIMING, '#detail .stroke-set[data-script="hira"]')
+        assert all(duration >= 500 for _, duration in timing), timing
+        assert all(timing[i + 1][0] >= sum(timing[i]) + 300 for i in range(len(timing) - 1)), timing
+        wait_all_drawn(page)
+        # 点片假名那格，重新写一遍
+        kata_set.click()
+        assert not all_drawn(page, '#detail .stroke-set[data-script="kata"]'), '点了没有重写'
+        wait_all_drawn(page)
+
+        # 点「长得像」里的 お 跳过去；系统开了「减弱动态效果」时不自动写，直接显示写好的字
+        page.emulate_media(reduced_motion='reduce')
+        page.click('#detail .alike [data-kana="お"]')
+        expect(page.locator('#detail-hira')).to_have_text('お')
+        expect(sheet).to_contain_text('於')
+        assert all_drawn(page), '减弱动态效果时应该直接显示写好的字'
+        page.emulate_media(reduced_motion='no-preference')
+        # 再点下一个是 か，又一笔一笔写
+        page.click('#detail-next')
+        expect(page.locator('#detail-hira')).to_have_text('か')
+        assert not all_drawn(page), '翻到下一个没有重新写'
+
+        # 拗音没有自己的字源，写明由哪两个字拼成
+        page.click('#detail-close')
+        expect(sheet).to_be_hidden()
+        page.click('#detail-grid .cell[data-kana="しょ"]')
+        expect(page.locator('#detail-kata')).to_have_text('ショ')
+        expect(sheet).to_contain_text('拼成')
+        expect(page.locator('#detail .stroke-svg')).to_have_count(4)  # し ょ シ ョ 各一格
+        page.click('#detail-close')
+
+        # 回到五十音表，平/片切换又出现
+        page.click('[data-tab="chart"]')
+        expect(page.locator('.seg')).to_be_visible()
+
+        # 读音：点一下只放一遍、正常速度；没有「一遍/两遍/放慢」开关了
+        # （以前的版本会存 voice 设置，手机上存过「两遍」也不管）
+        page.evaluate("""localStorage.setItem('gojuon:v1', JSON.stringify(
+            Object.assign(JSON.parse(localStorage.getItem('gojuon:v1') || '{}'), { voice: 'twice' })))""")
+        page.reload(wait_until='domcontentloaded')
+        plays = plays_after_click(page, '#chart .cell[data-kana="あ"]', wait=2000)
+        assert [(x['src'].endswith(kana_audio('あ')), x['rate']) for x in plays] == [(True, 1)], plays
+        expect(page.locator('[data-voice]')).to_have_count(0)
+
+        # 随机测试：按「显示读音」时自动放这个字的原声
+        page.click('[data-tab="quiz"]')
+        expect(page.locator('#quiz-btn')).to_have_text('显示读音')
+        shown = page.locator('#quiz-kana').inner_text()
+        plays = plays_after_click(page, '#quiz-btn')
+        assert [x['src'].endswith(kana_audio(shown)) for x in plays] == [True], ('显示读音没自动放', shown, plays)
+        # 「听发音」再听一遍
+        plays = plays_after_click(page, '#quiz-speak')
+        assert plays and plays[0]['src'].endswith(kana_audio(shown)), (shown, plays)
+        # 按「下一个」换字时不放（不然等于先说了答案）
+        plays = plays_after_click(page, '#quiz-btn')
+        assert plays == [], ('换字时不该放', plays)
+        # 点字卡揭晓也一样自动放
+        shown = page.locator('#quiz-kana').inner_text()
+        plays = plays_after_click(page, '#quiz-card')
+        assert [x['src'].endswith(kana_audio(shown)) for x in plays] == [True], ('点字卡揭晓没自动放', shown, plays)
+
+        # 详情：点开一个字就自动放它的原声
+        page.click('[data-tab="detail"]')
+        plays = plays_after_click(page, '#detail-grid .cell[data-kana="ね"]')
+        assert [x['src'].endswith(kana_audio('ね')) for x in plays] == [True], plays
+        # 「听发音」再听一遍；例词暂时用系统语音
+        plays = plays_after_click(page, '#detail-speak')
+        assert plays and plays[0]['src'].endswith(kana_audio('ね')), plays
+        page.click('#detail [data-say="ねこ"]')
+        assert 'ねこ' in page.evaluate('window.__spoken')
+        # 点「长得像」里的字、翻到下一个，也自动放
+        plays = plays_after_click(page, '#detail .alike [data-kana="れ"]')
+        assert [x['src'].endswith(kana_audio('れ')) for x in plays] == [True], plays
+        plays = plays_after_click(page, '#detail-next')
+        assert [x['src'].endswith(kana_audio('ろ')) for x in plays] == [True], plays
+        page.click('#detail-close')
+
+        assert not errors, f'页面报错：{errors}'
+        check_play_all(browser, p, url)
+        check_play_rate(browser, p, url)
+        browser.close()
+    server.shutdown()
+    print('界面冒烟测试通过')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,69 @@
+// 笔顺数据（strokes.js，由 tools/make_strokes.py 从 KanjiVG 生成）的单元测试。运行：node --test
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Kana = require('../kana.js');
+const Strokes = require('../strokes.js');
+
+// 参考笔画数：按标准写法手抄，不从数据里来
+const HIRA_COUNT = 'あ3 い2 う2 え2 お3 か3 き4 く1 け3 こ2 さ3 し1 す2 せ3 そ1 た4 ち2 つ1 て1 と2 な4 に3 ぬ2 ね2 の1 は3 ひ1 ふ4 へ1 ほ4 ま3 み2 む3 め2 も3 や3 ゆ2 よ2 ら2 り2 る1 れ2 ろ1 わ2 を3 ん1 ゃ3 ゅ2 ょ2';
+const KATA_COUNT = 'ア2 イ2 ウ3 エ3 オ3 カ2 キ3 ク2 ケ3 コ2 サ3 シ3 ス2 セ2 ソ2 タ3 チ3 ツ3 テ3 ト2 ナ2 ニ2 ヌ2 ネ4 ノ1 ハ2 ヒ2 フ1 ヘ1 ホ4 マ2 ミ3 ム2 メ2 モ3 ヤ2 ユ2 ヨ3 ラ2 リ2 ル2 レ1 ロ3 ワ2 ヲ3 ン2 ャ2 ュ2 ョ3';
+
+const count = ch => (Strokes[ch] || []).length;
+
+function charsInChart() {
+  const chars = new Set();
+  for (const script of ['hira', 'kata'])
+    for (const sec of Kana.chart(script))
+      for (const row of sec.rows)
+        for (const cell of row) if (cell) for (const ch of cell.kana) chars.add(ch);
+  return [...chars];
+}
+
+test('五十音表里用到的每个字（平假名、片假名、小写的ゃゅょ）都有笔顺', () => {
+  const chars = charsInChart();
+  assert.equal(chars.length, 148); // 平假名 46 + 25 + 小写 3，片假名同样
+  assert.deepEqual(chars.filter(ch => count(ch) === 0), []);
+});
+
+test('清音和小写字的笔画数对', () => {
+  const wrong = (HIRA_COUNT + ' ' + KATA_COUNT).split(' ')
+    .map(t => [t[0], Number(t.slice(1))])
+    .filter(([ch, n]) => count(ch) !== n)
+    .map(([ch, n]) => `${ch}：应为 ${n} 笔，数据里 ${count(ch)} 笔`);
+  assert.deepEqual(wrong, []);
+});
+
+test('浊音比原来的字多两笔（两点），半浊音多一笔（小圈）', () => {
+  const HANDAKU = 'ぱぴぷぺぽパピプペポ';
+  for (const script of ['hira', 'kata']) {
+    for (const row of Kana.chart(script).find(s => s.id === 'dakuten').rows) {
+      for (const cell of row) {
+        if (!cell) continue;
+        const ch = cell.kana;
+        const handaku = HANDAKU.includes(ch);
+        const base = String.fromCodePoint(ch.codePointAt(0) - (handaku ? 2 : 1)); // が = か + 1，ぱ = は + 2
+        assert.equal(count(ch), count(base) + (handaku ? 1 : 2), `${ch}（${base}）`);
+      }
+    }
+  }
+});
+
+test('笔画编号就写在那一笔的起笔点旁边（编号和笔画没配错）', () => {
+  const far = [];
+  for (const [ch, strokes] of Object.entries(Strokes)) {
+    strokes.forEach(([d, x, y], i) => {
+      const [, sx, sy] = d.match(/^M(-?[\d.]+)[, ]?(-?[\d.]+)/).map(Number);
+      if (Math.hypot(sx - x, sy - y) > 20) far.push(`${ch} 第 ${i + 1} 笔`);
+    });
+  }
+  assert.deepEqual(far, []);
+});
+
+test('每一笔都是从起笔点开始的 SVG 路径，笔画编号在 109×109 的格子里', () => {
+  for (const [ch, strokes] of Object.entries(Strokes)) {
+    for (const [d, x, y] of strokes) {
+      assert.match(d, /^M[\d.,\- MmCcSsLlHhVvZzQqTt]+$/, ch);
+      assert.ok(x >= 0 && x <= 109 && y >= 0 && y <= 109, `${ch} 的编号位置 ${x},${y}`);
+    }
+  }
+});

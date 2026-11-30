@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="五十音">
+<meta name="theme-color" content="#F7F3EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171411" media="(prefers-color-scheme: dark)">
+<title>五十音练习</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23C8442E'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='white' font-family='serif'%3E%E3%81%82%3C/text%3E%3C/svg%3E">
+<!-- 教科书风格的假名字体；没网时自动退回系统自带的明朝体 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap" media="print" onload="this.media='all'">
+<style>
+  :root {
+    color-scheme: light;
+    /* 刘海、底部横条的留白（发布到 claude.ai 时外壳也会加同样的留白） */
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    --bg: #F7F3EC;
+    --card: #FFFFFF;
+    --ink: #221D18;
+    --muted: #877D72;
+    --line: #E6DED3;
+    --accent: #C8442E;
+    --accent-ink: #FFFFFF;
+    --accent-soft: #F9E6E0;
+    --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 6px 20px rgba(60, 40, 20, .06);
+    --kana: "Klee One", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+    --ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --tabbar: 58px;
+  }
+  /* 深色：跟随系统；如果手动选了浅色/深色（data-theme），以手动为准 */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #171411;
+      --card: #221E1A;
+      --ink: #F1EBE3;
+      --muted: #9D9388;
+      --line: #352F29;
+      --accent: #F0785C;
+      --accent-ink: #1C0F0A;
+      --accent-soft: #3B241D;
+      --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #171411;
+    --card: #221E1A;
+    --ink: #F1EBE3;
+    --muted: #9D9388;
+    --line: #352F29;
+    --accent: #F0785C;
+    --accent-ink: #1C0F0A;
+    --accent-soft: #3B241D;
+    --shadow: none;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--ui);
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: var(--tabbar);
+  }
+  /* 刘海那一条也涂上背景色，往下滚时内容不会从顶栏上方露出来 */
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto; z-index: 10;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--bg);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+
+  /* 顶栏 */
+  .top {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-block: 10px;
+    /* 宽屏时和下面内容左右对齐 */
+    padding-left: max(16px, env(safe-area-inset-left, 0px), calc(50% - 264px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px), calc(50% - 264px));
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin: 0 auto 0 0; font-size: 19px; font-weight: 700; }
+  /* App 里从首页点进来时才有：最左边的「‹」，点了回首页 */
+  .back {
+    display: grid; place-items: center; width: 40px; height: 34px; margin: 0 -14px; padding: 0;
+    border: 0; background: none; color: var(--accent);
+  }
+  .back svg { width: 24px; height: 24px; }
+  .seal {
+    display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px;
+    background: var(--accent); color: var(--accent-ink);
+    font-family: var(--kana); font-size: 18px; font-weight: 600;
+  }
+  .seg { display: flex; padding: 3px; border-radius: 11px; background: var(--line); }
+  .seg button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; font-size: 14px; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+
+  main {
+    max-width: 560px; margin: 0 auto;
+    padding-block: 4px 24px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .chart-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 12px; }
+  .hint { margin: 0; font-size: 13px; color: var(--muted); }
+  /* 「播放」：从头一个个读；读的时候变成红色的「停止」 */
+  .speak.play-all { flex: none; margin: 0; background: var(--card); }
+  .play-all.on { border-color: var(--accent); color: var(--accent); }
+  /* 「播放」和右边的倍速挨在一起靠右，窄屏换行时也一起靠右 */
+  .play-ctl { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .rate-box { position: relative; display: flex; }
+  .rate-box::after { /* 下拉的小箭头 */
+    content: ""; position: absolute; top: 50%; right: 12px; width: 6px; height: 6px; margin-top: -5px;
+    border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none;
+  }
+  .rate-box select {
+    -webkit-appearance: none; appearance: none; height: 34px; margin: 0; padding: 0 28px 0 12px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink);
+    font: 16px var(--ui); cursor: pointer; /* 字小于 16px 的话，iPhone 点开时会把页面放大 */
+  }
+  h2 { margin: 22px 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+  .chart-bar + #chart h2:first-child { margin-top: 12px; }
+
+  /* 五十音表 */
+  .grid { display: grid; gap: 6px; }
+  .grid.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cell {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    min-height: 64px; padding: 6px 2px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+    -webkit-user-select: none; user-select: none;
+    transition: transform .12s ease;
+  }
+  .cell .k { font-family: var(--kana); font-weight: 600; font-size: 28px; line-height: 1.15; }
+  .cols-3 .cell .k { letter-spacing: -.1em; }
+  .cell .r { font-size: 12px; color: var(--muted); }
+  .cell:active { transform: scale(.95); }
+  .cell.empty { background: none; border-style: dashed; opacity: .45; }
+  .cell.ping { animation: ping .6s ease-out; }
+  @keyframes ping { from { background: var(--accent-soft); border-color: var(--accent); } }
+  .cell.reading { background: var(--accent-soft); border-color: var(--accent); } /* 「播放」正读到的那格 */
+
+  /* 随机测试 */
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--card);
+    font-size: 14px; cursor: pointer; -webkit-user-select: none; user-select: none;
+  }
+  .chip input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+  .chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+
+  .card {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 320px; min-height: clamp(280px, 48svh, 460px);
+    padding: 44px 16px 20px;
+    border: 1px solid var(--line); border-radius: 24px; background: var(--card); box-shadow: var(--shadow);
+    cursor: pointer; -webkit-user-select: none; user-select: none;
+  }
+  .progress { position: absolute; top: 14px; left: 18px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* 字和答案区都是固定高度：换字、显示读音时卡片不变高，按钮不会跳 */
+  .big {
+    --size: clamp(112px, 34vw, 168px);
+    display: flex; align-items: center; justify-content: center;
+    height: var(--size); font-size: var(--size); line-height: 1;
+    font-family: var(--kana); font-weight: 600;
+  }
+  .big.long { font-size: calc(var(--size) * .72); letter-spacing: -.1em; }
+  .answer-box { display: flex; flex-direction: column; align-items: center; height: 148px; margin-top: 20px; text-align: center; }
+  .placeholder { margin-top: 16px; font-size: 15px; color: var(--muted); }
+  .answer { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: rise .22s ease-out; }
+  .romaji { font-size: 44px; font-weight: 700; line-height: 1.1; color: var(--accent); letter-spacing: .03em; }
+  .sub { font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .speak {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 7px 14px;
+    border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 14px;
+  }
+  .speak svg { width: 18px; height: 18px; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+  .primary {
+    display: block; width: 100%; margin-top: 14px; padding: 16px;
+    border: 0; border-radius: 16px; background: var(--accent); color: var(--accent-ink);
+    font-size: 18px; font-weight: 600;
+  }
+  .primary:active { transform: scale(.98); }
+
+  /* 底部切换栏 */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    display: flex; justify-content: center;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    border-top: 1px solid var(--line); background: var(--bg);
+  }
+  .tabbar button {
+    flex: 1; max-width: 220px; height: var(--tabbar);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 0; background: none; font-size: 11px; color: var(--muted);
+  }
+  .tabbar button[aria-current="page"] { color: var(--accent); font-weight: 600; }
+  .tabbar svg { width: 24px; height: 24px; }
+
+  /* 详情：表里每格平假名、片假名并排（片假名用强调色） */
+  .intro { margin: 14px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .cell.pair .k { display: flex; align-items: baseline; justify-content: center; gap: 5px; font-size: 24px; }
+  .cell.pair .k2 { color: var(--accent); }
+
+  /* 详情页：盖在整个页面上，自己滚动 */
+  body.sheet-open { overflow: hidden; }
+  .sheet { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--bg); }
+  .sheet-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 8px); padding-bottom: 8px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    border-bottom: 1px solid var(--line);
+  }
+  .sheet-nav { display: flex; gap: 8px; }
+  .bar-btn { min-width: 44px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 15px; }
+  .sheet-body {
+    flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    padding-block: 16px calc(env(safe-area-inset-bottom, 0px) + 32px);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .sheet-inner, #detail-sections { display: flex; flex-direction: column; gap: 12px; }
+  .sheet-inner { max-width: 560px; margin: 0 auto; }
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .glyph {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px 10px;
+    border: 1px solid var(--line); border-radius: 20px; background: var(--card);
+  }
+  .glyph .big2 { font-family: var(--kana); font-weight: 600; font-size: clamp(76px, 23vw, 112px); line-height: 1.1; }
+  .glyph .big2.long { font-size: clamp(54px, 16vw, 80px); letter-spacing: -.1em; }
+  #detail-kata { color: var(--accent); }
+  .glyph small { font-size: 12px; color: var(--muted); }
+  .hero-sub { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .hero-sub .romaji { font-size: 36px; }
+  .info { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+  .info h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+  .info p { margin: 0; font-size: 15px; line-height: 1.7; }
+  .info p + p, .info p + .origin, .origin + p { margin-top: 10px; }
+  /* 笔顺：每个字一个格子，淡色整字打底，深色笔画按顺序写出来，红色小数字是第几笔 */
+  .strokes { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  .stroke-set { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .stroke-boxes { display: flex; gap: 6px; }
+  .stroke-svg { width: 140px; height: 140px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .stroke-svg path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .stroke-svg .guide { stroke: var(--line); stroke-width: .8; stroke-dasharray: 3 3; }
+  .stroke-svg .ghost path { stroke: var(--line); stroke-width: 3; }
+  .stroke-svg .ink path { stroke: var(--ink); stroke-width: 3.5; }
+  .stroke-svg .nums text { font: 700 11px var(--ui); fill: var(--accent); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+  .stroke-cap { font-size: 12px; color: var(--muted); }
+  .info .stroke-note { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .stroke-note a { color: inherit; }
+  .origin { display: flex; align-items: center; gap: 14px; }
+  .origin + .origin { margin-top: 12px; }
+  .origin p { min-width: 0; }
+  .origin .kanji {
+    flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 14px;
+    background: var(--accent-soft); color: var(--accent);
+    font-family: var(--kana); font-weight: 600; font-size: 34px;
+  }
+  .alike { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .alike + .alike, .alike + p { margin-top: 10px; }
+  .alike .label { font-size: 14px; color: var(--muted); }
+  .kana-chip {
+    min-width: 44px; height: 44px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+    font-family: var(--kana); font-weight: 600; font-size: 24px;
+  }
+  .info p .kana-chip { height: 36px; min-width: 36px; font-size: 20px; vertical-align: middle; }
+  .word { display: flex; align-items: center; gap: 12px; }
+  .word + .word { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .word-text { flex: 1; min-width: 0; }
+  .word-kana { font-family: var(--kana); font-weight: 600; font-size: 22px; }
+  .word-meta { font-size: 13px; color: var(--muted); }
+  .icon-btn {
+    flex: none; display: grid; place-items: center; width: 40px; height: 40px;
+    border: 1px solid var(--line); border-radius: 999px; background: none;
+  }
+  .icon-btn svg { width: 20px; height: 20px; }
+
+  /* 矮屏手机（如 iPhone SE）：字小一点，让按钮不被底栏挡住 */
+  @media (max-height: 620px) {
+    .big { --size: 96px; }
+    .card { padding-top: 36px; }
+    .opts { margin: 10px 0; }
+  }
+
+  body.no-speech .icon-btn { display: none; } /* 例词暂时靠系统语音 */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button type="button" class="back" id="back-home" aria-label="回首页" data-t-label="back" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+  </button>
+  <h1 class="brand"><span class="seal" lang="ja" aria-hidden="true">あ</span><span data-t="brand">五十音</span></h1>
+  <div class="seg" role="group" aria-label="平假名还是片假名" data-t-label="scriptGroup">
+    <button type="button" data-script="hira" aria-pressed="true" data-t="hira">平假名</button>
+    <button type="button" data-script="kata" aria-pressed="false" data-t="kata">片假名</button>
+  </div>
+</header>
+
+<main>
+  <section id="view-chart" aria-label="五十音表" data-t-label="tabChart">
+    <div class="chart-bar">
+      <p class="hint" data-t="hint">点格子听 GENKI 原声</p>
+      <div class="play-ctl">
+        <button type="button" class="speak play-all" id="play-all"></button>
+        <span class="rate-box"><select id="play-rate" aria-label="播放倍速" data-t-label="rate"></select></span>
+      </div>
+    </div>
+    <div id="chart"></div>
+  </section>
+
+  <section id="view-quiz" aria-label="随机测试" data-t-label="tabQuiz" hidden>
+    <div class="opts">
+      <label class="chip"><input type="checkbox" id="opt-dakuten"><span data-t="optDakuten">加浊音・半浊音</span></label>
+      <label class="chip"><input type="checkbox" id="opt-youon"><span data-t="optYouon">加拗音</span></label>
+    </div>
+    <div class="card" id="quiz-card">
+      <div class="progress" id="quiz-progress"></div>
+      <div class="big" id="quiz-kana" lang="ja"></div>
+      <div class="answer-box">
+        <div class="placeholder" id="quiz-placeholder" data-t="placeholder">想一想，它怎么读？</div>
+        <div class="answer" id="quiz-answer" aria-live="polite" hidden>
+          <div class="romaji" id="quiz-romaji"></div>
+          <div class="sub" id="quiz-sub"></div>
+          <button type="button" class="speak" id="quiz-speak">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+            <span data-t="listen">听发音</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="primary" id="quiz-btn" data-t="showAnswer">显示读音</button>
+  </section>
+
+  <section id="view-detail" aria-label="详情" data-t-label="tabDetail" hidden>
+    <p class="intro" data-t="intro">平假名来自整个汉字的草书，片假名大多取汉字的一部分。点一个字，看它的字源、发音和例词。</p>
+    <div id="detail-grid"></div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="功能" data-t-label="tabs">
+  <button type="button" data-tab="chart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+    <span data-t="tabChart">五十音表</span>
+  </button>
+  <button type="button" data-tab="quiz">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+    <span data-t="tabQuiz">随机测试</span>
+  </button>
+  <button type="button" data-tab="detail">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+    <span data-t="tabDetail">详情</span>
+  </button>
+</nav>
+
+<div id="detail" class="sheet" role="dialog" aria-modal="true" aria-labelledby="detail-hira" hidden>
+  <div class="sheet-bar">
+    <button type="button" class="bar-btn" id="detail-close" data-t="close">关闭</button>
+    <div class="sheet-nav">
+      <button type="button" class="bar-btn" id="detail-prev"></button>
+      <button type="button" class="bar-btn" id="detail-next"></button>
+    </div>
+  </div>
+  <div class="sheet-body">
+    <div class="sheet-inner">
+      <div class="hero">
+        <div class="glyph"><span class="big2" id="detail-hira" lang="ja"></span><small data-t="hira">平假名</small></div>
+        <div class="glyph"><span class="big2" id="detail-kata" lang="ja"></span><small data-t="kata">片假名</small></div>
+      </div>
+      <div class="hero-sub">
+        <span class="romaji" id="detail-romaji"></span>
+        <button type="button" class="speak" id="detail-speak">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <span data-t="listen">听发音</span>
+        </button>
+      </div>
+      <div id="detail-sections"></div>
+    </div>
+  </div>
+</div>
+
+<script src="strokes.js"></script>
+<script src="kana.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => document.querySelectorAll(sel);
+
+  // ---- 语言：App 首页右上角选的，点进来时网址带 lang=en 就用英文；网页版没有首页，就是中文 ----
+  const LANG = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'zh';
+  const T = Kana.text(LANG);
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+  document.title = T.title;
+  $$('[data-t]').forEach(el => { el.textContent = T[el.dataset.t]; });                    // 页面上写死的字
+  $$('[data-t-label]').forEach(el => el.setAttribute('aria-label', T[el.dataset.tLabel])); // 读屏念的标签
+
+  // ---- 设置：存在这台设备的浏览器里，刷新后还在 ----
+  const STORE_KEY = 'gojuon:v1';
+  const RATES = [1, 1.5, 2]; // 「播放」的倍速
+  const saved = loadSettings();
+  const settings = {
+    script: saved.script === 'kata' ? 'kata' : 'hira',
+    dakuten: saved.dakuten === true,
+    youon: saved.youon === true,
+    tab: ['quiz', 'detail'].includes(saved.tab) ? saved.tab : 'chart',
+    rate: RATES.includes(saved.rate) ? saved.rate : 1,
+  };
+  function loadSettings() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function saveSettings() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* 无痕模式等存不了，不影响使用 */ }
+  }
+
+  // ---- 读音：假名放 GENKI 原声（audio/kana），例词暂时用系统语音 ----
+  const WORD_AUDIO_READY = false; // 例词音频（audio/word）生成完以后改成 true
+  let actx = null;    // Web Audio：<audio> 放不了时的备用
+  let playing = null; // 正在放的 <audio> 或 Web Audio 节点
+  let playId = 0;     // 每点一次加一，旧的回调看到号码变了就不再动作
+  const buffers = new Map();
+
+  function unlockWebAudio() { // 必须在点击里调用，iPhone 才允许以后出声
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!actx) actx = new AC();
+    if (actx.state === 'suspended') actx.resume();
+  }
+
+  function stopAudio() {
+    playId++;
+    if (playing) {
+      try { playing.pause ? playing.pause() : playing.stop(); } catch (e) { /* 已经停了 */ }
+      playing = null;
+    }
+    if (canSpeak) speechSynthesis.cancel();
+  }
+
+  async function playWebAudio(path, id, onEnd, rate = 1) {
+    if (!actx) throw new Error('没有 Web Audio');
+    let buffer = buffers.get(path);
+    if (!buffer) {
+      const res = await fetch(path);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.arrayBuffer();
+      buffer = await new Promise((ok, fail) => actx.decodeAudioData(data, ok, fail));
+      buffers.set(path, buffer);
+    }
+    if (id !== playId) return;
+    const node = actx.createBufferSource();
+    node.buffer = buffer;
+    node.connect(actx.destination);
+    node.playbackRate.value = rate;
+    node.onended = onEnd;
+    node.start();
+    playing = node;
+  }
+
+  // 放一个音频文件（一遍）：先用 <audio>（iPhone 静音键打开也能响），不行换 Web Audio，再不行用系统语音念 fallbackText。
+  // done：放完时调用（「播放」靠它接着读下一个）；el：用哪个 <audio>；rate：倍速（只有「播放」用，点格子都是原速）
+  function playFile(path, fallbackText, { done, el = new Audio(), rate = 1 } = {}) {
+    stopAudio();
+    unlockWebAudio();
+    const id = playId;
+    const finish = () => { if (id === playId && done) done(); };
+    el.src = path;
+    el.defaultPlaybackRate = el.playbackRate = rate; // 换了 src 速度会回到 defaultPlaybackRate，所以两个都设
+    el.onended = finish;
+    playing = el;
+    el.play().catch(() => {
+      if (id !== playId) return;
+      playWebAudio(path, id, finish, rate).catch(() => { if (id === playId) speak(fallbackText, finish); });
+    });
+  }
+
+  function playKana(kana) {
+    playFile(Kana.audioFile(kana), kana);
+  }
+
+  function playWord(word) {
+    if (WORD_AUDIO_READY) playFile(Kana.audioFile(word, 'word'), word);
+    else { stopAudio(); speak(word); }
+  }
+
+  // 系统自带的日语语音（iPhone、Mac 都有）：例词、以及音频放不出来时用
+  const canSpeak = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
+  function speak(text, onEnd) {
+    if (!canSpeak || !text) return;
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'ja-JP';
+    utterance.rate = 0.8;
+    if (onEnd) utterance.onend = utterance.onerror = onEnd;
+    const voice = speechSynthesis.getVoices().find(v => /^ja([-_]|$)/i.test(v.lang));
+    if (voice) utterance.voice = voice;
+    speechSynthesis.speak(utterance);
+  }
+
+  // ---- 五十音表 ----
+  function renderChart() {
+    $('#chart').innerHTML = Kana.chart(settings.script, LANG).map(sec => `
+      <h2>${sec.title}</h2>
+      <div class="grid cols-${sec.cols}">${sec.rows.flat().map(c => c
+        ? `<button type="button" class="cell" data-kana="${c.kana}" aria-label="${c.kana} ${c.romaji}"><span class="k" lang="ja">${c.kana}</span><span class="r">${c.romaji}</span></button>`
+        : '<span class="cell empty" aria-hidden="true"></span>').join('')}</div>`).join('');
+    showReading(); // 换平/片假名时，正在读的那格接着亮
+  }
+  $('#chart').addEventListener('click', e => {
+    const cell = e.target.closest('.cell[data-kana]');
+    if (!cell) return;
+    stopReading(); // 「播放」读到一半点了别的格子：停下，只放点的这个
+    playKana(cell.dataset.kana);
+    cell.classList.remove('ping');
+    void cell.offsetWidth; // 让闪一下的动画能重复播放
+    cell.classList.add('ping');
+  });
+
+  // 「播放」：从第一个字开始一个个读，读到哪格就亮哪格（平假名、片假名读音一样，看的是哪种就亮哪种）
+  const READ_GAP = 400;          // 读完一个停一下再读下一个（毫秒，1x 时；2x 就停一半）
+  const readAudio = new Audio(); // 一直用同一个 <audio>：第一下是在点击里放的，iPhone 才肯让它接着往下放
+  let readAt = -1;               // 读到表里第几格；-1 = 没在读
+  let readTimer = 0;
+  const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
+  const STOP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
+
+  function showReading() {
+    $$('#chart .cell.reading').forEach(c => c.classList.remove('reading'));
+    const cell = $$('#chart .cell[data-kana]')[readAt];
+    if (cell) {
+      cell.classList.add('reading');
+      cell.scrollIntoView({ block: 'center', behavior: 'smooth' }); // 读到下面时页面跟着滚
+    }
+    $('#play-all').innerHTML = cell ? `${STOP_ICON}${T.stop}` : `${PLAY_ICON}${T.play}`;
+    $('#play-all').classList.toggle('on', !!cell);
+  }
+  function readFrom(i) {
+    const cell = $$('#chart .cell[data-kana]')[i];
+    if (!cell) return stopReading(); // 读完了
+    readAt = i;
+    showReading();
+    playFile(Kana.audioFile(cell.dataset.kana), cell.dataset.kana, {
+      el: readAudio,
+      rate: settings.rate,
+      done: () => { readTimer = setTimeout(() => readFrom(i + 1), READ_GAP / settings.rate); },
+    });
+  }
+  function stopReading() {
+    if (readAt < 0) return;
+    clearTimeout(readTimer);
+    readAt = -1;
+    stopAudio();
+    showReading();
+  }
+  $('#play-all').addEventListener('click', () => (readAt >= 0 ? stopReading() : readFrom(0)));
+
+  // 倍速：声音和两个字之间的停顿一起变快；读的时候换也马上生效
+  const rateSel = $('#play-rate');
+  rateSel.innerHTML = RATES.map(r => `<option value="${r}">${r}x</option>`).join('');
+  rateSel.value = String(settings.rate);
+  rateSel.addEventListener('change', () => {
+    settings.rate = Number(rateSel.value);
+    saveSettings();
+    readAudio.defaultPlaybackRate = readAudio.playbackRate = settings.rate;
+  });
+
+  // ---- 随机测试 ----
+  let quiz;
+  function newQuiz() {
+    quiz = Kana.createQuiz(Kana.buildPool({ ...settings, lang: LANG }));
+    renderQuiz();
+  }
+  function renderQuiz() {
+    const card = Kana.current(quiz);
+    const total = quiz.deck.length;
+    $('#quiz-progress').textContent = `${quiz.index + 1} / ${total}` + (quiz.round > 1 ? T.round(quiz.round) : '');
+    const big = $('#quiz-kana');
+    big.textContent = card.kana;
+    big.classList.toggle('long', card.kana.length > 1);
+    $('#quiz-romaji').textContent = card.romaji;
+    $('#quiz-sub').innerHTML = noteFor(card);
+    $('#quiz-answer').hidden = !quiz.revealed;
+    $('#quiz-placeholder').hidden = quiz.revealed;
+    const isLast = quiz.index === total - 1;
+    $('#quiz-btn').textContent = !quiz.revealed ? T.showAnswer : isLast ? T.roundDone : T.next;
+  }
+  // 揭晓时的小字：第一行是另一种写法；ぢ・づ・を 多一行提醒
+  function noteFor(card) {
+    const other = settings.script === 'kata' ? T.hira : T.kata;
+    const lines = [`${other} <span lang="ja">${card.pair}</span>`];
+    const extra = [];
+    if (card.same) extra.push(`${T.sameSound} <span lang="ja">${card.same}</span>`);
+    if (card.tip) extra.push(card.tip);
+    if (card.ime) extra.push(`${T.ime} ${card.ime}`);
+    if (extra.length) lines.push(extra.join(' · '));
+    return lines.map(line => `<div>${line}</div>`).join('');
+  }
+  function pressQuiz() {
+    Kana.press(quiz);
+    renderQuiz();
+    // 显示读音时自动放原声；换下一个字时不放（不然等于先说了答案）。只在点击里调用：iPhone 不让页面自己出声
+    if (quiz.revealed) playKana(Kana.current(quiz).kana);
+  }
+  $('#quiz-btn').addEventListener('click', pressQuiz);
+  $('#quiz-card').addEventListener('click', e => {
+    if (e.target.closest('#quiz-speak')) return;
+    pressQuiz();
+  });
+  $('#quiz-speak').addEventListener('click', () => playKana(Kana.current(quiz).kana));
+
+  for (const key of ['dakuten', 'youon']) {
+    const box = $(`#opt-${key}`);
+    box.checked = settings[key];
+    box.addEventListener('change', () => {
+      settings[key] = box.checked;
+      saveSettings();
+      newQuiz();
+      box.blur();
+    });
+  }
+
+  // 电脑上：空格或回车 = 按按钮
+  document.addEventListener('keydown', e => {
+    if (settings.tab !== 'quiz' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    if (e.target.closest && e.target.closest('button, input, label, a')) return; // 焦点在按钮上时交给按钮自己
+    e.preventDefault();
+    pressQuiz();
+  });
+
+  // ---- 详情 ----
+  const SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  const DETAIL_ORDER = Kana.chart('hira').flatMap(sec => sec.rows.flat().filter(Boolean)).map(c => c.kana);
+  let detailAt = 0;
+
+  function renderDetailGrid() {
+    $('#detail-grid').innerHTML = Kana.chart('hira', LANG).map(sec => `
+      <h2>${sec.title}</h2>
+      <div class="grid cols-${sec.cols}">${sec.rows.flat().map(c => c
+        ? `<button type="button" class="cell pair" data-kana="${c.kana}" aria-label="${c.kana} ${c.pair} ${c.romaji}"><span class="k" lang="ja">${c.kana}<span class="k2">${c.pair}</span></span><span class="r">${c.romaji}</span></button>`
+        : '<span class="cell empty" aria-hidden="true"></span>').join('')}</div>`).join('');
+  }
+
+  const ja = text => `<span lang="ja">${text}</span>`;
+  const kanaChip = kana => `<button type="button" class="kana-chip" data-kana="${kana}" lang="ja">${kana}</button>`;
+  const section = (title, html) => (html ? `<section class="info"><h3>${title}</h3>${html}</section>` : '');
+
+  // ---- 笔顺：KanjiVG 的笔画（strokes.js），按顺序一笔一笔写出来 ----
+  const STROKES = window.Strokes || {};
+
+  function strokeSvg(ch) {
+    const strokes = STROKES[ch];
+    const paths = strokes.map(([d]) => `<path d="${d}"/>`).join('');
+    const nums = strokes.map(([, x, y], i) => `<text x="${x}" y="${y}">${i + 1}</text>`).join('');
+    return '<svg class="stroke-svg" viewBox="0 0 109 109" aria-hidden="true">' +
+      '<path class="guide" d="M54.5 0V109M0 54.5H109"/>' +
+      `<g class="ghost">${paths}</g><g class="ink">${paths}</g><g class="nums">${nums}</g></svg>`;
+  }
+
+  function strokesHtml(d) {
+    if (![...(d.hira + d.kata)].every(ch => STROKES[ch])) return '';
+    const set = (script, label, text) =>
+      `<button type="button" class="stroke-set" data-script="${script}" aria-label="${T.strokeLabel(label, text)}">` +
+      `<span class="stroke-boxes">${[...text].map(strokeSvg).join('')}</span><span class="stroke-cap">${label}</span></button>`;
+    return `<div class="strokes">${set('hira', T.hira, d.hira)}${set('kata', T.kata, d.kata)}</div>` +
+      `<p class="stroke-note">${T.strokeNote('<a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a>')}</p>`;
+  }
+
+  // 一笔接一笔：每笔的虚线偏移从整条长度收到 0，看起来就是从起笔点写到收笔点；第几笔的数字跟着出现。
+  // 正在写的那笔用红色，写完变回黑色，一眼看出写到第几笔
+  function drawStrokes(sets) {
+    if (typeof Element.prototype.animate !== 'function') return; // 太老的浏览器：直接显示写好的字
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    let delay = 0;
+    for (const set of sets) {
+      for (const svg of set.querySelectorAll('.stroke-svg')) {
+        const nums = svg.querySelectorAll('.nums text');
+        svg.querySelectorAll('.ink path').forEach((path, i) => {
+          const len = path.getTotalLength() + 1;
+          const duration = Math.min(1800, Math.max(500, len * 10)); // 大约 1 秒写 100（格子宽 109），短的点也写半秒
+          for (const el of [path, nums[i]]) el.getAnimations().forEach(a => a.cancel());
+          path.style.strokeDasharray = `${len}px`;
+          path.animate([{ strokeDashoffset: `${len}px`, stroke: accent }, { strokeDashoffset: '0px', stroke: accent }],
+                       { duration, delay, easing: 'ease-in-out', fill: 'backwards' });
+          nums[i].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay, fill: 'backwards' });
+          delay += duration + 400; // 写完停一下再写下一笔
+        });
+      }
+    }
+  }
+  const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function originHtml(d) {
+    if (d.group === 'youon') return T.youonOrigin(kanaChip(d.parts[0]), ja(d.parts[1]));
+    const baseHira = d.base || d.hira;
+    const baseKata = Kana.toKatakana(baseHira);
+    const { hira, kata } = d.origin;
+    const lead = d.base ? T.markOrigin(d.mark, kanaChip(d.base), ja(d.base)) : '';
+    const kataHow = kata.note || T.kataFrom(kata.kanji, kata.part);
+    const same = hira.kanji === kata.kanji ? T.sameKanji(hira.kanji) : '';
+    return `${lead}
+      <div class="origin"><span class="kanji" lang="ja">${hira.kanji}</span>${T.hiraFrom(baseHira, hira.kanji)}</div>
+      <div class="origin"><span class="kanji" lang="ja">${kata.kanji}</span>${T.kataLine(baseKata, kataHow)}</div>
+      ${same}`;
+  }
+
+  function alikeHtml(d) {
+    const rows = [];
+    if (d.alike.hira.length) rows.push(`<div class="alike"><span class="label">${T.alikeHira(ja(d.hira))}</span>${d.alike.hira.map(kanaChip).join('')}</div>`);
+    if (d.alike.kata.length) rows.push(`<div class="alike"><span class="label">${T.alikeKata(ja(d.kata))}</span>${d.alike.kata.map(kanaChip).join('')}</div>`);
+    if (d.alike.kanji) rows.push(T.alikeKanji(ja(d.kata), d.alike.kanji));
+    return rows.join('');
+  }
+
+  function wordsHtml(d) {
+    return d.words.map(w => `
+      <div class="word">
+        <div class="word-text">
+          <div class="word-kana" lang="ja">${w.kana}</div>
+          <div class="word-meta">${w.kanji ? `${ja(w.kanji)} · ` : ''}${w.english ? `${w.english} · ` : ''}${w.meaning}</div>
+        </div>
+        <button type="button" class="icon-btn" data-say="${w.kana}" aria-label="${T.listenTo(w.kana)}">${SPEAKER}</button>
+      </div>`).join('');
+  }
+
+  function renderDetail(d) {
+    for (const [id, text] of [['#detail-hira', d.hira], ['#detail-kata', d.kata]]) {
+      $(id).textContent = text;
+      $(id).classList.toggle('long', text.length > 1);
+    }
+    $('#detail-romaji').textContent = d.romaji;
+    $('#detail-sections').innerHTML =
+      section(T.secStrokes, strokesHtml(d)) +
+      section(T.secOrigin, originHtml(d)) +
+      section(T.secSound, `<p>${d.sound}</p>`) +
+      section(T.secAlike, alikeHtml(d)) +
+      section(T.secWords, wordsHtml(d));
+    const n = DETAIL_ORDER.length;
+    const prev = DETAIL_ORDER[(detailAt - 1 + n) % n];
+    const next = DETAIL_ORDER[(detailAt + 1) % n];
+    $('#detail-prev').innerHTML = `‹ ${ja(prev)}`;
+    $('#detail-prev').setAttribute('aria-label', T.prevLabel(prev));
+    $('#detail-next').innerHTML = `${ja(next)} ›`;
+    $('#detail-next').setAttribute('aria-label', T.nextLabel(next));
+  }
+
+  function openDetail(kana) {
+    const d = Kana.detail(kana, LANG);
+    if (!d) return;
+    detailAt = DETAIL_ORDER.indexOf(d.hira);
+    renderDetail(d);
+    $('#detail').hidden = false;
+    document.body.classList.add('sheet-open');
+    $('#detail .sheet-body').scrollTop = 0;
+    // 点开就放读音、写笔顺。只在点击里调用：iPhone 不让页面自己出声
+    playKana(d.hira);
+    if (!reduceMotion()) drawStrokes($$('#detail .stroke-set'));
+  }
+  function closeDetail() {
+    $('#detail').hidden = true;
+    document.body.classList.remove('sheet-open');
+  }
+  function stepDetail(delta) {
+    const n = DETAIL_ORDER.length;
+    openDetail(DETAIL_ORDER[(detailAt + delta + n) % n]);
+  }
+
+  $('#detail-grid').addEventListener('click', e => {
+    const cell = e.target.closest('.cell[data-kana]');
+    if (cell) openDetail(cell.dataset.kana);
+  });
+  $('#detail').addEventListener('click', e => {
+    const chip = e.target.closest('.kana-chip[data-kana]');
+    if (chip) return openDetail(chip.dataset.kana);
+    const strokeSet = e.target.closest('.stroke-set');
+    if (strokeSet) return drawStrokes([strokeSet]);
+    const say = e.target.closest('[data-say]');
+    if (say) playWord(say.dataset.say);
+  });
+  $('#detail-close').addEventListener('click', closeDetail);
+  $('#detail-prev').addEventListener('click', () => stepDetail(-1));
+  $('#detail-next').addEventListener('click', () => stepDetail(1));
+  $('#detail-speak').addEventListener('click', () => playKana(DETAIL_ORDER[detailAt]));
+  // 电脑上：Esc 关闭，左右方向键翻上一个/下一个
+  document.addEventListener('keydown', e => {
+    if ($('#detail').hidden) return;
+    if (e.key === 'Escape') closeDetail();
+    else if (e.key === 'ArrowLeft') stepDetail(-1);
+    else if (e.key === 'ArrowRight') stepDetail(1);
+  });
+
+  // ---- 平假名 / 片假名、底部切换 ----
+  function setScript(script) {
+    settings.script = script;
+    saveSettings();
+    $$('[data-script]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.script === script)));
+    renderChart();
+    newQuiz();
+  }
+  function setTab(tab) {
+    if (tab !== 'chart') stopReading(); // 离开五十音表就不读了
+    settings.tab = tab;
+    saveSettings();
+    $('#view-chart').hidden = tab !== 'chart';
+    $('#view-quiz').hidden = tab !== 'quiz';
+    $('#view-detail').hidden = tab !== 'detail';
+    $('.seg').hidden = tab === 'detail'; // 详情里两种都显示，用不着切换
+    $$('[data-tab]').forEach(b => {
+      if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+  }
+  $$('[data-script]').forEach(b => b.addEventListener('click', () => { setScript(b.dataset.script); b.blur(); }));
+  $$('[data-tab]').forEach(b => b.addEventListener('click', () => { setTab(b.dataset.tab); b.blur(); }));
+
+  if (canSpeak) speechSynthesis.getVoices(); // 有的浏览器要先调一次才开始加载语音
+  else document.body.classList.add('no-speech');
+  renderDetailGrid();
+  setScript(settings.script);
+  setTab(settings.tab);
+})();
+</script>
+<script>
+// iPhone App 首页点「五十音学习」进来时（index.html?from=home），左上角显示「‹」回首页；网页版没有首页，不显示
+(function () {
+  if (new URLSearchParams(location.search).get('from') !== 'home') return;
+  const back = document.getElementById('back-home');
+  back.hidden = false;
+  back.addEventListener('click', () => (history.length > 1 ? history.back() : location.replace('home.html')));
+})();
+</script>
+</body>
+</html>

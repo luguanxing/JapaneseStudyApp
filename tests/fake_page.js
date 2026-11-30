@@ -1,0 +1,143 @@
+// 在 Node 里跑网页的脚本（测试用）：没有浏览器，就给它一个刚好够用的假页面，
+// 记下脚本往页面上写的每一段字（innerHTML / textContent / 属性），给测试检查。
+//   runPage()  五十音页（index.html）：五十音表、播放、随机测试（104 个字全做一遍）、详情（104 个字全打开一遍）都点一遍
+//   openHome() App 首页（home.html）
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const APP = path.join(__dirname, '..');
+const camel = key => key.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+
+function fakeDocument(html) {
+  const written = []; // [哪个元素, 写了什么（html / text / 属性名）, 内容]
+
+  function makeElement(name, dataset = {}) {
+    let inner = '';
+    let text = '';
+    const el = {
+      name, dataset, hidden: false, value: '', checked: false, style: {}, scrollTop: 0, offsetWidth: 0,
+      attributes: {}, listeners: {},
+      classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+      get innerHTML() { return inner; },
+      set innerHTML(v) { inner = String(v); written.push([name, 'html', inner]); },
+      get textContent() { return text; },
+      set textContent(v) { text = String(v); written.push([name, 'text', text]); },
+      setAttribute(k, v) { el.attributes[k] = String(v); written.push([name, k, String(v)]); },
+      getAttribute: k => (k in el.attributes ? el.attributes[k] : null),
+      removeAttribute(k) { delete el.attributes[k]; },
+      addEventListener(type, fn) { (el.listeners[type] = el.listeners[type] || []).push(fn); },
+      fire(type, event = {}) { (el.listeners[type] || []).forEach(fn => fn({ target: el, ...event })); },
+      querySelector: () => null, querySelectorAll: () => [], closest: () => null,
+      blur() {}, focus() {}, scrollIntoView() {}, getAnimations: () => [], animate: () => ({ cancel() {} }),
+    };
+    return el;
+  }
+
+  // 写在页面里、带 data-* 属性的元素（data-tab、data-t……），按 [data-xxx] 查得到；属性原样放在 attributes 里
+  const body = html.slice(html.indexOf('<body'), html.indexOf('<script'));
+  const marked = [...body.matchAll(/<\w+\b[^>]*\sdata-[\w-]+="[^"]*"[^>]*>/g)].map(([tag]) => {
+    const dataset = {};
+    for (const [, key, value] of tag.matchAll(/\sdata-([\w-]+)="([^"]*)"/g)) dataset[camel(key)] = value;
+    const el = makeElement(`[${Object.entries(dataset).map(([k, v]) => `${k}=${v}`).join(' ')}]`, dataset);
+    for (const [, key, value] of tag.matchAll(/\s([\w-]+)="([^"]*)"/g)) el.attributes[key] = value;
+    return el;
+  });
+
+  const elements = new Map();
+  const one = sel => {
+    if (!elements.has(sel)) elements.set(sel, makeElement(sel));
+    return elements.get(sel);
+  };
+  const all = sel => {
+    const attr = /^(?:\w+)?\[data-([\w-]+)\]$/.exec(sel);
+    if (attr) return marked.filter(el => camel(attr[1]) in el.dataset);
+    if (sel === '#chart .cell[data-kana]') { // 五十音表的格子：从脚本画出来的表里找
+      return [...one('#chart').innerHTML.matchAll(/data-kana="([^"]+)"/g)].map(([, kana]) => makeElement(`cell ${kana}`, { kana }));
+    }
+    return [];
+  };
+
+  let title = '';
+  const document = {
+    documentElement: makeElement('html'),
+    body: makeElement('body'),
+    querySelector: one,
+    querySelectorAll: all,
+    getElementById: id => one('#' + id),
+    addEventListener() {},
+    get title() { return title; },
+    set title(v) { title = String(v); written.push(['document', 'title', title]); },
+  };
+  return { document, written, marked, one };
+}
+
+// 按页面里的顺序跑脚本：<script src="…"> 读同目录的文件，其余是写在页面里的
+function runScripts(html, sandbox, filename) {
+  sandbox.window = sandbox;
+  vm.createContext(sandbox);
+  // 洗牌用固定的随机数，每次跑出来的题目顺序一样，前后两次可以逐条比较
+  vm.runInContext('Math.random = (() => { let s = 42; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();', sandbox);
+  for (const [, src, code] of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)) {
+    vm.runInContext(src ? fs.readFileSync(path.join(APP, src), 'utf8') : code, sandbox, { filename: src || filename });
+  }
+}
+
+function fakeStorage(store) {
+  return { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+}
+
+// search：网址 ? 后面那段（比如 '?from=home&lang=en'）；saved：页面存在手机里的设置
+function runPage({ search = '', saved = { dakuten: true, youon: true } } = {}) {
+  const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  const { document, written, marked, one } = fakeDocument(html);
+  class Audio {
+    play() { return Promise.resolve(); }
+    pause() {}
+  }
+  runScripts(html, {
+    document, Audio, URLSearchParams, setTimeout, clearTimeout, console,
+    location: { search, href: `file:///app/index.html${search}`, replace() {} },
+    history: { length: 2, back() {} },
+    localStorage: fakeStorage({ 'gojuon:v1': JSON.stringify(saved) }),
+    matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    scrollTo() {},
+    Element: function Element() {}, // 没有 animate：笔顺直接显示写好的字
+  }, 'index.html');
+
+  // 五十音表：点「播放」再点「停止」，点一个格子
+  one('#play-all').fire('click');
+  one('#play-all').fire('click');
+  one('#chart').fire('click', { target: { closest: () => ({ dataset: { kana: 'あ' }, classList: { add() {}, remove() {} } }) } });
+
+  // 随机测试：平假名、片假名各把一整轮（104 个字）做完，每个字都看一次答案，再进第二轮
+  for (const script of ['hira', 'kata']) {
+    marked.find(el => el.dataset.script === script).fire('click');
+    for (let i = 0; i < 2 * 104 + 2; i++) one('#quiz-btn').fire('click');
+  }
+
+  // 底部三个 tab
+  for (const tab of ['quiz', 'detail', 'chart']) marked.find(el => el.dataset.tab === tab).fire('click');
+
+  // 详情：表里 104 个字一个个打开，再点「下一个」「上一个」
+  const kanaList = [...one('#detail-grid').innerHTML.matchAll(/data-kana="([^"]+)"/g)].map(([, kana]) => kana);
+  for (const kana of kanaList) {
+    one('#detail-grid').fire('click', { target: { closest: () => ({ dataset: { kana } }) } });
+  }
+  one('#detail-next').fire('click');
+  one('#detail-prev').fire('click');
+
+  return { written, marked, kanaList, document };
+}
+
+// stored：上次在首页选的语言（localStorage 里存的）；返回的 store 是脚本存进去的东西
+function openHome({ stored } = {}) {
+  const html = fs.readFileSync(path.join(APP, 'home.html'), 'utf8');
+  const { document, written, marked } = fakeDocument(html);
+  const store = stored ? { 'app:lang': stored } : {};
+  runScripts(html, { document, localStorage: fakeStorage(store) }, 'home.html');
+  return { document, written, marked, store };
+}
+
+module.exports = { runPage, openHome };

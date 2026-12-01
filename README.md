@@ -35,6 +35,11 @@ Completed the first module for learning Japanese kana (Gojūon): audio pronuncia
   <img src="docs/progress/2026-11-30-kana.png" width="260" alt="五十音表 · Kana chart">
 </p>
 
+### 2026-12-01
+
+网页版也改成和 App 一样：先进「日语学习」首页，右上角切换中文 / English，再点进五十音。五十音表的「清音」「浊音・半浊音」「拗音」右边加了 ⓘ，点开说明这几类音是什么。<br>
+The web version now works like the app: it opens on the home page with the Chinese / English switch. In the kana chart, an ⓘ next to Basic, With diacritics and Contracted sounds explains what each group is.
+
 ## 没有上传的内容 Not in this repo
 
 下面这些写在 [.gitignore](.gitignore) 里，仓库里没有：
@@ -47,7 +52,7 @@ Completed the first module for learning Japanese kana (Gojūon): audio pronuncia
 
 ## 自己运行 Run it yourself
 
-**网页预览**：在仓库根目录运行下面的命令，然后打开 <http://localhost:8000/home.html>。
+**网页预览**：网页版和 App 用的是同一套页面，首页是 `index.html`，五十音是 `gojuon.html`。在仓库根目录运行下面的命令，然后打开 <http://localhost:8000/>。
 
 ```sh
 python3 -m http.server 8000

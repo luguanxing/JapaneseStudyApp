@@ -1,7 +1,7 @@
 // 在 Node 里跑网页的脚本（测试用）：没有浏览器，就给它一个刚好够用的假页面，
 // 记下脚本往页面上写的每一段字（innerHTML / textContent / 属性），给测试检查。
-//   runPage()  五十音页（index.html）：五十音表、播放、随机测试（104 个字全做一遍）、详情（104 个字全打开一遍）都点一遍
-//   openHome() App 首页（home.html）
+//   runPage()  五十音页（gojuon.html）：五十音表、播放、随机测试（104 个字全做一遍）、详情（104 个字全打开一遍）都点一遍
+//   openHome() 首页（index.html）
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -87,9 +87,9 @@ function fakeStorage(store) {
   return { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
 }
 
-// search：网址 ? 后面那段（比如 '?from=home&lang=en'）；saved：页面存在手机里的设置
-function runPage({ search = '', saved = { dakuten: true, youon: true } } = {}) {
-  const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+// 打开五十音页，什么都不点。search：网址 ? 后面那段（比如 '?from=home&lang=en'）；saved：页面存在手机里的设置
+function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) {
+  const html = fs.readFileSync(path.join(APP, 'gojuon.html'), 'utf8');
   const { document, written, marked, one } = fakeDocument(html);
   class Audio {
     play() { return Promise.resolve(); }
@@ -97,19 +97,29 @@ function runPage({ search = '', saved = { dakuten: true, youon: true } } = {}) {
   }
   runScripts(html, {
     document, Audio, URLSearchParams, setTimeout, clearTimeout, console,
-    location: { search, href: `file:///app/index.html${search}`, replace() {} },
+    location: { search, href: `file:///app/gojuon.html${search}`, replace() {} },
     history: { length: 2, back() {} },
     localStorage: fakeStorage({ 'gojuon:v1': JSON.stringify(saved) }),
     matchMedia: () => ({ matches: false }),
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
     scrollTo() {},
     Element: function Element() {}, // 没有 animate：笔顺直接显示写好的字
-  }, 'index.html');
+  }, 'gojuon.html');
+  return { written, marked, one, document };
+}
 
-  // 五十音表：点「播放」再点「停止」，点一个格子
+// 打开五十音页，每个功能都点一遍
+function runPage(options) {
+  const { written, marked, one, document } = loadPage(options);
+
+  // 五十音表：点「播放」再点「停止」，点一个格子，三个标题的 ⓘ 各点开一次
   one('#play-all').fire('click');
   one('#play-all').fire('click');
-  one('#chart').fire('click', { target: { closest: () => ({ dataset: { kana: 'あ' }, classList: { add() {}, remove() {} } }) } });
+  const cell = { dataset: { kana: 'あ' }, classList: { add() {}, remove() {} } };
+  one('#chart').fire('click', { target: { closest: sel => (sel.includes('.cell') ? cell : null) } });
+  for (const about of ['basic', 'dakuten', 'youon']) {
+    one('#chart').fire('click', { target: { closest: sel => (sel.includes('about-btn') ? { dataset: { about }, setAttribute() {} } : null) } });
+  }
 
   // 随机测试：平假名、片假名各把一整轮（104 个字）做完，每个字都看一次答案，再进第二轮
   for (const script of ['hira', 'kata']) {
@@ -133,11 +143,11 @@ function runPage({ search = '', saved = { dakuten: true, youon: true } } = {}) {
 
 // stored：上次在首页选的语言（localStorage 里存的）；返回的 store 是脚本存进去的东西
 function openHome({ stored } = {}) {
-  const html = fs.readFileSync(path.join(APP, 'home.html'), 'utf8');
+  const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   const { document, written, marked } = fakeDocument(html);
   const store = stored ? { 'app:lang': stored } : {};
-  runScripts(html, { document, localStorage: fakeStorage(store) }, 'home.html');
+  runScripts(html, { document, localStorage: fakeStorage(store) }, 'index.html');
   return { document, written, marked, store };
 }
 
-module.exports = { runPage, openHome };
+module.exports = { runPage, loadPage, openHome };

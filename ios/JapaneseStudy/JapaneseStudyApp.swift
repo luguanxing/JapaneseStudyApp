@@ -2,7 +2,8 @@ import AVFoundation
 import SwiftUI
 import WebKit
 
-/// 日语学习：打开先是首页（app/home.html），一个功能一个格子；现在只有「五十音学习」，点进去是五十音网页（app/index.html）。
+/// 日语学习：打开先是首页（app/index.html），一个功能一个格子；现在只有「五十音学习」，点进去是五十音网页（app/gojuon.html）。
+/// 网页版打开的也是这同一套页面。
 /// 网页、笔顺、GENKI 原声和字体在构建时拷进 App 的 web/ 文件夹（见 copy_web.sh），手机不联网也能用。
 @main
 struct JapaneseStudyApp: App {
@@ -37,7 +38,7 @@ struct WebPage: UIViewRepresentable {
                 ? UIColor(red: 0x17 / 255, green: 0x14 / 255, blue: 0x11 / 255, alpha: 1)
                 : UIColor(red: 0xF7 / 255, green: 0xF3 / 255, blue: 0xEC / 255, alpha: 1)
         }
-        if let home = Bundle.main.url(forResource: "home", withExtension: "html", subdirectory: "web") {
+        if let home = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") {
             webView.loadFileURL(home, allowingReadAccessTo: home.deletingLastPathComponent())
         }
         return webView

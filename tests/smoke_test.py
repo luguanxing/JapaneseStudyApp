@@ -1,4 +1,4 @@
-"""界面冒烟测试：用 WebKit（Safari 内核）模拟 iPhone 13 打开 index.html，把五十音表和随机测试点一遍。
+"""界面冒烟测试：用 WebKit（Safari 内核）模拟 iPhone 13 打开五十音页 gojuon.html，把五十音表和随机测试点一遍。
 运行：python3 tests/smoke_test.py      （需要 pip install playwright && playwright install webkit）
 """
 import functools
@@ -312,7 +312,7 @@ BASIC = dict(t.split(':') for t in (
 
 def main():
     server = serve(ROOT)
-    url = f'http://127.0.0.1:{server.server_address[1]}/index.html'
+    url = f'http://127.0.0.1:{server.server_address[1]}/gojuon.html'
     with sync_playwright() as p:
         browser = p.webkit.launch()
         context = browser.new_context(**p.devices['iPhone 13'])

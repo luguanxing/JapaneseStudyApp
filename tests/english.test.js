@@ -1,4 +1,4 @@
-// 英文版的测试：首页切到 English 后，点进去的五十音页（index.html?lang=en）全是英文。运行：node --test
+// 英文版的测试：首页切到 English 后，点进去的五十音页（gojuon.html?lang=en）全是英文。运行：node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -92,7 +92,7 @@ test('页面文字：中文、英文的条目一一对应，英文里没有汉�
 });
 
 test('五十音页上写死的中文都标了要翻译：文字标 data-t，读屏标签标 data-t-label', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'gojuon.html'), 'utf8');
   const zh = Kana.text('zh');
   assert.equal(/<title>([^<]*)<\/title>/.exec(html)[1], zh.title);
   const body = html.slice(html.indexOf('<body'), html.indexOf('<script'));
@@ -113,7 +113,7 @@ test('五十音页上写死的中文都标了要翻译：文字标 data-t，读�
   assert.doesNotMatch(rest, HAN);
 });
 
-test('英文版五十音页（index.html?lang=en）：每个功能都点一遍，页面上没有中文', () => {
+test('英文版五十音页（gojuon.html?lang=en）：每个功能都点一遍，页面上没有中文', () => {
   const { written, marked, document } = runPage({ search: '?from=home&lang=en' });
   const en = Kana.text('en');
   for (const [name, what, value] of written) {

@@ -1,5 +1,5 @@
 /* 五十音数据 + 随机测试逻辑 + 五十音页上的文字。说明和文字都有中文、英文两套：
- * App 首页右上角切到 English 时，五十音页的网址带 lang=en，用英文；网页版只有中文。
+ * 首页右上角切到 English 时，五十音页（gojuon.html）的网址带 lang=en，用英文。
  * 浏览器里是全局变量 Kana；Node 里 require('./kana.js')（测试用）。 */
 (function (root) {
   'use strict';
@@ -50,6 +50,26 @@
 
   const SECTION_EN = { basic: 'Basic', dakuten: 'With diacritics', youon: 'Contracted sounds' }; // 三部分的英文标题
 
+  // 三部分标题右边 ⓘ 点开的说明（中文 / 英文）。例子写平假名，切到片假名时整段换成片假名
+  const SECTION_ABOUT = {
+    basic: {
+      zh: '最基本的 46 个假名，不带两点（゛）也不带小圈（゜）。一个假名读一拍。',
+      en: 'The 46 basic kana, with no two dots (゛) or small circle (゜). Each kana is one beat.',
+    },
+    dakuten: {
+      zh: '清音右上角加两点「゛」是浊音，辅音变浊：か→が（k→g）、さ→ざ（s→z）、た→だ（t→d）、は→ば（h→b）。'
+        + '加小圈「゜」是半浊音，只有 は 行有：は→ぱ（h→p）。一共 25 个。',
+      en: 'Two dots ゛ (dakuten) at the top right make the consonant voiced: か→が (k→g), さ→ざ (s→z), た→だ (t→d), は→ば (h→b). '
+        + 'A small circle ゜ (handakuten) goes only on the は row: は→ぱ (h→p). 25 in all.',
+    },
+    youon: {
+      zh: 'い 段的假名（き、し、ち、に、ひ、み、り、ぎ、じ、び、ぴ）后面跟一个小写的 ゃ・ゅ・ょ，两个字合起来读一拍：き＋ゃ→きゃ（kya）。'
+        + 'ゃ・ゅ・ょ 要写小，写成大字 きや 就是两拍（ki-ya）。11 × 3，一共 33 个。',
+      en: 'An i-column kana (き, し, ち, に, ひ, み, り, ぎ, じ, び, ぴ) plus a small ゃ, ゅ or ょ, read together as one beat: き + ゃ → きゃ (kya). '
+        + 'Keep ゃ, ゅ, ょ small: full-size きや is two beats (ki-ya). 11 × 3 = 33 in all.',
+    },
+  };
+
   // 容易搞混的几个字：same = 读音相同的字，ime = 用输入法打字时要敲的字母，tip = 提醒（中文 / 英文）
   const NOTES = {
     'を': { same: 'お', ime: 'wo', tip: { zh: '只用作助词', en: 'Particle only' } },
@@ -73,11 +93,13 @@
     return cell;
   }
 
-  // 五十音表：[{ id, title, cols, rows: [[cell | null, ...], ...] }]；lang 是 'en' 时标题和提醒用英文
+  // 五十音表：[{ id, title, about, cols, rows: [[cell | null, ...], ...] }]；lang 是 'en' 时标题、说明和提醒用英文
   function chart(script = 'hira', lang = 'zh') {
     const en = lang === 'en';
+    const toScript = text => (script === 'kata' ? toKatakana(text) : text);
     return SECTIONS.map(sec => ({
       id: sec.id, title: en ? SECTION_EN[sec.id] : sec.title, cols: sec.cols,
+      about: toScript(SECTION_ABOUT[sec.id][en ? 'en' : 'zh']),
       rows: sec.rows.map(row => row.split('|').map(token => makeCell(token, script, en))),
     }));
   }
@@ -362,7 +384,7 @@
   }
 
   // ---- 五十音页上的文字 ----
-  // index.html 里标了 data-t="键"（文字）、data-t-label="键"（读屏念的标签）的地方，换成这里对应语言的字；
+  // gojuon.html 里标了 data-t="键"（文字）、data-t-label="键"（读屏念的标签）的地方，换成这里对应语言的字；
   // 带参数的是函数，返回一小段 HTML。中文版的字和以前一模一样
   const ja = text => `<span lang="ja">${text}</span>`;
   const TEXT = {
@@ -412,6 +434,7 @@
       listenTo: kana => `听 ${kana}`,
       prevLabel: kana => `上一个：${kana}`,
       nextLabel: kana => `下一个：${kana}`,
+      aboutLabel: title => `${title}是什么`, // 五十音表标题右边的 ⓘ
     },
     en: {
       title: 'Kana Practice',
@@ -459,6 +482,7 @@
       listenTo: kana => `Listen: ${kana}`,
       prevLabel: kana => `Previous: ${kana}`,
       nextLabel: kana => `Next: ${kana}`,
+      aboutLabel: title => `About: ${title}`,
     },
   };
   function text(lang = 'zh') {

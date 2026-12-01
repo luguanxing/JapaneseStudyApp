@@ -1,7 +1,7 @@
 #!/bin/sh
 # Xcode 构建 App 时自动运行（Build Phases 里的「Copy web page」）：
 # 把上一层 app/ 里的网页拷进 App 的 web/ 文件夹，手机上不联网也能用。
-# 只拷网页用得到的：home.html（首页）、index.html（五十音）、kana.js、strokes.js、audio/；Google 字体换成 App 里带的 Klee One。
+# 只拷网页用得到的：index.html（首页）、gojuon.html（五十音）、kana.js、strokes.js、audio/；Google 字体换成 App 里带的 Klee One。
 set -eu
 umask 022
 SRC="$SRCROOT/.."
@@ -9,7 +9,7 @@ DST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/web"
 
 rm -rf "$DST"
 mkdir -p "$DST/fonts"
-cp "$SRC/home.html" "$SRC/kana.js" "$SRC/strokes.js" "$DST/"
+cp "$SRC/index.html" "$SRC/kana.js" "$SRC/strokes.js" "$DST/"
 if [ -d "$SRC/audio" ]; then
   cp -R "$SRC/audio" "$DST/audio"
 fi
@@ -17,11 +17,11 @@ find "$DST" -name .DS_Store -delete
 cp "$SRCROOT/JapaneseStudy/fonts/KleeOne-SemiBold.ttf" "$SRCROOT/JapaneseStudy/fonts/OFL.txt" "$DST/fonts/"
 sed -e '/rel="preconnect"/d' \
     -e 's#<link rel="stylesheet" href="https://fonts.googleapis.com/[^>]*>#<style>@font-face { font-family: "Klee One"; font-weight: 600; src: url("fonts/KleeOne-SemiBold.ttf"); }</style>#' \
-    "$SRC/index.html" > "$DST/index.html"
+    "$SRC/gojuon.html" > "$DST/gojuon.html"
 
-# index.html 里的字体链接要是改过，上面就换不掉了：直接报错，免得 App 悄悄变回系统字体
-if grep -q 'fonts.googleapis.com' "$DST/index.html" || ! grep -q 'fonts/KleeOne-SemiBold.ttf' "$DST/index.html"; then
-  echo "error: copy_web.sh 没能把 index.html 里的 Google 字体换成 App 里带的 Klee One" >&2
+# gojuon.html 里的字体链接要是改过，上面就换不掉了：直接报错，免得 App 悄悄变回系统字体
+if grep -q 'fonts.googleapis.com' "$DST/gojuon.html" || ! grep -q 'fonts/KleeOne-SemiBold.ttf' "$DST/gojuon.html"; then
+  echo "error: copy_web.sh 没能把 gojuon.html 里的 Google 字体换成 App 里带的 Klee One" >&2
   exit 1
 fi
 

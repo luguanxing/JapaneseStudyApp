@@ -2,7 +2,7 @@
 
     python3 tests/ios_test.py      # 要装 Xcode；大约一分钟
 
-看的是：主屏幕上叫「日语学习」、有图标、只竖屏；打开先是首页（home.html），「五十音学习」是里面第一个功能；
+看的是：主屏幕上叫「日语学习」、有图标、只竖屏；打开先是首页（index.html），「五十音学习」（gojuon.html）是里面第一个功能；
 网页、笔顺数据、GENKI 原声一个不少；字体换成 App 里带的 Klee One（手机没网也是教科书字体），网页其余内容原样不动。
 """
 import json
@@ -58,16 +58,16 @@ def check(ipa):
 
     # 打开先是首页；五十音页里从屏幕左边往右滑能退回首页
     web = app + 'web/'
-    assert ipa.read(web + 'home.html') == (APP / 'home.html').read_bytes()
+    assert ipa.read(web + 'index.html') == (APP / 'index.html').read_bytes()
     swift = SWIFT.read_text()
-    assert 'Bundle.main.url(forResource: "home", withExtension: "html", subdirectory: "web")' in swift
+    assert 'Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web")' in swift
     assert 'webView.allowsBackForwardNavigationGestures = true' in swift
 
-    # 五十音页：只换了字体那几行，其余跟 app/index.html 一字不差
-    html = ipa.read(web + 'index.html').decode()
+    # 五十音页：只换了字体那几行，其余跟 app/gojuon.html 一字不差
+    html = ipa.read(web + 'gojuon.html').decode()
     assert 'googleapis' not in html and 'gstatic' not in html
     assert html.count(LOCAL_FONT) == 1
-    assert without(html, [LOCAL_FONT]) == without((APP / 'index.html').read_text(), GOOGLE_FONT_LINES)
+    assert without(html, [LOCAL_FONT]) == without((APP / 'gojuon.html').read_text(), GOOGLE_FONT_LINES)
     assert {web + 'fonts/KleeOne-SemiBold.ttf', web + 'fonts/OFL.txt'} <= names
     for name in ('kana.js', 'strokes.js'):
         assert ipa.read(web + name) == (APP / name).read_bytes(), name
@@ -83,7 +83,7 @@ def check(ipa):
     assert not missing, missing
     assert not [n for n in names if n.endswith('.DS_Store')]
 
-    # 每个文件都得人人能读：手机上 App 读不了 home.html，打开就是一片白（模拟器里用的是 Mac 自己的账号，看不出来）
+    # 每个文件都得人人能读：手机上 App 读不了 index.html，打开就是一片白（模拟器里用的是 Mac 自己的账号，看不出来）
     unreadable = [e.filename for e in ipa.infolist() if not readable_by_all(e)]
     assert not unreadable, unreadable
 

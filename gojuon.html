@@ -117,15 +117,16 @@
   /* 「播放」：从头一个个读；读的时候变成红色的「停止」 */
   .speak.play-all { flex: none; margin: 0; background: var(--card); }
   .play-all.on { border-color: var(--accent); color: var(--accent); }
-  /* 「播放」和右边的倍速挨在一起靠右，窄屏换行时也一起靠右 */
+  /* 「播放」、倍速、排列方式挨在一起靠右，窄屏换行时也一起靠右。
+     两个下拉框左右留白收窄一点，430pt 宽的 iPhone 上和左边的提示能放在同一行 */
   .play-ctl { display: flex; align-items: center; gap: 6px; margin-left: auto; }
-  .rate-box { position: relative; display: flex; }
-  .rate-box::after { /* 下拉的小箭头 */
-    content: ""; position: absolute; top: 50%; right: 12px; width: 6px; height: 6px; margin-top: -5px;
+  .select-box { position: relative; display: flex; }
+  .select-box::after { /* 下拉的小箭头 */
+    content: ""; position: absolute; top: 50%; right: 10px; width: 6px; height: 6px; margin-top: -5px;
     border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none;
   }
-  .rate-box select {
-    -webkit-appearance: none; appearance: none; height: 34px; margin: 0; padding: 0 28px 0 12px;
+  .select-box select {
+    -webkit-appearance: none; appearance: none; height: 34px; margin: 0; padding: 0 24px 0 10px;
     border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink);
     font: 16px var(--ui); cursor: pointer; /* 字小于 16px 的话，iPhone 点开时会把页面放大 */
   }
@@ -141,6 +142,7 @@
   .about {
     margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
     background: var(--card); color: var(--ink); font-size: 14px; line-height: 1.65;
+    white-space: pre-line; /* 清浊对照时一个 ⓘ 里有两段说明，各占一行 */
   }
 
   /* 五十音表 */
@@ -339,7 +341,8 @@
       <p class="hint" data-t="hint">点格子听 GENKI 原声</p>
       <div class="play-ctl">
         <button type="button" class="speak play-all" id="play-all"></button>
-        <span class="rate-box"><select id="play-rate" aria-label="播放倍速" data-t-label="rate"></select></span>
+        <span class="select-box"><select id="play-rate" aria-label="播放倍速" data-t-label="rate"></select></span>
+        <span class="select-box"><select id="chart-layout" aria-label="排列方式" data-t-label="layout"><option value="default" data-t="layoutDefault">默认</option><option value="paired" data-t="layoutPaired">清浊对照</option></select></span>
       </div>
     </div>
     <div id="chart"></div>
@@ -441,6 +444,7 @@
     youon: saved.youon === true,
     tab: ['quiz', 'detail'].includes(saved.tab) ? saved.tab : 'chart',
     rate: RATES.includes(saved.rate) ? saved.rate : 1,
+    layout: saved.layout === 'paired' ? 'paired' : 'default', // 五十音表的排法：默认 / 清浊对照
   };
   function loadSettings() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
@@ -536,7 +540,7 @@
   const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></svg>';
   const openAbout = new Set(); // 点开了说明的部分（basic / dakuten / youon）；换平/片假名重画时还开着
   function renderChart() {
-    $('#chart').innerHTML = Kana.chart(settings.script, LANG).map(sec => `
+    $('#chart').innerHTML = Kana.chart(settings.script, LANG, settings.layout).map(sec => `
       <h2>${sec.title}<button type="button" class="about-btn" data-about="${sec.id}" aria-expanded="${openAbout.has(sec.id)}" aria-controls="about-${sec.id}" aria-label="${T.aboutLabel(sec.title)}">${INFO_ICON}</button></h2>
       <p class="about" id="about-${sec.id}"${openAbout.has(sec.id) ? '' : ' hidden'}>${sec.about}</p>
       <div class="grid cols-${sec.cols}">${sec.rows.flat().map(c => c
@@ -609,6 +613,17 @@
     settings.rate = Number(rateSel.value);
     saveSettings();
     readAudio.defaultPlaybackRate = readAudio.playbackRate = settings.rate;
+  });
+
+  // 排列方式：默认（清音、浊音・半浊音、拗音分三块）/ 清浊对照（每排清音下面紧跟它的浊音）。
+  // 「播放」按表里格子的顺序读，所以换了排法就按新顺序读
+  const layoutSel = $('#chart-layout');
+  layoutSel.value = settings.layout;
+  layoutSel.addEventListener('change', () => {
+    settings.layout = layoutSel.value === 'paired' ? 'paired' : 'default';
+    saveSettings();
+    stopReading(); // 顺序变了，正在读的先停下
+    renderChart();
   });
 
   // ---- 随机测试 ----

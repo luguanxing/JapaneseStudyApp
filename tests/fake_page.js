@@ -91,6 +91,7 @@ function fakeStorage(store) {
 function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) {
   const html = fs.readFileSync(path.join(APP, 'gojuon.html'), 'utf8');
   const { document, written, marked, one } = fakeDocument(html);
+  const store = { 'gojuon:v1': JSON.stringify(saved) }; // 页面存进 localStorage 的东西
   class Audio {
     play() { return Promise.resolve(); }
     pause() {}
@@ -99,13 +100,13 @@ function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) 
     document, Audio, URLSearchParams, setTimeout, clearTimeout, console,
     location: { search, href: `file:///app/gojuon.html${search}`, replace() {} },
     history: { length: 2, back() {} },
-    localStorage: fakeStorage({ 'gojuon:v1': JSON.stringify(saved) }),
+    localStorage: fakeStorage(store),
     matchMedia: () => ({ matches: false }),
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
     scrollTo() {},
     Element: function Element() {}, // 没有 animate：笔顺直接显示写好的字
   }, 'gojuon.html');
-  return { written, marked, one, document };
+  return { written, marked, one, document, store };
 }
 
 // 打开五十音页，每个功能都点一遍
@@ -120,6 +121,10 @@ function runPage(options) {
   for (const about of ['basic', 'dakuten', 'youon']) {
     one('#chart').fire('click', { target: { closest: sel => (sel.includes('about-btn') ? { dataset: { about }, setAttribute() {} } : null) } });
   }
+  // 排列换成「清浊对照」，合成的那块也点开 ⓘ（后面切平/片假名时，表都按这个排法画）
+  one('#chart-layout').value = 'paired';
+  one('#chart-layout').fire('change');
+  one('#chart').fire('click', { target: { closest: sel => (sel.includes('about-btn') ? { dataset: { about: 'paired' }, setAttribute() {} } : null) } });
 
   // 随机测试：平假名、片假名各把一整轮（104 个字）做完，每个字都看一次答案，再进第二轮
   for (const script of ['hira', 'kata']) {

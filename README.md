@@ -40,6 +40,11 @@ Completed the first module for learning Japanese kana (Gojūon): audio pronuncia
 网页版也改成和 App 一样：先进「日语学习」首页，右上角切换中文 / English，再点进五十音。五十音表的「清音」「浊音・半浊音」「拗音」右边加了 ⓘ，点开说明这几类音是什么。<br>
 The web version now works like the app: it opens on the home page with the Chinese / English switch. In the kana chart, an ⓘ next to Basic, With diacritics and Contracted sounds explains what each group is.
 
+### 2026-12-02
+
+五十音表的倍速右边加了「排列方式」：默认，或者「清浊对照」。清浊对照时每排清音下面紧跟它的浊音、半浊音，拗音也一样，方便对照着记。<br>
+A layout menu next to the speed menu in the kana chart: Default, or Paired. Paired puts each voiced row right under its basic row, contracted sounds included, so the pairs are easy to compare.
+
 ## 没有上传的内容 Not in this repo
 
 下面这些写在 [.gitignore](.gitignore) 里，仓库里没有：

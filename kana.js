@@ -93,15 +93,43 @@
     return cell;
   }
 
-  // 五十音表：[{ id, title, about, cols, rows: [[cell | null, ...], ...] }]；lang 是 'en' 时标题、说明和提醒用英文
-  function chart(script = 'hira', lang = 'zh') {
+  // 「清浊对照」排法：每排清音下面紧跟它的浊音、半浊音（か 下面 が，は 下面 ば、ぱ）；拗音也一样（きゃ 下面 ぎゃ）。
+  // 清音和浊音・半浊音合成一块（id 'paired'），拗音还是自己一块
+  const PAIRED_TITLE = { zh: '清音・浊音・半浊音', en: 'Basic + diacritics' };
+  const plainOf = kana => kana.normalize('NFD')[0];                     // が → か，ぱ → は，ぎゃ → き
+  const isVoiced = kana => kana.normalize('NFD').length > kana.length; // 带 ゛ 或 ゜
+  const rowHead = row => row.split('|')[0].split(' ')[0];              // 一排的第一个字（平假名）
+  function pairRows(plainRows, voicedRows) {
+    return plainRows.flatMap(row => [row, ...voicedRows.filter(v => plainOf(rowHead(v)) === rowHead(row)[0])]);
+  }
+  function pairedSections() {
+    const [basic, dakuten, youon] = SECTIONS;
+    const plainYouon = youon.rows.filter(row => !isVoiced(rowHead(row)));
+    const voicedYouon = youon.rows.filter(row => isVoiced(rowHead(row)));
+    return [
+      { id: 'paired', cols: basic.cols, rows: pairRows(basic.rows, dakuten.rows) },
+      { ...youon, rows: pairRows(plainYouon, voicedYouon) },
+    ];
+  }
+
+  // 五十音表：[{ id, title, about, cols, rows: [[cell | null, ...], ...] }]；lang 是 'en' 时标题、说明和提醒用英文；
+  // layout 是 'paired' 时按「清浊对照」排
+  function chart(script = 'hira', lang = 'zh', layout = 'default') {
     const en = lang === 'en';
     const toScript = text => (script === 'kata' ? toKatakana(text) : text);
-    return SECTIONS.map(sec => ({
-      id: sec.id, title: en ? SECTION_EN[sec.id] : sec.title, cols: sec.cols,
-      about: toScript(SECTION_ABOUT[sec.id][en ? 'en' : 'zh']),
-      rows: sec.rows.map(row => row.split('|').map(token => makeCell(token, script, en))),
-    }));
+    const titleOf = id => (en ? SECTION_EN[id] : SECTIONS.find(sec => sec.id === id).title);
+    const aboutOf = id => SECTION_ABOUT[id][en ? 'en' : 'zh'];
+    return (layout === 'paired' ? pairedSections() : SECTIONS).map(sec => {
+      const paired = sec.id === 'paired'; // 合成的那块：ⓘ 里清音、浊音・半浊音的说明各占一行
+      return {
+        id: sec.id, cols: sec.cols,
+        title: paired ? PAIRED_TITLE[en ? 'en' : 'zh'] : titleOf(sec.id),
+        about: toScript(paired
+          ? ['basic', 'dakuten'].map(id => `${titleOf(id)}${en ? ': ' : '：'}${aboutOf(id)}`).join('\n')
+          : aboutOf(sec.id)),
+        rows: sec.rows.map(row => row.split('|').map(token => makeCell(token, script, en))),
+      };
+    });
   }
 
   // 出题范围：清音总是有，浊音、拗音可选
@@ -435,6 +463,9 @@
       prevLabel: kana => `上一个：${kana}`,
       nextLabel: kana => `下一个：${kana}`,
       aboutLabel: title => `${title}是什么`, // 五十音表标题右边的 ⓘ
+      layout: '排列方式', // 倍速右边的下拉框
+      layoutDefault: '默认',
+      layoutPaired: '清浊对照',
     },
     en: {
       title: 'Kana Practice',
@@ -483,6 +514,9 @@
       prevLabel: kana => `Previous: ${kana}`,
       nextLabel: kana => `Next: ${kana}`,
       aboutLabel: title => `About: ${title}`,
+      layout: 'Layout',
+      layoutDefault: 'Default',
+      layoutPaired: 'Paired',
     },
   };
   function text(lang = 'zh') {

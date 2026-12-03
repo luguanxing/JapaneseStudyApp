@@ -25,30 +25,33 @@ In the age of AI, even though much of our existing knowledge and many traditiona
 
 ## 进度 Development Progress
 
-### 2026-11-30
+目前完成的模块如下，学到哪儿就加到哪儿。<br>
+The modules finished so far. New ones are added as my studies progress.
 
-完成了第一个 50 音的功能：音频朗读 + 随机测试 + 来源解释。<br>
-Completed the first module for learning Japanese kana (Gojūon): audio pronunciation + randomized quizzes + explanations of kana origins.
+### 首页 Home
+
+打开 App 先看到「日语学习」首页，每个模块一个图标。右上角切换中文 / English，点进去的模块也用这个语言。<br>
+The app opens on a home screen with one icon per module. The Chinese / English switch at the top right also sets the language inside each module.
 
 <p>
-  <img src="docs/progress/2026-11-30-home.png" width="260" alt="首页，右上角切换中文 / English · Home page with the language switch">
-  <img src="docs/progress/2026-11-30-kana.png" width="260" alt="五十音表 · Kana chart">
+  <img src="docs/screenshots/home.png" width="260" alt="首页 · Home">
 </p>
 
-### 2026-12-01
+### 五十音 Kana
 
-网页版也改成和 App 一样：先进「日语学习」首页，右上角切换中文 / English，再点进五十音。五十音表的「清音」「浊音・半浊音」「拗音」右边加了 ⓘ，点开说明这几类音是什么。<br>
-The web version now works like the app: it opens on the home page with the Chinese / English switch. In the kana chart, an ⓘ next to Basic, With diacritics and Contracted sounds explains what each group is.
+GENKI 教材里的五十音：清音、浊音・半浊音、拗音，一共 104 个假名，右上角随时切换平假名 / 片假名。<br>
+The kana from GENKI: basic, voiced and contracted sounds, 104 in all. Switch between hiragana and katakana at the top right.
 
-### 2026-12-02
+- **五十音表 Chart**：点格子听 GENKI 原声；「播放」按顺序把整张表读一遍，可选 1x / 1.5x / 2x。「排列方式」选「清浊对照」时，每排清音下面紧跟它的浊音、半浊音，同一组一种颜色。标题旁的 ⓘ 说明这一类音是什么。<br>
+  Tap a kana to hear the GENKI recording. Play reads the whole chart in order at 1x, 1.5x or 2x. The Paired layout puts each voiced row under its basic row and gives each group its own color. The ⓘ next to each heading explains that group of sounds.
+- **随机测试 Quiz**：打乱顺序一个个出题，先自己想怎么读，再点「显示读音」看罗马音、听发音。可以选加上浊音・半浊音、拗音；一轮做完再来一轮。<br>
+  Shuffled flashcards: think of the reading first, then tap Show answer to see the romaji and hear it. Diacritics and contracted sounds are optional, and a new round starts when one ends.
+- **详情 Details**：平假名、片假名并排。点一个字，看笔顺动画、字源（来自哪个汉字）、发音提示（和汉语拼音对比）、长得像容易搞混的字和例词。<br>
+  Hiragana and katakana side by side. Tap one to see its stroke-order animation, the kanji it came from, pronunciation tips, look-alikes and example words.
 
-五十音表的倍速右边加了「排列方式」：默认，或者「清浊对照」。清浊对照时每排清音下面紧跟它的浊音、半浊音，拗音也一样，方便对照着记。<br>
-A layout menu next to the speed menu in the kana chart: Default, or Paired. Paired puts each voiced row right under its basic row, contracted sounds included, so the pairs are easy to compare.
-
-### 2026-12-03
-
-「清浊对照」时，同一组（一排清音和它的浊音、半浊音，比如 か 和 が）用同一种浅色底，7 组 7 种颜色、不重复，一眼就能看出哪几排是一组；没有浊音的排还是白底。<br>
-In the Paired layout, each group (a basic row and its voiced rows, such as か and が) shares one light background, with a different color for each of the 7 groups, so you can see at a glance which rows belong together. Rows without voiced forms stay white.
+<p>
+  <img src="docs/screenshots/kana-chart.png" width="260" alt="五十音表 · Kana chart">
+</p>
 
 ## 没有上传的内容 Not in this repo
 

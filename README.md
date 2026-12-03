@@ -47,8 +47,8 @@ A layout menu next to the speed menu in the kana chart: Default, or Paired. Pair
 
 ### 2026-12-03
 
-「清浊对照」时，同一组（一排清音和它的浊音、半浊音，比如 か 和 が）用同一种浅色底，蓝、绿两种轮着用，一眼就能看出哪几排是一组；没有浊音的排还是白底。<br>
-In the Paired layout, each group (a basic row and its voiced rows, such as か and が) shares one light background, alternating blue and green, so you can see at a glance which rows belong together. Rows without voiced forms stay white.
+「清浊对照」时，同一组（一排清音和它的浊音、半浊音，比如 か 和 が）用同一种浅色底，7 组 7 种颜色、不重复，一眼就能看出哪几排是一组；没有浊音的排还是白底。<br>
+In the Paired layout, each group (a basic row and its voiced rows, such as か and が) shares one light background, with a different color for each of the 7 groups, so you can see at a glance which rows belong together. Rows without voiced forms stay white.
 
 ## 没有上传的内容 Not in this repo
 

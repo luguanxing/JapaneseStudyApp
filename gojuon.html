@@ -27,11 +27,16 @@
     --accent: #C8442E;
     --accent-ink: #FFFFFF;
     --accent-soft: #F9E6E0;
-    /* 清浊对照：同一组同一种浅色底，蓝、绿两种轮着用（-line 是那组格子的边框） */
-    --tint-a: #E6EEF8;
-    --tint-a-line: #CCDAEC;
-    --tint-b: #E5F1E0;
-    --tint-b-line: #C9DEC0;
+    /* 清浊对照：同一组同一种浅色底，7 组 7 种颜色不重复（か さ た は：蓝 黄 绿 紫；きゃ しゃ ひゃ：青 杏 粉紫）；
+       --tint-line 是这些格子的边框（半透明，叠在底色上就是深一点的同色） */
+    --tint-1: #E0EBFB;
+    --tint-2: #FAF0C6;
+    --tint-3: #DAF2DA;
+    --tint-4: #EBE3FB;
+    --tint-5: #D5F1EC;
+    --tint-6: #FDE6CF;
+    --tint-7: #F8E2F4;
+    --tint-line: rgba(0, 0, 0, .1);
     --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 6px 20px rgba(60, 40, 20, .06);
     --kana: "Klee One", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
     --ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -49,10 +54,14 @@
       --accent: #F0785C;
       --accent-ink: #1C0F0A;
       --accent-soft: #3B241D;
-      --tint-a: #1C2634;
-      --tint-a-line: #2D3D53;
-      --tint-b: #1D2B1E;
-      --tint-b-line: #2E4430;
+      --tint-1: #1B2637;
+      --tint-2: #342E19;
+      --tint-3: #1B321D;
+      --tint-4: #2A1E3E;
+      --tint-5: #19342F;
+      --tint-6: #392818;
+      --tint-7: #381E34;
+      --tint-line: rgba(255, 255, 255, .1);
       --shadow: none;
     }
   }
@@ -66,10 +75,14 @@
     --accent: #F0785C;
     --accent-ink: #1C0F0A;
     --accent-soft: #3B241D;
-    --tint-a: #1C2634;
-    --tint-a-line: #2D3D53;
-    --tint-b: #1D2B1E;
-    --tint-b-line: #2E4430;
+    --tint-1: #1B2637;
+    --tint-2: #342E19;
+    --tint-3: #1B321D;
+    --tint-4: #2A1E3E;
+    --tint-5: #19342F;
+    --tint-6: #392818;
+    --tint-7: #381E34;
+    --tint-line: rgba(255, 255, 255, .1);
     --shadow: none;
   }
 
@@ -174,8 +187,15 @@
   .cell .r { font-size: 12px; color: var(--muted); }
   .cell:active { transform: scale(.95); }
   .cell.empty { background: none; border-style: dashed; opacity: .45; }
-  .cell.tint-a { background: var(--tint-a); border-color: var(--tint-a-line); } /* 写在 .ping、.reading 前面：点到、读到的那格还是红的 */
-  .cell.tint-b { background: var(--tint-b); border-color: var(--tint-b-line); }
+  /* 清浊对照的底色：写在 .ping、.reading 前面，点到、读到的那格还是红的 */
+  .cell.tint { border-color: var(--tint-line); }
+  .cell.tint-1 { background: var(--tint-1); }
+  .cell.tint-2 { background: var(--tint-2); }
+  .cell.tint-3 { background: var(--tint-3); }
+  .cell.tint-4 { background: var(--tint-4); }
+  .cell.tint-5 { background: var(--tint-5); }
+  .cell.tint-6 { background: var(--tint-6); }
+  .cell.tint-7 { background: var(--tint-7); }
   .cell.ping { animation: ping .6s ease-out; }
   @keyframes ping { from { background: var(--accent-soft); border-color: var(--accent); } }
   .cell.reading { background: var(--accent-soft); border-color: var(--accent); } /* 「播放」正读到的那格 */
@@ -559,7 +579,7 @@
       <h2>${sec.title}<button type="button" class="about-btn" data-about="${sec.id}" aria-expanded="${openAbout.has(sec.id)}" aria-controls="about-${sec.id}" aria-label="${T.aboutLabel(sec.title)}">${INFO_ICON}</button></h2>
       <p class="about" id="about-${sec.id}"${openAbout.has(sec.id) ? '' : ' hidden'}>${sec.about}</p>
       <div class="grid cols-${sec.cols}">${sec.rows.flat().map(c => c
-        ? `<button type="button" class="cell${c.tint ? ` tint-${c.tint}` : ''}" data-kana="${c.kana}" aria-label="${c.kana} ${c.romaji}"><span class="k" lang="ja">${c.kana}</span><span class="r">${c.romaji}</span></button>`
+        ? `<button type="button" class="cell${c.tint ? ` tint tint-${c.tint}` : ''}" data-kana="${c.kana}" aria-label="${c.kana} ${c.romaji}"><span class="k" lang="ja">${c.kana}</span><span class="r">${c.romaji}</span></button>`
         : '<span class="cell empty" aria-hidden="true"></span>').join('')}</div>`).join('');
     showReading(); // 换平/片假名时，正在读的那格接着亮
   }

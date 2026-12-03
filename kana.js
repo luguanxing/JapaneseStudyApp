@@ -95,17 +95,16 @@
 
   // 「清浊对照」排法：每排清音下面紧跟它的浊音、半浊音（か 下面 が，は 下面 ば、ぱ）；拗音也一样（きゃ 下面 ぎゃ）。
   // 清音和浊音・半浊音合成一块（id 'paired'），拗音还是自己一块。
-  // 有浊音的一组（清音那排 + 它的浊音、半浊音）同一种底色 tint：'a'、'b' 轮着用，挨着的两组颜色不同；没有浊音的排（あ、な……）不上色
+  // 有浊音的一组（清音那排 + 它的浊音、半浊音）同一种底色 tint：每组一种（1～7，两块接着数，不重复）；没有浊音的排（あ、な……）不上色（0）
   const PAIRED_TITLE = { zh: '清音・浊音・半浊音', en: 'Basic + diacritics' };
   const plainOf = kana => kana.normalize('NFD')[0];                     // が → か，ぱ → は，ぎゃ → き
   const isVoiced = kana => kana.normalize('NFD').length > kana.length; // 带 ゛ 或 ゜
   const rowHead = row => row.split('|')[0].split(' ')[0];              // 一排的第一个字（平假名）
-  function pairRows(plainRows, voicedRows) {
+  function pairRows(plainRows, voicedRows, next) {
     const rows = [], tints = [];
-    let groups = 0; // 前面已经上了色的组数
     for (const row of plainRows) {
       const voiced = voicedRows.filter(v => plainOf(rowHead(v)) === rowHead(row)[0]);
-      const tint = voiced.length ? 'ab'[groups++ % 2] : '';
+      const tint = voiced.length ? next.tint++ : 0;
       for (const r of [row, ...voiced]) { rows.push(r); tints.push(tint); }
     }
     return { rows, tints };
@@ -114,14 +113,15 @@
     const [basic, dakuten, youon] = SECTIONS;
     const plainYouon = youon.rows.filter(row => !isVoiced(rowHead(row)));
     const voicedYouon = youon.rows.filter(row => isVoiced(rowHead(row)));
+    const next = { tint: 1 }; // 下一组用第几种颜色
     return [
-      { id: 'paired', cols: basic.cols, ...pairRows(basic.rows, dakuten.rows) },
-      { ...youon, ...pairRows(plainYouon, voicedYouon) },
+      { id: 'paired', cols: basic.cols, ...pairRows(basic.rows, dakuten.rows, next) },
+      { ...youon, ...pairRows(plainYouon, voicedYouon, next) },
     ];
   }
 
   // 五十音表：[{ id, title, about, cols, rows: [[cell | null, ...], ...] }]；lang 是 'en' 时标题、说明和提醒用英文；
-  // layout 是 'paired' 时按「清浊对照」排，有底色的格子带 tint（'a' / 'b'）
+  // layout 是 'paired' 时按「清浊对照」排，有底色的格子带 tint（第几种颜色，1～7）
   function chart(script = 'hira', lang = 'zh', layout = 'default') {
     const en = lang === 'en';
     const toScript = text => (script === 'kata' ? toKatakana(text) : text);

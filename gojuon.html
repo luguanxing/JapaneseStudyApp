@@ -27,6 +27,11 @@
     --accent: #C8442E;
     --accent-ink: #FFFFFF;
     --accent-soft: #F9E6E0;
+    /* 清浊对照：同一组同一种浅色底，蓝、绿两种轮着用（-line 是那组格子的边框） */
+    --tint-a: #E6EEF8;
+    --tint-a-line: #CCDAEC;
+    --tint-b: #E5F1E0;
+    --tint-b-line: #C9DEC0;
     --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 6px 20px rgba(60, 40, 20, .06);
     --kana: "Klee One", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
     --ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -44,6 +49,10 @@
       --accent: #F0785C;
       --accent-ink: #1C0F0A;
       --accent-soft: #3B241D;
+      --tint-a: #1C2634;
+      --tint-a-line: #2D3D53;
+      --tint-b: #1D2B1E;
+      --tint-b-line: #2E4430;
       --shadow: none;
     }
   }
@@ -57,6 +66,10 @@
     --accent: #F0785C;
     --accent-ink: #1C0F0A;
     --accent-soft: #3B241D;
+    --tint-a: #1C2634;
+    --tint-a-line: #2D3D53;
+    --tint-b: #1D2B1E;
+    --tint-b-line: #2E4430;
     --shadow: none;
   }
 
@@ -161,6 +174,8 @@
   .cell .r { font-size: 12px; color: var(--muted); }
   .cell:active { transform: scale(.95); }
   .cell.empty { background: none; border-style: dashed; opacity: .45; }
+  .cell.tint-a { background: var(--tint-a); border-color: var(--tint-a-line); } /* 写在 .ping、.reading 前面：点到、读到的那格还是红的 */
+  .cell.tint-b { background: var(--tint-b); border-color: var(--tint-b-line); }
   .cell.ping { animation: ping .6s ease-out; }
   @keyframes ping { from { background: var(--accent-soft); border-color: var(--accent); } }
   .cell.reading { background: var(--accent-soft); border-color: var(--accent); } /* 「播放」正读到的那格 */
@@ -544,7 +559,7 @@
       <h2>${sec.title}<button type="button" class="about-btn" data-about="${sec.id}" aria-expanded="${openAbout.has(sec.id)}" aria-controls="about-${sec.id}" aria-label="${T.aboutLabel(sec.title)}">${INFO_ICON}</button></h2>
       <p class="about" id="about-${sec.id}"${openAbout.has(sec.id) ? '' : ' hidden'}>${sec.about}</p>
       <div class="grid cols-${sec.cols}">${sec.rows.flat().map(c => c
-        ? `<button type="button" class="cell" data-kana="${c.kana}" aria-label="${c.kana} ${c.romaji}"><span class="k" lang="ja">${c.kana}</span><span class="r">${c.romaji}</span></button>`
+        ? `<button type="button" class="cell${c.tint ? ` tint-${c.tint}` : ''}" data-kana="${c.kana}" aria-label="${c.kana} ${c.romaji}"><span class="k" lang="ja">${c.kana}</span><span class="r">${c.romaji}</span></button>`
         : '<span class="cell empty" aria-hidden="true"></span>').join('')}</div>`).join('');
     showReading(); // 换平/片假名时，正在读的那格接着亮
   }

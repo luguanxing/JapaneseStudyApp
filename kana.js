@@ -94,26 +94,34 @@
   }
 
   // 「清浊对照」排法：每排清音下面紧跟它的浊音、半浊音（か 下面 が，は 下面 ば、ぱ）；拗音也一样（きゃ 下面 ぎゃ）。
-  // 清音和浊音・半浊音合成一块（id 'paired'），拗音还是自己一块
+  // 清音和浊音・半浊音合成一块（id 'paired'），拗音还是自己一块。
+  // 有浊音的一组（清音那排 + 它的浊音、半浊音）同一种底色 tint：'a'、'b' 轮着用，挨着的两组颜色不同；没有浊音的排（あ、な……）不上色
   const PAIRED_TITLE = { zh: '清音・浊音・半浊音', en: 'Basic + diacritics' };
   const plainOf = kana => kana.normalize('NFD')[0];                     // が → か，ぱ → は，ぎゃ → き
   const isVoiced = kana => kana.normalize('NFD').length > kana.length; // 带 ゛ 或 ゜
   const rowHead = row => row.split('|')[0].split(' ')[0];              // 一排的第一个字（平假名）
   function pairRows(plainRows, voicedRows) {
-    return plainRows.flatMap(row => [row, ...voicedRows.filter(v => plainOf(rowHead(v)) === rowHead(row)[0])]);
+    const rows = [], tints = [];
+    let groups = 0; // 前面已经上了色的组数
+    for (const row of plainRows) {
+      const voiced = voicedRows.filter(v => plainOf(rowHead(v)) === rowHead(row)[0]);
+      const tint = voiced.length ? 'ab'[groups++ % 2] : '';
+      for (const r of [row, ...voiced]) { rows.push(r); tints.push(tint); }
+    }
+    return { rows, tints };
   }
   function pairedSections() {
     const [basic, dakuten, youon] = SECTIONS;
     const plainYouon = youon.rows.filter(row => !isVoiced(rowHead(row)));
     const voicedYouon = youon.rows.filter(row => isVoiced(rowHead(row)));
     return [
-      { id: 'paired', cols: basic.cols, rows: pairRows(basic.rows, dakuten.rows) },
-      { ...youon, rows: pairRows(plainYouon, voicedYouon) },
+      { id: 'paired', cols: basic.cols, ...pairRows(basic.rows, dakuten.rows) },
+      { ...youon, ...pairRows(plainYouon, voicedYouon) },
     ];
   }
 
   // 五十音表：[{ id, title, about, cols, rows: [[cell | null, ...], ...] }]；lang 是 'en' 时标题、说明和提醒用英文；
-  // layout 是 'paired' 时按「清浊对照」排
+  // layout 是 'paired' 时按「清浊对照」排，有底色的格子带 tint（'a' / 'b'）
   function chart(script = 'hira', lang = 'zh', layout = 'default') {
     const en = lang === 'en';
     const toScript = text => (script === 'kata' ? toKatakana(text) : text);
@@ -127,7 +135,11 @@
         about: toScript(paired
           ? ['basic', 'dakuten'].map(id => `${titleOf(id)}${en ? ': ' : '：'}${aboutOf(id)}`).join('\n')
           : aboutOf(sec.id)),
-        rows: sec.rows.map(row => row.split('|').map(token => makeCell(token, script, en))),
+        rows: sec.rows.map((row, i) => row.split('|').map(token => {
+          const cell = makeCell(token, script, en);
+          if (cell && sec.tints && sec.tints[i]) cell.tint = sec.tints[i];
+          return cell;
+        })),
       };
     });
   }

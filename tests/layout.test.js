@@ -1,5 +1,5 @@
 // 五十音表的排法：倍速右边的下拉框选「默认」或「清浊对照」
-// （清浊对照 = 每排清音下面紧跟它的浊音、半浊音；拗音也一样）。运行：node --test
+// （清浊对照 = 每排清音下面紧跟它的浊音、半浊音；拗音也一样；同一组同一种底色）。运行：node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -84,4 +84,52 @@ test('选「清浊对照」：表马上换排法（「播放」按这个顺序�
   const again = loadPage({ saved: { layout: 'paired' } });
   assert.equal(again.one('#chart-layout').value, 'paired');
   assert.equal(firstTitle(again.one('#chart').innerHTML), '清音・浊音・半浊音');
+});
+
+// ---- 清浊对照的底色：同一组（清音那排 + 它的浊音、半浊音）同一种浅色，挨着的两组颜色不同 ----
+// 每排的底色：'a'、'b'，不上色是 ''（同一排的字颜色一定一样）
+const tintsOf = sec => sec.rows.map(row => {
+  const tints = new Set(row.filter(Boolean).map(c => c.tint || ''));
+  assert.equal(tints.size, 1, `${row.find(Boolean).kana} 那排颜色不一样`);
+  return [...tints][0];
+});
+
+test('清浊对照：同一组同一个底色（か、が 一样），a、b 两种轮着用，没有浊音的排（あ、な……）不上色', () => {
+  for (const script of ['hira', 'kata']) for (const lang of ['zh', 'en']) {
+    const [main, youon] = Kana.chart(script, lang, 'paired');
+    //                                あ   か   が   さ   ざ   た   だ   な   は   ば   ぱ   ま  や  ら  わ  ん
+    assert.deepEqual(tintsOf(main), ['', 'a', 'a', 'b', 'b', 'a', 'a', '', 'b', 'b', 'b', '', '', '', '', '']);
+    //                                 きゃ ぎゃ しゃ じゃ ちゃ にゃ ひゃ びゃ ぴゃ みゃ りゃ
+    assert.deepEqual(tintsOf(youon), ['a', 'a', 'b', 'b', '', '', 'a', 'a', 'a', '', '']);
+  }
+});
+
+test('默认排法不上底色', () => {
+  for (const sec of Kana.chart('hira')) assert.ok(tintsOf(sec).every(t => t === ''), sec.id);
+});
+
+const cellClasses = html => Object.fromEntries([...html.matchAll(/class="([^"]*)" data-kana="([^"]+)"/g)].map(m => [m[2], m[1]]));
+
+test('页面上：清浊对照时 か、が 两排同一种底色，さ、ざ 是另一种，あ 那排不上色；默认排法不上色', () => {
+  const cls = cellClasses(loadPage({ saved: { layout: 'paired' } }).one('#chart').innerHTML);
+  for (const kana of 'かきくけこがぎぐげご') assert.equal(cls[kana], 'cell tint-a', kana);
+  for (const kana of 'さしすせそざじずぜぞ') assert.equal(cls[kana], 'cell tint-b', kana);
+  assert.equal(cls['あ'], 'cell');
+  assert.equal(cls['ぎゃ'], 'cell tint-a');
+  assert.doesNotMatch(loadPage().one('#chart').innerHTML, /tint-/);
+});
+
+test('两种底色浅色、深色（跟系统 / 手动选）都有，深色用深的；「播放」读到的那格还是红的', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'gojuon.html'), 'utf8');
+  const block = re => re.exec(html)[1];
+  const light = block(/\n  :root \{([^}]*)\}/);
+  const darkAuto = block(/:root:not\(\[data-theme="light"\]\) \{([^}]*)\}/);
+  const darkPicked = block(/:root\[data-theme="dark"\] \{([^}]*)\}/);
+  const value = (css, name) => (new RegExp(`${name}: (#[0-9A-Fa-f]{6});`).exec(css) || [])[1];
+  for (const name of ['--tint-a', '--tint-a-line', '--tint-b', '--tint-b-line']) {
+    assert.ok(value(light, name), `浅色要有 ${name}`);
+    assert.ok(value(darkAuto, name) && value(darkAuto, name) !== value(light, name), `深色要有自己的 ${name}`);
+    assert.equal(value(darkPicked, name), value(darkAuto, name), `${name}：手动选深色时用同一个颜色`);
+  }
+  assert.ok(html.indexOf('.cell.tint-b') < html.indexOf('.cell.reading {'), '读到的那格的红色要写在底色后面，才盖得住');
 });

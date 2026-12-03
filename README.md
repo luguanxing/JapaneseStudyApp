@@ -45,6 +45,11 @@ The web version now works like the app: it opens on the home page with the Chine
 五十音表的倍速右边加了「排列方式」：默认，或者「清浊对照」。清浊对照时每排清音下面紧跟它的浊音、半浊音，拗音也一样，方便对照着记。<br>
 A layout menu next to the speed menu in the kana chart: Default, or Paired. Paired puts each voiced row right under its basic row, contracted sounds included, so the pairs are easy to compare.
 
+### 2026-12-03
+
+「清浊对照」时，同一组（一排清音和它的浊音、半浊音，比如 か 和 が）用同一种浅色底，蓝、绿两种轮着用，一眼就能看出哪几排是一组；没有浊音的排还是白底。<br>
+In the Paired layout, each group (a basic row and its voiced rows, such as か and が) shares one light background, alternating blue and green, so you can see at a glance which rows belong together. Rows without voiced forms stay white.
+
 ## 没有上传的内容 Not in this repo
 
 下面这些写在 [.gitignore](.gitignore) 里，仓库里没有：

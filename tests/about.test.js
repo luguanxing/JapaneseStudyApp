@@ -26,6 +26,15 @@ test('说明讲到要点：浊音加两点「゛」、半浊音加小圈「゜�
   }
 });
 
+test('浊音・半浊音的说明讲到读音相同的两组：じ・ぢ 都读 ji，ず・づ 都读 zu，表里各用一种颜色标出来（清浊对照的 ⓘ 里也有）', () => {
+  for (const lang of ['zh', 'en']) {
+    const abouts = [Kana.chart('hira', lang)[1].about, Kana.chart('hira', lang, 'paired')[0].about];
+    for (const about of abouts) {
+      for (const s of ['じ', 'ぢ', 'ji', 'ず', 'づ', 'zu', lang === 'en' ? 'color' : '颜色']) assert.ok(about.includes(s), `${lang}: ${s} — ${about}`);
+    }
+  }
+});
+
 test('英文说明里没有中文', () => {
   for (const sec of Kana.chart('hira', 'en')) assert.doesNotMatch(sec.about, CHINESE, sec.about);
 });

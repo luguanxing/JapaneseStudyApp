@@ -37,6 +37,12 @@
     --tint-6: #FDE6CF;
     --tint-7: #F8E2F4;
     --tint-line: rgba(0, 0, 0, .1);
+    /* 读音相同的两组（じ・ぢ 都读 ji，ず・づ 都读 zu）：每组一种特殊颜色（蓝、紫），比上面分组的底色深，带同色的深边框；
+       两种排法都有，清浊对照里盖过那一组的底色 */
+    --twin-ji: #BFD5FA;
+    --twin-ji-line: #5B8DDB;
+    --twin-zu: #DCC6F5;
+    --twin-zu-line: #9A6AD6;
     --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 6px 20px rgba(60, 40, 20, .06);
     --kana: "Klee One", "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
     --ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -62,6 +68,10 @@
       --tint-6: #392818;
       --tint-7: #381E34;
       --tint-line: rgba(255, 255, 255, .1);
+      --twin-ji: #21416F;
+      --twin-ji-line: #5F8FDB;
+      --twin-zu: #432C66;
+      --twin-zu-line: #9C74D4;
       --shadow: none;
     }
   }
@@ -83,6 +93,10 @@
     --tint-6: #392818;
     --tint-7: #381E34;
     --tint-line: rgba(255, 255, 255, .1);
+    --twin-ji: #21416F;
+    --twin-ji-line: #5F8FDB;
+    --twin-zu: #432C66;
+    --twin-zu-line: #9C74D4;
     --shadow: none;
   }
 
@@ -196,6 +210,9 @@
   .cell.tint-5 { background: var(--tint-5); }
   .cell.tint-6 { background: var(--tint-6); }
   .cell.tint-7 { background: var(--tint-7); }
+  /* 读音相同的 じ・ぢ、ず・づ：写在分组底色后面（盖过它），.ping、.reading 前面（点到、读到的那格还是红的） */
+  .cell.twin-ji { background: var(--twin-ji); border-color: var(--twin-ji-line); }
+  .cell.twin-zu { background: var(--twin-zu); border-color: var(--twin-zu-line); }
   .cell.ping { animation: ping .6s ease-out; }
   @keyframes ping { from { background: var(--accent-soft); border-color: var(--accent); } }
   .cell.reading { background: var(--accent-soft); border-color: var(--accent); } /* 「播放」正读到的那格 */
@@ -579,7 +596,7 @@
       <h2>${sec.title}<button type="button" class="about-btn" data-about="${sec.id}" aria-expanded="${openAbout.has(sec.id)}" aria-controls="about-${sec.id}" aria-label="${T.aboutLabel(sec.title)}">${INFO_ICON}</button></h2>
       <p class="about" id="about-${sec.id}"${openAbout.has(sec.id) ? '' : ' hidden'}>${sec.about}</p>
       <div class="grid cols-${sec.cols}">${sec.rows.flat().map(c => c
-        ? `<button type="button" class="cell${c.tint ? ` tint tint-${c.tint}` : ''}" data-kana="${c.kana}" aria-label="${c.kana} ${c.romaji}"><span class="k" lang="ja">${c.kana}</span><span class="r">${c.romaji}</span></button>`
+        ? `<button type="button" class="cell${c.tint ? ` tint tint-${c.tint}` : ''}${c.twin ? ` twin-${c.twin}` : ''}" data-kana="${c.kana}" aria-label="${c.kana} ${c.romaji}"><span class="k" lang="ja">${c.kana}</span><span class="r">${c.romaji}</span></button>`
         : '<span class="cell empty" aria-hidden="true"></span>').join('')}</div>`).join('');
     showReading(); // 换平/片假名时，正在读的那格接着亮
   }

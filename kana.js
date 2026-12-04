@@ -58,9 +58,11 @@
     },
     dakuten: {
       zh: '清音右上角加两点「゛」是浊音，辅音变浊：か→が（k→g）、さ→ざ（s→z）、た→だ（t→d）、は→ば（h→b）。'
-        + '加小圈「゜」是半浊音，只有 は 行有：は→ぱ（h→p）。一共 25 个。',
+        + '加小圈「゜」是半浊音，只有 は 行有：は→ぱ（h→p）。一共 25 个。'
+        + 'じ 和 ぢ 读音一样（ji），ず 和 づ 也一样（zu），表里各用一种颜色标出来。',
       en: 'Two dots ゛ (dakuten) at the top right make the consonant voiced: か→が (k→g), さ→ざ (s→z), た→だ (t→d), は→ば (h→b). '
-        + 'A small circle ゜ (handakuten) goes only on the は row: は→ぱ (h→p). 25 in all.',
+        + 'A small circle ゜ (handakuten) goes only on the は row: は→ぱ (h→p). 25 in all. '
+        + 'じ and ぢ sound the same (ji), and so do ず and づ (zu); each pair has its own color in the chart.',
     },
     youon: {
       zh: 'い 段的假名（き、し、ち、に、ひ、み、り、ぎ、じ、び、ぴ）后面跟一个小写的 ゃ・ゅ・ょ，两个字合起来读一拍：き＋ゃ→きゃ（kya）。'
@@ -77,6 +79,9 @@
     'づ': { same: 'ず', ime: 'du', tip: { zh: '很少用', en: 'Rarely used' } },
   };
 
+  // 读音相同的两组：じ・ぢ 都读 ji，ず・づ 都读 zu。五十音表上每组一种特殊颜色（twin = 'ji' / 'zu'），两种排法都有
+  const TWINS = { 'じ': 'ji', 'ぢ': 'ji', 'ず': 'zu', 'づ': 'zu' };
+
   // 平假名 → 片假名：两套字在 Unicode 里正好差 0x60
   function toKatakana(text) {
     return text.replace(/[ぁ-ゖ]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
@@ -90,6 +95,7 @@
     const cell = { kana: toScript(hira), romaji, pair: script === 'kata' ? hira : kata };
     const note = NOTES[hira];
     if (note) Object.assign(cell, { same: toScript(note.same), ime: note.ime, tip: en ? note.tip.en : note.tip.zh });
+    if (TWINS[hira]) cell.twin = TWINS[hira];
     return cell;
   }
 
@@ -121,7 +127,8 @@
   }
 
   // 五十音表：[{ id, title, about, cols, rows: [[cell | null, ...], ...] }]；lang 是 'en' 时标题、说明和提醒用英文；
-  // layout 是 'paired' 时按「清浊对照」排，有底色的格子带 tint（第几种颜色，1～7）
+  // layout 是 'paired' 时按「清浊对照」排，有底色的格子带 tint（第几种颜色，1～7）；
+  // 读音相同的 じ・ぢ、ず・づ 两种排法都带 twin（'ji' / 'zu'，同音的特殊颜色）
   function chart(script = 'hira', lang = 'zh', layout = 'default') {
     const en = lang === 'en';
     const toScript = text => (script === 'kata' ? toKatakana(text) : text);

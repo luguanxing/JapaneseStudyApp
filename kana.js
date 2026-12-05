@@ -128,7 +128,8 @@
 
   // 五十音表：[{ id, title, about, cols, rows: [[cell | null, ...], ...] }]；lang 是 'en' 时标题、说明和提醒用英文；
   // layout 是 'paired' 时按「清浊对照」排，有底色的格子带 tint（第几种颜色，1～7）；
-  // 读音相同的 じ・ぢ、ず・づ 两种排法都带 twin（'ji' / 'zu'，同音的特殊颜色）
+  // 读音相同的 じ・ぢ、ず・づ 两种排法都带 twin（'ji' / 'zu'，同音的特殊颜色）。
+  // script 是 'all'（全部）时格子跟平假名一样，pair 是片假名，页面上两个并排显示
   function chart(script = 'hira', lang = 'zh', layout = 'default') {
     const en = lang === 'en';
     const toScript = text => (script === 'kata' ? toKatakana(text) : text);
@@ -151,8 +152,9 @@
     });
   }
 
-  // 出题范围：清音总是有，浊音、拗音可选
+  // 出题范围：清音总是有，浊音、拗音可选；script 是 'all'（全部）时平假名、片假名的题都出
   function buildPool({ script = 'hira', dakuten = false, youon = false, lang = 'zh' } = {}) {
+    if (script === 'all') return ['hira', 'kata'].flatMap(s => buildPool({ script: s, dakuten, youon, lang }));
     const wanted = { basic: true, dakuten, youon };
     return chart(script, lang)
       .filter(sec => wanted[sec.id])
@@ -439,13 +441,13 @@
       title: '五十音练习',
       brand: '五十音',
       back: '回首页',
-      scriptGroup: '平假名还是片假名',
+      scriptGroup: '平假名、片假名还是全部',
       hira: '平假名',
       kata: '片假名',
+      all: '全部', // 五十音表里平假名、片假名并排；随机测试两种一起出题
       tabs: '功能',
       tabChart: '五十音表',
       tabQuiz: '随机测试',
-      tabDetail: '详情',
       hint: '点格子听 GENKI 原声',
       rate: '播放倍速',
       play: '播放',
@@ -460,7 +462,6 @@
       round: n => ` · 第 ${n} 轮`,
       sameSound: '读音同',
       ime: '输入法里打',
-      intro: '平假名来自整个汉字的草书，片假名大多取汉字的一部分。点一个字，看它的字源、发音和例词。',
       close: '关闭',
       secStrokes: '笔顺',
       secOrigin: '字源',
@@ -482,6 +483,7 @@
       prevLabel: kana => `上一个：${kana}`,
       nextLabel: kana => `下一个：${kana}`,
       aboutLabel: title => `${title}是什么`, // 五十音表标题右边的 ⓘ
+      detailLabel: kana => `「${kana}」的详情`, // 「全部」里格子右上角的 ⓘ
       layout: '排列方式', // 倍速右边的下拉框
       layoutDefault: '默认',
       layoutPaired: '清浊对照',
@@ -490,13 +492,13 @@
       title: 'Kana Practice',
       brand: 'Kana',
       back: 'Back to home',
-      scriptGroup: 'Hiragana or katakana',
+      scriptGroup: 'Hiragana, katakana or all',
       hira: 'Hiragana',
       kata: 'Katakana',
+      all: 'All',
       tabs: 'Sections',
       tabChart: 'Chart',
       tabQuiz: 'Quiz',
-      tabDetail: 'Details',
       hint: 'Tap a kana to hear the GENKI recording',
       rate: 'Playback speed',
       play: 'Play',
@@ -511,7 +513,6 @@
       round: n => ` · Round ${n}`,
       sameSound: 'Same sound as',
       ime: 'Type it as',
-      intro: 'Hiragana come from the cursive forms of whole kanji; most katakana take one part of a kanji. Tap a kana to see its origin, pronunciation and example words.',
       close: 'Close',
       secStrokes: 'Stroke order',
       secOrigin: 'Origin',
@@ -533,6 +534,7 @@
       prevLabel: kana => `Previous: ${kana}`,
       nextLabel: kana => `Next: ${kana}`,
       aboutLabel: title => `About: ${title}`,
+      detailLabel: kana => `Details: ${kana}`,
       layout: 'Layout',
       layoutDefault: 'Default',
       layoutPaired: 'Paired',

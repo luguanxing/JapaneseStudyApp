@@ -370,17 +370,23 @@ def main():
         expect(page.locator('#view-quiz')).to_be_visible()
         expect(progress).to_have_text(re.compile(r'^1 / 71'))
 
-        # 详情：平假名、片假名写在一起；用不着平/片切换
-        page.click('[data-tab="detail"]')
-        expect(page.locator('#view-detail')).to_be_visible()
-        expect(page.locator('.seg')).to_be_hidden()
-        cells = page.locator('#detail-grid .cell[data-kana]')
+        # 底部没有「详情」tab 了。选「全部」：五十音表每格平假名、片假名写在一起，右上角有 ⓘ
+        expect(page.locator('[data-tab]')).to_have_count(2)
+        page.click('[data-tab="chart"]')
+        page.click('.seg [data-script="all"]')
+        cells = page.locator('#chart .cell[data-kana]')
         expect(cells).to_have_count(104)
-        expect(page.locator('#detail-grid .cell[data-kana="あ"]')).to_contain_text('ア')
+        expect(page.locator('#chart .cell[data-kana="あ"]')).to_contain_text('ア')
+        expect(page.locator('#chart .cell-info')).to_have_count(104)
 
-        # 点开 あ：看到罗马字和两个字源
-        page.click('#detail-grid .cell[data-kana="あ"]')
+        # 点格子本身只发音，不打开详情
         sheet = page.locator('#detail')
+        plays = plays_after_click(page, '#chart .cell[data-kana="あ"]')
+        assert [x['src'].endswith(kana_audio('あ')) for x in plays] == [True], plays
+        expect(sheet).to_be_hidden()
+
+        # 点 あ 右上角的 ⓘ 打开详情：看到罗马字和两个字源
+        page.click('#chart .cell-info[data-detail="あ"]')
         expect(sheet).to_be_visible()
         expect(page.locator('#detail-hira')).to_have_text('あ')
         expect(page.locator('#detail-kata')).to_have_text('ア')
@@ -426,15 +432,15 @@ def main():
         # 拗音没有自己的字源，写明由哪两个字拼成
         page.click('#detail-close')
         expect(sheet).to_be_hidden()
-        page.click('#detail-grid .cell[data-kana="しょ"]')
+        page.click('#chart .cell-info[data-detail="しょ"]')
         expect(page.locator('#detail-kata')).to_have_text('ショ')
         expect(sheet).to_contain_text('拼成')
         expect(page.locator('#detail .stroke-svg')).to_have_count(4)  # し ょ シ ョ 各一格
         page.click('#detail-close')
 
-        # 回到五十音表，平/片切换又出现
-        page.click('[data-tab="chart"]')
-        expect(page.locator('.seg')).to_be_visible()
+        # 换回平假名：格子右上角没有 ⓘ
+        page.click('.seg [data-script="hira"]')
+        expect(page.locator('#chart .cell-info')).to_have_count(0)
 
         # 读音：点一下只放一遍、正常速度；没有「一遍/两遍/放慢」开关了
         # （以前的版本会存 voice 设置，手机上存过「两遍」也不管）
@@ -462,9 +468,10 @@ def main():
         plays = plays_after_click(page, '#quiz-card')
         assert [x['src'].endswith(kana_audio(shown)) for x in plays] == [True], ('点字卡揭晓没自动放', shown, plays)
 
-        # 详情：点开一个字就自动放它的原声
-        page.click('[data-tab="detail"]')
-        plays = plays_after_click(page, '#detail-grid .cell[data-kana="ね"]')
+        # 详情：点 ⓘ 打开一个字就自动放它的原声
+        page.click('[data-tab="chart"]')
+        page.click('.seg [data-script="all"]')
+        plays = plays_after_click(page, '#chart .cell-info[data-detail="ね"]')
         assert [x['src'].endswith(kana_audio('ね')) for x in plays] == [True], plays
         # 「听发音」再听一遍；例词暂时用系统语音
         plays = plays_after_click(page, '#detail-speak')

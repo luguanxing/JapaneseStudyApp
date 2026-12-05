@@ -1,6 +1,7 @@
 // 在 Node 里跑网页的脚本（测试用）：没有浏览器，就给它一个刚好够用的假页面，
 // 记下脚本往页面上写的每一段字（innerHTML / textContent / 属性），给测试检查。
-//   runPage()  五十音页（gojuon.html）：五十音表、播放、随机测试（104 个字全做一遍）、详情（104 个字全打开一遍）都点一遍
+//   runPage()  五十音页（gojuon.html）：五十音表、播放、随机测试（平假名、片假名、全部各做一整轮）、
+//              「全部」里每格右上角的 ⓘ（104 个字的详情全打开一遍）都点一遍
 //   openHome() 首页（index.html）
 const fs = require('node:fs');
 const path = require('node:path');
@@ -92,8 +93,9 @@ function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) 
   const html = fs.readFileSync(path.join(APP, 'gojuon.html'), 'utf8');
   const { document, written, marked, one } = fakeDocument(html);
   const store = { 'gojuon:v1': JSON.stringify(saved) }; // 页面存进 localStorage 的东西
+  const plays = []; // 放过的音频文件，按顺序
   class Audio {
-    play() { return Promise.resolve(); }
+    play() { plays.push(this.src); return Promise.resolve(); }
     pause() {}
   }
   runScripts(html, {
@@ -106,40 +108,47 @@ function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) 
     scrollTo() {},
     Element: function Element() {}, // 没有 animate：笔顺直接显示写好的字
   }, 'gojuon.html');
-  return { written, marked, one, document, store };
+  return { written, marked, one, document, store, plays };
 }
+
+// 点五十音表里的东西：假的点击目标。脚本问 closest(选择器) 时，只有问到 sel 这一种才给 el
+function tapChart(one, sel, el) {
+  one('#chart').fire('click', { target: { closest: s => (s === sel ? el : null) } });
+}
+const tapCell = (one, kana) => tapChart(one, '.cell[data-kana]', { dataset: { kana }, classList: { add() {}, remove() {} } });
+const tapInfo = (one, kana) => tapChart(one, '.cell-info', { dataset: { detail: kana } }); // 「全部」里格子右上角的 ⓘ
+const tapAbout = (one, about) => tapChart(one, '.about-btn', { dataset: { about }, setAttribute() {} }); // 标题右边的 ⓘ
 
 // 打开五十音页，每个功能都点一遍
 function runPage(options) {
   const { written, marked, one, document } = loadPage(options);
+  const pick = (key, value) => marked.find(el => el.dataset[key] === value);
 
   // 五十音表：点「播放」再点「停止」，点一个格子，三个标题的 ⓘ 各点开一次
   one('#play-all').fire('click');
   one('#play-all').fire('click');
-  const cell = { dataset: { kana: 'あ' }, classList: { add() {}, remove() {} } };
-  one('#chart').fire('click', { target: { closest: sel => (sel.includes('.cell') ? cell : null) } });
-  for (const about of ['basic', 'dakuten', 'youon']) {
-    one('#chart').fire('click', { target: { closest: sel => (sel.includes('about-btn') ? { dataset: { about }, setAttribute() {} } : null) } });
-  }
+  tapCell(one, 'あ');
+  for (const about of ['basic', 'dakuten', 'youon']) tapAbout(one, about);
   // 排列换成「清浊对照」，合成的那块也点开 ⓘ（后面切平/片假名时，表都按这个排法画）
   one('#chart-layout').value = 'paired';
   one('#chart-layout').fire('change');
-  one('#chart').fire('click', { target: { closest: sel => (sel.includes('about-btn') ? { dataset: { about: 'paired' }, setAttribute() {} } : null) } });
+  tapAbout(one, 'paired');
 
-  // 随机测试：平假名、片假名各把一整轮（104 个字）做完，每个字都看一次答案，再进第二轮
-  for (const script of ['hira', 'kata']) {
-    marked.find(el => el.dataset.script === script).fire('click');
-    for (let i = 0; i < 2 * 104 + 2; i++) one('#quiz-btn').fire('click');
+  // 随机测试：平假名、片假名各把一整轮（104 个字）做完，「全部」做一整轮（平假名、片假名一起，208 个），
+  // 每个字都看一次答案，再进第二轮
+  for (const [script, total] of [['hira', 104], ['kata', 104], ['all', 208]]) {
+    pick('script', script).fire('click');
+    for (let i = 0; i < 2 * total + 2; i++) one('#quiz-btn').fire('click');
   }
 
-  // 底部三个 tab
-  for (const tab of ['quiz', 'detail', 'chart']) marked.find(el => el.dataset.tab === tab).fire('click');
+  // 底部两个 tab
+  for (const tab of ['quiz', 'chart']) pick('tab', tab).fire('click');
 
-  // 详情：表里 104 个字一个个打开，再点「下一个」「上一个」
-  const kanaList = [...one('#detail-grid').innerHTML.matchAll(/data-kana="([^"]+)"/g)].map(([, kana]) => kana);
-  for (const kana of kanaList) {
-    one('#detail-grid').fire('click', { target: { closest: () => ({ dataset: { kana } }) } });
-  }
+  // 「全部」：点一个格子听发音；104 个字右上角的 ⓘ 一个个点开详情，再点「下一个」「上一个」
+  pick('script', 'all').fire('click');
+  tapCell(one, 'か');
+  const kanaList = [...one('#chart').innerHTML.matchAll(/data-detail="([^"]+)"/g)].map(([, kana]) => kana);
+  for (const kana of kanaList) tapInfo(one, kana);
   one('#detail-next').fire('click');
   one('#detail-prev').fire('click');
 
@@ -155,4 +164,4 @@ function openHome({ stored } = {}) {
   return { document, written, marked, store };
 }
 
-module.exports = { runPage, loadPage, openHome };
+module.exports = { runPage, loadPage, openHome, tapCell, tapInfo };

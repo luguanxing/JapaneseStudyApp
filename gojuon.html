@@ -143,7 +143,7 @@
     font-family: var(--kana); font-size: 18px; font-weight: 600;
   }
   .seg { display: flex; padding: 3px; border-radius: 11px; background: var(--line); }
-  .seg button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; font-size: 14px; color: var(--muted); }
+  .seg button { border: 0; background: none; padding: 6px 10px; border-radius: 8px; font-size: 14px; color: var(--muted); }
   .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
 
   main {
@@ -216,6 +216,20 @@
   .cell.ping { animation: ping .6s ease-out; }
   @keyframes ping { from { background: var(--accent-soft); border-color: var(--accent); } }
   .cell.reading { background: var(--accent-soft); border-color: var(--accent); } /* 「播放」正读到的那格 */
+  /* 「全部」：每格平假名、片假名并排（片假名用强调色）。点格子是发音；右上角的 ⓘ 是另一个按钮，点开这个字的详情。
+     字往下挪一点、格子高一点，不和 ⓘ 叠在一起 */
+  .cell-wrap { position: relative; display: flex; }
+  .cell-wrap > .cell { flex: 1; min-width: 0; }
+  .cell.pair { min-height: 70px; padding-top: 18px; }
+  .cell.pair .k { display: flex; align-items: baseline; justify-content: center; gap: 5px; font-size: 24px; }
+  .cell.pair .k2 { color: var(--accent); }
+  .cell-info {
+    position: absolute; top: 0; right: 0;
+    display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+    border: 0; background: none; color: var(--muted);
+  }
+  .cell-info svg { width: 15px; height: 15px; }
+  .cell-info:active { color: var(--accent); }
 
   /* 随机测试 */
   .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
@@ -280,12 +294,7 @@
   .tabbar button[aria-current="page"] { color: var(--accent); font-weight: 600; }
   .tabbar svg { width: 24px; height: 24px; }
 
-  /* 详情：表里每格平假名、片假名并排（片假名用强调色） */
-  .intro { margin: 14px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
-  .cell.pair .k { display: flex; align-items: baseline; justify-content: center; gap: 5px; font-size: 24px; }
-  .cell.pair .k2 { color: var(--accent); }
-
-  /* 详情页：盖在整个页面上，自己滚动 */
+  /* 详情页（「全部」里格子右上角的 ⓘ 点开）：盖在整个页面上，自己滚动 */
   body.sheet-open { overflow: hidden; }
   .sheet { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--bg); }
   .sheet-bar {
@@ -381,9 +390,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
   </button>
   <h1 class="brand"><span class="seal" lang="ja" aria-hidden="true">あ</span><span data-t="brand">五十音</span></h1>
-  <div class="seg" role="group" aria-label="平假名还是片假名" data-t-label="scriptGroup">
+  <div class="seg" role="group" aria-label="平假名、片假名还是全部" data-t-label="scriptGroup">
     <button type="button" data-script="hira" aria-pressed="true" data-t="hira">平假名</button>
     <button type="button" data-script="kata" aria-pressed="false" data-t="kata">片假名</button>
+    <button type="button" data-script="all" aria-pressed="false" data-t="all">全部</button>
   </div>
 </header>
 
@@ -422,11 +432,6 @@
     </div>
     <button type="button" class="primary" id="quiz-btn" data-t="showAnswer">显示读音</button>
   </section>
-
-  <section id="view-detail" aria-label="详情" data-t-label="tabDetail" hidden>
-    <p class="intro" data-t="intro">平假名来自整个汉字的草书，片假名大多取汉字的一部分。点一个字，看它的字源、发音和例词。</p>
-    <div id="detail-grid"></div>
-  </section>
 </main>
 
 <nav class="tabbar" aria-label="功能" data-t-label="tabs">
@@ -437,10 +442,6 @@
   <button type="button" data-tab="quiz">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
     <span data-t="tabQuiz">随机测试</span>
-  </button>
-  <button type="button" data-tab="detail">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
-    <span data-t="tabDetail">详情</span>
   </button>
 </nav>
 
@@ -491,10 +492,10 @@
   const RATES = [1, 1.5, 2]; // 「播放」的倍速
   const saved = loadSettings();
   const settings = {
-    script: saved.script === 'kata' ? 'kata' : 'hira',
+    script: ['kata', 'all'].includes(saved.script) ? saved.script : 'hira', // 平假名 / 片假名 / 全部（两种并排）
     dakuten: saved.dakuten === true,
     youon: saved.youon === true,
-    tab: ['quiz', 'detail'].includes(saved.tab) ? saved.tab : 'chart',
+    tab: saved.tab === 'quiz' ? 'quiz' : 'chart', // 以前有「详情」tab，存过它的也回到五十音表
     rate: RATES.includes(saved.rate) ? saved.rate : 1,
     layout: saved.layout === 'paired' ? 'paired' : 'default', // 五十音表的排法：默认 / 清浊对照
   };
@@ -591,13 +592,23 @@
   // ---- 五十音表 ----
   const INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></svg>';
   const openAbout = new Set(); // 点开了说明的部分（basic / dakuten / youon）；换平/片假名重画时还开着
+  // 一格：平假名、片假名时是字和读音；「全部」时平假名、片假名并排，右上角再放一个 ⓘ 按钮点开这个字的详情
+  // （按钮里不能再套按钮，所以格子和 ⓘ 是并排的两个按钮，包在 .cell-wrap 里）
+  function cellHtml(c, all) {
+    const cls = `cell${all ? ' pair' : ''}${c.tint ? ` tint tint-${c.tint}` : ''}${c.twin ? ` twin-${c.twin}` : ''}`;
+    const kana = all ? `${c.kana}<span class="k2">${c.pair}</span>` : c.kana;
+    const cell = `<button type="button" class="${cls}" data-kana="${c.kana}" aria-label="${all ? `${c.kana} ${c.pair}` : c.kana} ${c.romaji}"><span class="k" lang="ja">${kana}</span><span class="r">${c.romaji}</span></button>`;
+    if (!all) return cell;
+    return `<div class="cell-wrap">${cell}<button type="button" class="cell-info" data-detail="${c.kana}" aria-label="${T.detailLabel(c.kana)}">${INFO_ICON}</button></div>`;
+  }
   function renderChart() {
+    const all = settings.script === 'all';
     $('#chart').innerHTML = Kana.chart(settings.script, LANG, settings.layout).map(sec => `
       <h2>${sec.title}<button type="button" class="about-btn" data-about="${sec.id}" aria-expanded="${openAbout.has(sec.id)}" aria-controls="about-${sec.id}" aria-label="${T.aboutLabel(sec.title)}">${INFO_ICON}</button></h2>
       <p class="about" id="about-${sec.id}"${openAbout.has(sec.id) ? '' : ' hidden'}>${sec.about}</p>
-      <div class="grid cols-${sec.cols}">${sec.rows.flat().map(c => c
-        ? `<button type="button" class="cell${c.tint ? ` tint tint-${c.tint}` : ''}${c.twin ? ` twin-${c.twin}` : ''}" data-kana="${c.kana}" aria-label="${c.kana} ${c.romaji}"><span class="k" lang="ja">${c.kana}</span><span class="r">${c.romaji}</span></button>`
-        : '<span class="cell empty" aria-hidden="true"></span>').join('')}</div>`).join('');
+      <div class="grid cols-${sec.cols}">${sec.rows.flat().map(c => (c
+        ? cellHtml(c, all)
+        : '<span class="cell empty" aria-hidden="true"></span>')).join('')}</div>`).join('');
     showReading(); // 换平/片假名时，正在读的那格接着亮
   }
   $('#chart').addEventListener('click', e => {
@@ -608,6 +619,12 @@
       if (open) openAbout.add(id); else openAbout.delete(id);
       about.setAttribute('aria-expanded', String(open));
       $('#about-' + id).hidden = !open;
+      return;
+    }
+    const info = e.target.closest('.cell-info');
+    if (info) { // 「全部」里格子右上角的 ⓘ：打开这个字的详情（「播放」读到一半先停下）
+      stopReading();
+      openDetail(info.dataset.detail);
       return;
     }
     const cell = e.target.closest('.cell[data-kana]');
@@ -698,9 +715,9 @@
     const isLast = quiz.index === total - 1;
     $('#quiz-btn').textContent = !quiz.revealed ? T.showAnswer : isLast ? T.roundDone : T.next;
   }
-  // 揭晓时的小字：第一行是另一种写法；ぢ・づ・を 多一行提醒
+  // 揭晓时的小字：第一行是另一种写法（「全部」时平假名、片假名的题都有，看这个字是哪种）；ぢ・づ・を 多一行提醒
   function noteFor(card) {
-    const other = settings.script === 'kata' ? T.hira : T.kata;
+    const other = card.kana === Kana.toHiragana(card.kana) ? T.kata : T.hira;
     const lines = [`${other} <span lang="ja">${card.pair}</span>`];
     const extra = [];
     if (card.same) extra.push(`${T.sameSound} <span lang="ja">${card.same}</span>`);
@@ -742,18 +759,10 @@
     pressQuiz();
   });
 
-  // ---- 详情 ----
+  // ---- 详情：「全部」里格子右上角的 ⓘ 点开 ----
   const SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
-  const DETAIL_ORDER = Kana.chart('hira').flatMap(sec => sec.rows.flat().filter(Boolean)).map(c => c.kana);
+  let detailList = []; // 「上一个 / 下一个」的顺序：五十音表现在的排法（默认 / 清浊对照），104 个字转一圈
   let detailAt = 0;
-
-  function renderDetailGrid() {
-    $('#detail-grid').innerHTML = Kana.chart('hira', LANG).map(sec => `
-      <h2>${sec.title}</h2>
-      <div class="grid cols-${sec.cols}">${sec.rows.flat().map(c => c
-        ? `<button type="button" class="cell pair" data-kana="${c.kana}" aria-label="${c.kana} ${c.pair} ${c.romaji}"><span class="k" lang="ja">${c.kana}<span class="k2">${c.pair}</span></span><span class="r">${c.romaji}</span></button>`
-        : '<span class="cell empty" aria-hidden="true"></span>').join('')}</div>`).join('');
-  }
 
   const ja = text => `<span lang="ja">${text}</span>`;
   const kanaChip = kana => `<button type="button" class="kana-chip" data-kana="${kana}" lang="ja">${kana}</button>`;
@@ -849,9 +858,9 @@
       section(T.secSound, `<p>${d.sound}</p>`) +
       section(T.secAlike, alikeHtml(d)) +
       section(T.secWords, wordsHtml(d));
-    const n = DETAIL_ORDER.length;
-    const prev = DETAIL_ORDER[(detailAt - 1 + n) % n];
-    const next = DETAIL_ORDER[(detailAt + 1) % n];
+    const n = detailList.length;
+    const prev = detailList[(detailAt - 1 + n) % n];
+    const next = detailList[(detailAt + 1) % n];
     $('#detail-prev').innerHTML = `‹ ${ja(prev)}`;
     $('#detail-prev').setAttribute('aria-label', T.prevLabel(prev));
     $('#detail-next').innerHTML = `${ja(next)} ›`;
@@ -861,7 +870,8 @@
   function openDetail(kana) {
     const d = Kana.detail(kana, LANG);
     if (!d) return;
-    detailAt = DETAIL_ORDER.indexOf(d.hira);
+    detailList = Kana.chart('hira', LANG, settings.layout).flatMap(sec => sec.rows.flat().filter(Boolean)).map(c => c.kana);
+    detailAt = detailList.indexOf(d.hira);
     renderDetail(d);
     $('#detail').hidden = false;
     document.body.classList.add('sheet-open');
@@ -875,14 +885,10 @@
     document.body.classList.remove('sheet-open');
   }
   function stepDetail(delta) {
-    const n = DETAIL_ORDER.length;
-    openDetail(DETAIL_ORDER[(detailAt + delta + n) % n]);
+    const n = detailList.length;
+    openDetail(detailList[(detailAt + delta + n) % n]);
   }
 
-  $('#detail-grid').addEventListener('click', e => {
-    const cell = e.target.closest('.cell[data-kana]');
-    if (cell) openDetail(cell.dataset.kana);
-  });
   $('#detail').addEventListener('click', e => {
     const chip = e.target.closest('.kana-chip[data-kana]');
     if (chip) return openDetail(chip.dataset.kana);
@@ -894,7 +900,7 @@
   $('#detail-close').addEventListener('click', closeDetail);
   $('#detail-prev').addEventListener('click', () => stepDetail(-1));
   $('#detail-next').addEventListener('click', () => stepDetail(1));
-  $('#detail-speak').addEventListener('click', () => playKana(DETAIL_ORDER[detailAt]));
+  $('#detail-speak').addEventListener('click', () => playKana(detailList[detailAt]));
   // 电脑上：Esc 关闭，左右方向键翻上一个/下一个
   document.addEventListener('keydown', e => {
     if ($('#detail').hidden) return;
@@ -903,7 +909,7 @@
     else if (e.key === 'ArrowRight') stepDetail(1);
   });
 
-  // ---- 平假名 / 片假名、底部切换 ----
+  // ---- 平假名 / 片假名 / 全部、底部切换 ----
   function setScript(script) {
     settings.script = script;
     saveSettings();
@@ -917,8 +923,6 @@
     saveSettings();
     $('#view-chart').hidden = tab !== 'chart';
     $('#view-quiz').hidden = tab !== 'quiz';
-    $('#view-detail').hidden = tab !== 'detail';
-    $('.seg').hidden = tab === 'detail'; // 详情里两种都显示，用不着切换
     $$('[data-tab]').forEach(b => {
       if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
@@ -930,7 +934,6 @@
 
   if (canSpeak) speechSynthesis.getVoices(); // 有的浏览器要先调一次才开始加载语音
   else document.body.classList.add('no-speech');
-  renderDetailGrid();
   setScript(settings.script);
   setTab(settings.tab);
 })();

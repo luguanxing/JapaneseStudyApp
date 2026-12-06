@@ -310,6 +310,111 @@
     'ん': { kn: 'its origin is disputed; 尓 is one of the theories', s: 'A nasal sound that counts as a beat of its own. It changes with the sound that follows: before m, b and p it sounds like m (e.g. さんぽ), and at the end of a word it is a light nasal hum.', wh: 'telephone', wk: 'lion' },
   };
 
+  // 记法：字源之外，帮着把字形和读音连起来的联想。每个字 [平假名的, 片假名的]，详情页「字源」下面显示。
+  // 参考网上常见的记法（中文的假名记忆法帖子、Tofugu 等）重新写的，挑的原则：
+  //   1. 先用汉字、偏旁联想（像「力」「二」「八」「三点水」），会汉字的人这样记最快；
+  //   2. 谐音只用元音对得上的字（哈、他、那、你、哭、摸……），和「发音」里的拼音对比一致；
+  //      不用「奥（お）」「开（け）」这种带复合元音的，免得读歪；
+  //   3. 长得像、容易搞混的几组（シツソン、ねれわ、ぬめ、るろ、ク タ……）顺便说清楚怎么分。
+  const MEMO = {
+    'あ': ['上面的「十」是宝盖头，下面绕的圈是「女」——「安」写快了；读 a，像「啊」。', '「阿」的耳刀旁「阝」写快了；读 a，像「阿」(ā)。第二笔是长撇，写成一点就成了 マ。'],
+    'い': ['「以」写快了，只剩左右两笔；读 i，像「以」(yǐ)。', '就是单人旁「亻」，取自「伊」；读 i，像「伊」(yī)。'],
+    'う': ['上面一点，下面一个躺倒的 U；读 u，像「乌」(wū)。', '就是宝盖头「宀」，像个屋顶；读 u，像「屋」(wū)。去掉上面一点就是 ワ。'],
+    'え': ['长得像连笔的「元」：上面一点，下面拐个弯再甩出去；读 e，像「诶」。', '就是「工」（取自「江」的右边）；读 e，像「诶」。'],
+    'お': ['像 あ，但右上多一点、下面的圈更大；读 o，像「哦」。', '长得像「才」，也就是 お 去掉圈和点；读 o，像「哦」。'],
+    'か': ['像「力」右边加了一点——「加」的「口」写成了一点；读 ka，像「卡」(kǎ)。', '就是「力」，也就是 か 去掉那一点；读 ka，像「卡」。'],
+    'き': ['像一把老式钥匙，钥匙的英文 key 正好读 ki。', '就是 き 去掉下面那个弯，只剩钥匙头上的齿。'],
+    'く': ['像侧面张大的嘴在「哭」；读 ku，像「哭」(kū)。', '像包字头「勹」，也就是「久」的前两笔：「哭了很久」→ ku。加一点就是 タ。'],
+    'け': ['左边一竖像言字旁「讠」，右边像「十」，合起来就是「计」；读 ke（k + 诶）。', '像「竹」字的左半边（取自「介」的上半）；读 ke（k + 诶）。'],
+    'こ': ['两笔一上一下，像两条游着的锦鲤，锦鲤日语叫 こい (koi)。', '把 こ 的两笔连成直角，像缺了左边的「口」。'],
+    'さ': ['像 き 少了一横；读 sa，像「撒」(sā)。下面的弯开口朝右，ち 正好相反。', '像草字头「艹」，是「散」(sàn) 的左上角；读 sa。'],
+    'し': ['像一根弯吸管；读 shi，像「吸」(xī)——し 本来就接近 xi。', '像三点水「氵」，有水就能「洗」(xǐ) → shi。点竖排在左边，最后一笔往上挑。'],
+    'す': ['像「寸」，中间那一点卷成一个圈，像一卷寿司：すし 的 す。', '像个迈开腿滑雪的小人：スキー（滑雪）的 ス。第二笔交叉穿过去就成了 ヌ。'],
+    'せ': ['几乎就是「世」字，只是写连笔了；读 se（s + 诶）。', '是 せ 去掉右边那一竖，又像「七」的横往上翘了个钩。'],
+    'そ': ['像一道之字形的闪电从天上劈下来：そら（天空）的 そ。', '像「关」字头「丷」：两笔都在上面、从上往下写。ン 的第二笔是往上挑。'],
+    'た': ['「太」写快了：「大」变成左边的「十」，那一点变成 こ；读 ta，像「他」(tā)。', '就是「夕」，和 た 一起记：「他（た）看夕（タ）阳」。也就是 ク 加一点。'],
+    'ち': ['像数字 5，也像「七」下面卷个弯；读 chi，像「七」(qī)——ち 本来就接近 qi。', '就是「千」：把「千」念成「七」(qī) 就是 chi。别和像「天」的 テ 搞混。'],
+    'つ': ['像一个卷过来的浪头：つなみ（海啸）的 つ。', '像「学」字的头（上面三笔）：点横着排在上面，最后一笔从上往下撇。シ 正好相反。'],
+    'て': ['像一只伸出来的手，て 在日语里就是「手」。', '像屋顶上的电视天线：テレビ（电视）的 テ。也是「天」的简写。'],
+    'と': ['像下面一只手托着上面一根小棍；读 to，像「托」(tuō)。', '就是「卜」（萝卜的卜）：トマト（番茄）里有两个 ト。'],
+    'な': ['左上一个「十」，右下打个结，「奈」写快了；读 na，像「那」(nà)。', '像写歪了的「十」，也就是 な 的左上角；读 na，像「拿」(ná)。'],
+    'に': ['左边一竖，右边一个「二」，「二」在日语里就读 ni；也像「你」(nǐ)。', '就是「二」，日语数字 2 就读 ni；也就是 に 去掉左边那一竖。'],
+    'ぬ': ['像 め 多拖了一个打圈的尾巴，像打结的面条；读 nu，像「奴」(nú)。', '就是「又」，「奴」的右半边；读 nu。第二笔穿过撇，ス 的第二笔只挂在撇下面。'],
+    'ね': ['像一只卷着尾巴的猫（ねこ），尾巴末端卷成小圈。れ 往外甩，わ 是大弯。', '就是示字旁「礻」，取自「祢」；读 ne（n + 诶）。'],
+    'の': ['网上常见的「我の」就是「我的」：の 相当于「的」，读 no。', '只有一撇「丿」，像禁止标志里那道斜杠：No → no。也是 の 的第一笔。'],
+    'は': ['左边一竖，右边一个带圈的「十」；读 ha，像「哈」。右边再多一横就是 ほ。', '就是「八」：日语数字 8 读 はち (hachi)，开头就是 ha。'],
+    'ひ': ['像一张笑弯了的嘴，笑得「嘻嘻」(xī) → hi；ひ 的读音也带一点 xi。', '是「比」(bǐ) 右边的「匕」。は 行的字源都是 b 开头：八、比、不、部、保。'],
+    'ふ': ['长得像「心」字（一点、一弯、两点）：心里有「福」(fú) → fu。', '是「不」的前两笔；ふ、フ 都来自「不」，读 fu，合起来记「不服」。'],
+    'へ': ['像一个小山坡，爬上去喊一声「嘿」(hēi) → he。片假名 ヘ 也长这样。', '和平假名 へ 几乎一模一样，只是笔画更直更硬。'],
+    'ほ': ['长得像草书的「活」：左边一竖像三点水，右边像「舌」；读 ho，像「活」(huó)。', '像「木」字，下面的撇和捺缩成了两点（取自「保」的右下角）；读 ho。'],
+    'ま': ['就是 ほ 去掉左边那一竖：两横一竖，下面绕个圈；读 ma，像「妈」。', '像「予」字的上半，第二笔是一点（写成长撇就成了 ア）；ママ 就是「妈妈」。'],
+    'み': ['像连笔写的「21」；读 mi，像猫叫「咪」(mī)。', '是斜着写的「三」：简谱的 3 就唱 mi，日语「三つ」(mittsu) 也是 mi 开头。'],
+    'む': ['像一头侧着身的牛，牛叫「哞」（英文 moo）→ mu。', '是「牟」上面的「厶」；「牟」本来就是牛叫声 → mu。'],
+    'め': ['像一只眼睛，め 在日语里就是「目」（眼睛）。ぬ 比它多一个尾巴圈。', '像打了个叉「×」：ダメ（不行）的最后一个字就是 メ。'],
+    'も': ['像「毛」字：一竖弯钩上穿两横；读 mo，像「摸」(mō)。', '也是「毛」：两横加一笔往右拐的竖；メモ（便条）的 モ。'],
+    'や': ['像「也」写快了；读 ya，像「鸭」(yā)。', '就是 や 去掉那一点；读 ya，像「呀」。'],
+    'ゆ': ['像「由」写快了；读 yu，像「由」(yóu)。温泉门帘上大大的 ゆ 就是「湯」（热水）。', '像躺倒的字母 U，U 就读 you → yu。底下那横比 コ 长出一截。'],
+    'よ': ['像挂在手指上的溜溜球 (yo-yo)：よ 就读 yo。', '就是「雪」字底的「彐」，三横朝左开口；读 yo，像「哟」。'],
+    'ら': ['像缺了头的数字 5；读 ra，接近「拉」(lā)。', '是 フ 头上加一短横；读 ra，接近「啦」。'],
+    'り': ['就是「利」右边的立刀「刂」，像两把刀；读 ri，像「利」(lì)。', '和 り 几乎一样：两竖，左短右长，还是「利」的立刀旁。'],
+    'る': ['像数字 3 末尾打了个圈；读 ru，接近「路」(lù)：路走到头绕个圈。没圈的是 ろ。', '就像「儿」字：两条腿走「路」(lù) → ru。'],
+    'れ': ['像一个人累 (lèi) 得一屁股坐下、把腿伸出去 → re。ね 卷圈，わ 是大弯。', '就是「礼」右边的「乚」，像打了个对勾。'],
+    'ろ': ['像数字 3，比 る 少了末尾的圈；读 ro，接近「啰」(luō)。', '就是「口」，但读 ro 不读 kǒu；两个口叠起来是「吕」，ロ 就取自它。'],
+    'わ': ['尾巴是一个大圆弧，像张大嘴喊「哇」(wā) → wa。ね 卷圈，れ 往外甩。', '就是 ウ 去掉上面那一点：盖子掉了，「哇」→ wa。'],
+    'を': ['只当助词：「みずを のむ」像「把水喝了」，宾语后面加 を，就像宾语前面加「把」。', '是 フ 中间加一横；平时几乎用不到，认得就行。'],
+    'ん': ['就像英文小写字母 n 拖了条尾巴；读 n，像「嗯」。', '像两点水「冫」：第二笔从下往上挑。ソ 的两笔都是从上往下。'],
+  };
+
+  // 英文版的记法：给说英语的人看，谐音换成英文词（key、koi、toe……），汉字、偏旁的联想照用
+  const MEMO_EN = {
+    'あ': ['Find the capital A in its cross and curve, then say "ah": a.', 'Looks like a tilted capital A: a. The second stroke is a long sweep; make it a short dot and you get マ.'],
+    'い': ['Two short strokes side by side, like two eels hanging down: eel → i.', 'It is 亻, the "person" radical. It also looks like an easel, and "easel" starts with the i sound.'],
+    'う': ['A dot over a U lying on its side: u, as in "ooh".', 'It is 宀, the "roof" radical: a roof with a chimney. Read u. Without the top dot it becomes ワ.'],
+    'え': ['A dot for a head, then a zigzag and a swinging tail, like someone stepping in to ask "eh?": e.', 'It is 工, an I-beam: エレベーター (elevator) starts with エ.'],
+    'お': ['Like あ, but with an extra dot at the top right and a rounder loop: "oh!" → o.', 'Looks like the kanji 才: お without the loop and the dot. Read o.'],
+    'か': ['Looks like 力 ("power") with an extra dot: a powerful car → ka.', 'It is 力 ("power"), which is か without the dot. Read ka.'],
+    'き': ['Looks like an old-fashioned key: key → ki.', 'It is き without the bottom curve: just the teeth of the key.'],
+    'く': ['A beak open wide, calling "coo-coo" like a cuckoo: ku.', 'It is 勹, the "wrap" radical: the first two strokes of 久. Add a dot inside and it becomes タ.'],
+    'け': ['A post on the left and a cross on the right, like a keg with a tap: ke.', 'Looks like the left half of 竹 ("bamboo"); it comes from 介. Read ke, as in "kept".'],
+    'こ': ['Two strokes, one above the other, like two koi swimming: koi → ko.', 'こ joined into a corner, like 口 ("mouth") missing its left side.'],
+    'さ': ['Like き with one line fewer. Its bottom curve opens to the right, the mirror image of ち. Read sa.', 'Looks like 艹, the "grass" radical: grass in a salad (サラダ). Read sa.'],
+    'し': ['A fishhook or a bent drinking straw: she sips → shi.', 'Looks like 氵, the "water" radical: drops stacked on the left, last stroke rising. ツ has its drops on top.'],
+    'す': ['A line with a loop rolled into the middle, like a sushi roll: the す of すし.', 'A skier striding downhill: スキー (skiing). If the second stroke crosses the first, it is ヌ instead.'],
+    'せ': ['Almost the kanji 世 ("world") written in one go. Read se, as in "set".', 'It is せ without its second vertical, or 七 ("seven") with a hook on top.'],
+    'そ': ['A zigzag of lightning striking from the sky: そら (sky) starts with そ.', 'Two strokes, both on top and both falling downward. In ン the second stroke rises from the bottom.'],
+    'た': ['Its left half looks like a lowercase t. Read ta, as in "taco".', 'It is 夕 ("evening"): a taxi (タクシー) at sunset. It is ク plus a dot.'],
+    'ち': ['Looks like a 5, or 七 ("seven") with a curl at the bottom. Read chi, as in "cheese".', 'It is the kanji 千 ("thousand"). Do not mix it up with テ, which comes from 天.'],
+    'つ': ['A wave curling over: つなみ (tsunami) starts with つ.', 'Like the top of 学: drops side by side on top, last stroke falling down. シ is the reverse.'],
+    'て': ['Looks like a hand reaching out, and て means "hand".', 'Looks like a TV antenna on a roof: テレビ (TV) starts with テ. It is a short form of 天.'],
+    'と': ['Like a toe with a splinter stuck in it: toe → to.', 'It is 卜, a stick with a twig. トマト (tomato) has two of them.'],
+    'な': ['A cross at the top left and a little knot at the bottom right. Read na, as in "nacho".', 'A slanted cross (十), the top-left corner of な. Read na.'],
+    'に': ['A post on the left and 二 ("two") on the right, and two is read ni in Japanese.', 'It is 二 ("two"), and two is read ni in Japanese. It is に without the left post.'],
+    'ぬ': ['Like め with an extra loop at the end: a knot of noodles. Read nu.', 'It is 又, the right half of 奴. Its second stroke crosses the first; in ス it only hangs below.'],
+    'ね': ['A cat (ねこ) curling its tail into a little loop. れ kicks its tail out; わ ends in a big arc.', 'It is 礻, the "altar" radical. Picture someone in a necktie (ネクタイ): ne.'],
+    'の': ['Like a "No entry" sign, a circle with a slash: no. As a particle it works like "of".', 'Just the slash of the "No entry" sign: no. It is also the first stroke of の.'],
+    'は': ['Like a capital H with a looped a beside it: ha. One more line on the right makes ほ.', 'It is 八 ("eight"), and eight is はち (hachi) in Japanese.'],
+    'ひ': ['A wide grin laughing "hee hee": hi.', 'It is 匕, the right half of 比. The bottom looks like the heel of a boot: heel → hi.'],
+    'ふ': ['Looks like 心 ("heart"): a dot, a sweep and two side dots. Read fu, as in Fuji.', 'The first two strokes of 不. Add a short line on top for ラ, or a post on the left for ワ.'],
+    'へ': ['A little hill or a roof: へや (room) starts with へ. The katakana ヘ looks the same.', 'The same shape as へ, just straighter and stiffer.'],
+    'ほ': ['は with an extra line on the right; drop the left post and you get ま. Ho ho ho!', 'Looks like 木 ("tree") with its bottom strokes shrunk to two dots. Read ho.'],
+    'ま': ['ほ without its left post: two lines and a loop. Read ma, as in "mama".', 'The top of 予, like a funnel. ママ means "mom". A long sweep instead of the dot makes ア.'],
+    'み': ['Looks like the number 21 written in one stroke. Read mi, as in "me".', 'It is 三 ("three") tilted. In do-re-mi, the third note is mi.'],
+    'む': ['A cow seen from the side: moo → mu.', 'It is 厶, the top of 牟, a kanji that first meant the moo of a cow: mu.'],
+    'め': ['Looks like an eye, and め means "eye". ぬ is the same with an extra loop.', 'Looks like an X: ダメ (no good!) ends with メ.'],
+    'も': ['A fishhook with two worms: more worms → mo. It also looks like 毛 ("hair").', 'Also from 毛 ("hair"): two lines and a stroke bending right. メモ (memo) ends with it.'],
+    'や': ['Picture a yak with one big horn sweeping up: ya.', 'It is や without the dot. Read ya.'],
+    'ゆ': ['A line through a loop, like 由 written fast. ゆ also means hot water: look for it on bathhouse curtains.', 'A U lying on its side: U → yu. Its bottom line sticks out further than in コ.'],
+    'よ': ['A yo-yo dangling from a finger: yo.', 'It is 彐: a backward E with three lines opening to the left. Read yo.'],
+    'ら': ['Looks like a 5 without its top bar, or the ear of a rabbit: ra.', 'It is フ with a short line on top. Read ra.'],
+    'り': ['Two strokes like 刂, the "knife" radical of 利: reeds by a river → ri.', 'Almost the same as り: two strokes, the left short and the right long.'],
+    'る': ['A 3 with a loop at the end: a route that loops back → ru. ろ has no loop.', 'Looks like 儿 ("legs"): two legs walking a route → ru.'],
+    'れ': ['Someone flopping down with one leg kicked out: re. ね curls its tail; わ ends in a big arc.', 'It is 乚, the right part of 礼, like a check mark. Read re.'],
+    'ろ': ['A 3 with no loop: a road with no roundabout → ro. る has the loop.', 'The shape of 口 ("mouth"), but read ro. Two of them stacked make 呂, where it comes from.'],
+    'わ': ['Ends in a big arc, like a mouth going "wow!": wa. ね curls its tail; れ kicks it out.', 'It is ウ with its top dot blown off: wa!'],
+    'を': ['Marks the object, like an arrow from a thing to what you do with it: みずを のむ (drink water).', 'It is フ with an extra line through the middle. It is rarely used, so just learn to recognize it.'],
+    'ん': ['Looks like a lowercase n with a tail: n.', 'Looks like 冫: its second stroke rises from the bottom. In ソ both strokes fall from the top.'],
+  };
+
   // 浊音・半浊音：从哪个清音来、加什么点、辅音怎么变（中文 / 英文）
   const VOICED_ROWS = [
     ['かきくけこ', 'がぎぐげご', '゛', { zh: 'k 变成 g', en: 'k becomes g' }],
@@ -350,6 +455,11 @@
     return { hira: { kanji: info.h }, kata: { kanji: info.k, part: text.kp || '', note: text.kn || '' } };
   }
 
+  function memoOf(hira, en) {
+    const [h, k] = (en ? MEMO_EN : MEMO)[hira];
+    return { hira: h, kata: k };
+  }
+
   // 例词「假名/汉字或英文原词/中文意思」→ { kana, kanji 或 english, meaning }。
   // 英文版传 en（英文意思）：不再列英文原词，外来语的意思就是那个英文词
   function parseWord(text, second, en) {
@@ -367,13 +477,14 @@
     if (!entry) return null;
     const d = {
       hira, kata: toKatakana(hira), romaji: entry.romaji, group: entry.group,
-      sound: '', origin: null, alike: { hira: [], kata: [], kanji: '' }, words: [],
+      sound: '', origin: null, memo: null, alike: { hira: [], kata: [], kanji: '' }, words: [],
     };
     if (entry.group === 'basic') {
       const info = INFO[hira];
       const infoEn = INFO_EN[hira];
       d.sound = en ? infoEn.s : info.s;
       d.origin = originOf(hira, en);
+      d.memo = memoOf(hira, en);
       d.alike = { hira: [...(info.lh || '')], kata: [...(info.lk || '')], kanji: info.kj || '' };
       d.words = (en
         ? [parseWord(info.wh, 'kanji', infoEn.wh), parseWord(info.wk, 'english', infoEn.wk)]
@@ -381,7 +492,7 @@
     } else if (entry.group === 'dakuten') {
       const v = VOICED[hira];
       const change = en ? v.change.en : v.change.zh;
-      Object.assign(d, { base: v.base, mark: v.mark, origin: originOf(v.base, en) });
+      Object.assign(d, { base: v.base, mark: v.mark, origin: originOf(v.base, en), memo: memoOf(v.base, en) });
       if (en) {
         d.sound = v.mark === '゛'
           ? `Add the dakuten ゛ to the top right of ${v.base}: ${change}. Your vocal cords vibrate on these voiced sounds, as on English g, z, d and b.`
@@ -465,6 +576,7 @@
       close: '关闭',
       secStrokes: '笔顺',
       secOrigin: '字源',
+      secMemo: '记法', // 「字源」下面：联想着记字形和读音
       secSound: '发音',
       secAlike: '长得像的字',
       secWords: '例词',
@@ -476,6 +588,11 @@
       kataFrom: (kanji, part) => `来自「${kanji}」，${part ? `取${part}` : '由整个字简化而来'}`,
       kataLine: (kana, how) => `<p>片假名 <b lang="ja">${kana}</b>：${how}。</p>`,
       sameKanji: kanji => `<p>平假名和片假名都来自「${kanji}」，记住一个汉字就能记住两个字。</p>`,
+      memoLine: (script, kana, memo) => `<p>${script} <b lang="ja">${kana}</b>：${memo}</p>`,
+      markMemo: (mark, base, baseKana) => (mark === '゛'
+        ? `<p>浊音不用另记：认出 ${base}，右上角两点「゛」表示变浊音。下面是 ${baseKana} 的记法。</p>`
+        : `<p>半浊音不用另记：认出 ${base}，右上角的小圈「゜」读 p（圈就像字母 p 上的圈）。下面是 ${baseKana} 的记法。</p>`),
+      youonMemo: (first, small) => `<p>拗音不用另记：认出 ${first} 和小写的「${small}」就会读。点前面的字看它的记法。</p>`,
       alikeHira: kana => `平假名 ${kana} 容易和这些搞混：`,
       alikeKata: kana => `片假名 ${kana} 容易和这些搞混：`,
       alikeKanji: (kana, kanji) => `<p>片假名 ${kana} 和汉字「${kanji}」长得几乎一样，要看前后文分辨。</p>`,
@@ -516,6 +633,7 @@
       close: 'Close',
       secStrokes: 'Stroke order',
       secOrigin: 'Origin',
+      secMemo: 'Memory tricks',
       secSound: 'Pronunciation',
       secAlike: 'Look-alikes',
       secWords: 'Example words',
@@ -527,6 +645,11 @@
       kataFrom: (kanji, part) => `from ${ja(kanji)}, ${part ? `taking ${part}` : 'simplified from the whole kanji'}`,
       kataLine: (kana, how) => `<p>Katakana <b lang="ja">${kana}</b>: ${how}.</p>`,
       sameKanji: kanji => `<p>Both the hiragana and the katakana come from ${ja(kanji)}: learn one kanji, remember two kana.</p>`,
+      memoLine: (script, kana, memo) => `<p>${script} <b lang="ja">${kana}</b>: ${memo}</p>`,
+      markMemo: (mark, base, baseKana) => (mark === '゛'
+        ? `<p>Nothing new to learn: spot ${base}; the two dots ゛ at the top right make it voiced. Below are the tricks for ${baseKana}.</p>`
+        : `<p>Nothing new to learn: spot ${base}; the small circle ゜ at the top right makes it a p (like the loop of a p). Below are the tricks for ${baseKana}.</p>`),
+      youonMemo: (first, small) => `<p>Nothing new to learn: if you know ${first} and the small ${small}, you can read it. Tap the first kana to see its tricks.</p>`,
       alikeHira: kana => `Hiragana ${kana} is easy to confuse with:`,
       alikeKata: kana => `Katakana ${kana} is easy to confuse with:`,
       alikeKanji: (kana, kanji) => `<p>Katakana ${kana} looks almost the same as the kanji ${ja(kanji)}; tell them apart from context.</p>`,

@@ -393,6 +393,9 @@ def main():
         expect(page.locator('#detail-romaji')).to_have_text('a')
         expect(sheet).to_contain_text('安')
         expect(sheet).to_contain_text('阿')
+        # 字源下面是「记法」：平假名、片假名各一条联想
+        expect(page.locator('#detail-sections h3')).to_have_text(['笔顺', '字源', '记法', '发音', '长得像的字', '例词'])
+        expect(sheet).to_contain_text('宝盖头')
 
         # 笔顺：平假名 あ 3 笔、片假名 ア 2 笔，带编号；打开时一笔一笔写出来
         hira_set = page.locator('#detail .stroke-set[data-script="hira"]')

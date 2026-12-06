@@ -827,6 +827,14 @@
       ${same}`;
   }
 
+  // 记法：平假名、片假名各一条联想；浊音・半浊音先说加了什么点，下面借原来那个字的记法；拗音不用另记
+  function memoHtml(d) {
+    if (d.group === 'youon') return T.youonMemo(kanaChip(d.parts[0]), ja(d.parts[1]));
+    const baseHira = d.base || d.hira;
+    const lead = d.base ? T.markMemo(d.mark, kanaChip(d.base), ja(d.base)) : '';
+    return lead + T.memoLine(T.hira, baseHira, d.memo.hira) + T.memoLine(T.kata, Kana.toKatakana(baseHira), d.memo.kata);
+  }
+
   function alikeHtml(d) {
     const rows = [];
     if (d.alike.hira.length) rows.push(`<div class="alike"><span class="label">${T.alikeHira(ja(d.hira))}</span>${d.alike.hira.map(kanaChip).join('')}</div>`);
@@ -855,6 +863,7 @@
     $('#detail-sections').innerHTML =
       section(T.secStrokes, strokesHtml(d)) +
       section(T.secOrigin, originHtml(d)) +
+      section(T.secMemo, memoHtml(d)) +
       section(T.secSound, `<p>${d.sound}</p>`) +
       section(T.secAlike, alikeHtml(d)) +
       section(T.secWords, wordsHtml(d));

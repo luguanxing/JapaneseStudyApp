@@ -382,6 +382,14 @@
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
 </style>
+<link rel="stylesheet" href="themes.css">
+<script>
+// 首页左上角选的风格（网址带 style=…）：页面画出来之前就换上，不会先闪一下默认的。颜色在 themes.css 里
+(function () {
+  const style = new URLSearchParams(location.search).get('style');
+  if (['apple', 'facebook', 'twitter', 'spotify'].includes(style)) document.documentElement.dataset.style = style;
+})();
+</script>
 </head>
 <body>
 

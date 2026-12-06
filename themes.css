@@ -1,0 +1,393 @@
+/* 风格：首页左上角「风格」下拉框选的那套样子。首页（index.html）、五十音页（gojuon.html）都引用这一个文件。
+   选了就是 <html data-style="apple|facebook|twitter|spotify">；默认（暖色纸张，像 Claude）不加 data-style，用页面自己 <style> 里的颜色。
+
+   配色参考开源（MIT）的 DESIGN.md 合集：github.com/VoltAgent/awesome-design-md、github.com/Meliwat/awesome-ios-design-md；
+   苹果的玻璃参考 liquidglass.onemorethink.dev（它用 WebGL 画折射，这里只用 CSS 的模糊、半透明和高光边）。
+   名字只是说明像谁，不是官方主题；字体都用手机自带的，不带各家自己的字体；假名还是 Klee One（教科书的写法）。
+
+   写法：
+   - 颜色全是变量。每种风格一块 :root[data-style="…"] { … }；分深浅色的，深色再写一块，把浅色那块的变量全部重写一遍
+     （手机是深色时走 @media，网页版里手动选了深色走 [data-theme="dark"]，两块一模一样）。
+   - 组件样式用 :where([data-style="…"]) 开头：:where 不加权重，和页面里 .cell 这种一样重，
+     themes.css 写在页面 <style> 后面就盖得过；.cell.tint、.cell.reading 这种更重的（清浊对照的底色、正在读的那格）照样生效。
+   - 分深浅色的风格，组件样式里不写死颜色；字和底色的对比度由 tests/style.test.js 算。 */
+
+/* ---- 每种风格都有的：顶栏、底栏、主按钮、左上角的印章换成风格自己的颜色 ---- */
+:where([data-style]) .top,
+:where([data-style]) .tabbar,
+:where([data-style]) body::before { background: var(--bar); }
+:where([data-style]) .tabbar button[aria-current="page"] { color: var(--tab-on); }
+:where([data-style]) .primary,
+:where([data-style]) .seal { background: var(--fill); color: var(--fill-ink); }
+
+
+/* ==== 苹果：iOS 26 的「液态玻璃」 ====
+   彩色背景上浮着半透明、带高光边的玻璃：格子、卡片、按钮都是玻璃；顶栏、底栏把滚到下面的内容模糊掉；
+   底栏是浮起来的玻璃胶囊；切换按钮是胶囊轨道里一颗白色的玻璃。
+   蓝色用苹果官网按钮的 #0071E3（比 iOS 的 #007AFF 深一点，白字更清楚）；深色时字用亮一点的 #2997FF。 */
+:root[data-style="apple"] {
+  --bg: #EEF1F7;
+  --wall:
+    radial-gradient(110% 60% at 0% 0%, #D3E2FF 0, transparent 70%),
+    radial-gradient(90% 55% at 100% 8%, #F4DAF1 0, transparent 70%),
+    radial-gradient(100% 60% at 85% 100%, #D2F0E6 0, transparent 70%),
+    radial-gradient(90% 55% at 0% 95%, #FDE8CF 0, transparent 70%),
+    #EEF1F7;
+  --card: rgba(255, 255, 255, .55);
+  --ink: #000000;
+  --muted: #5E5E63;
+  --line: rgba(60, 60, 67, .14);
+  --accent: #0071E3;
+  --accent-soft: rgba(0, 113, 227, .14);
+  --fill: #0071E3;
+  --fill-ink: #FFFFFF;
+  --bar: rgba(255, 255, 255, .5);
+  --tab-on: #0066CC; /* 底栏的小字：用苹果官网链接的蓝，半透明的玻璃底上也够清楚 */
+  --shadow: 0 8px 28px rgba(32, 44, 90, .1);
+  --cell-shadow: 0 2px 8px rgba(32, 44, 90, .06);
+  --glass-edge: rgba(255, 255, 255, .75);
+  --glass-hi: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(255, 255, 255, .35);
+  --glass-blur: blur(22px) saturate(180%);
+  --thumb: rgba(255, 255, 255, .92);
+  --thumb-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 3px 8px rgba(0, 0, 0, .12);
+  --fill-glow: 0 6px 18px rgba(0, 113, 227, .35);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="apple"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #07080D;
+    --wall:
+      radial-gradient(110% 60% at 0% 0%, #172452 0, transparent 70%),
+      radial-gradient(90% 55% at 100% 8%, #351A45 0, transparent 70%),
+      radial-gradient(100% 60% at 85% 100%, #0C3333 0, transparent 70%),
+      radial-gradient(90% 55% at 0% 95%, #33230F 0, transparent 70%),
+      #07080D;
+    --card: rgba(255, 255, 255, .08);
+    --ink: #FFFFFF;
+    --muted: #A1A1A6;
+    --line: rgba(255, 255, 255, .14);
+    --accent: #2997FF;
+    --accent-soft: rgba(41, 151, 255, .22);
+    --fill: #0071E3;
+    --fill-ink: #FFFFFF;
+    --bar: rgba(40, 40, 46, .5);
+    --tab-on: #2997FF;
+    --shadow: 0 8px 28px rgba(0, 0, 0, .45);
+    --cell-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+    --glass-edge: rgba(255, 255, 255, .16);
+    --glass-hi: inset 0 1px 1px rgba(255, 255, 255, .22), inset 0 -1px 1px rgba(255, 255, 255, .06);
+    --glass-blur: blur(22px) saturate(160%);
+    --thumb: rgba(255, 255, 255, .2);
+    --thumb-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 3px 8px rgba(0, 0, 0, .3);
+    --fill-glow: 0 6px 18px rgba(0, 113, 227, .45);
+  }
+}
+:root[data-style="apple"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07080D;
+  --wall:
+    radial-gradient(110% 60% at 0% 0%, #172452 0, transparent 70%),
+    radial-gradient(90% 55% at 100% 8%, #351A45 0, transparent 70%),
+    radial-gradient(100% 60% at 85% 100%, #0C3333 0, transparent 70%),
+    radial-gradient(90% 55% at 0% 95%, #33230F 0, transparent 70%),
+    #07080D;
+  --card: rgba(255, 255, 255, .08);
+  --ink: #FFFFFF;
+  --muted: #A1A1A6;
+  --line: rgba(255, 255, 255, .14);
+  --accent: #2997FF;
+  --accent-soft: rgba(41, 151, 255, .22);
+  --fill: #0071E3;
+  --fill-ink: #FFFFFF;
+  --bar: rgba(40, 40, 46, .5);
+  --tab-on: #2997FF;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .45);
+  --cell-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+  --glass-edge: rgba(255, 255, 255, .16);
+  --glass-hi: inset 0 1px 1px rgba(255, 255, 255, .22), inset 0 -1px 1px rgba(255, 255, 255, .06);
+  --glass-blur: blur(22px) saturate(160%);
+  --thumb: rgba(255, 255, 255, .2);
+  --thumb-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 3px 8px rgba(0, 0, 0, .3);
+  --fill-glow: 0 6px 18px rgba(0, 113, 227, .45);
+}
+/* 彩色背景固定在屏幕上，玻璃在它上面滑 */
+:where([data-style="apple"]) body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--wall);
+}
+:where([data-style="apple"]) .sheet { background: var(--wall); }
+/* 盖在内容上面的玻璃（顶栏、刘海那一条、底栏）：把滚到下面的东西模糊掉 */
+:where([data-style="apple"]) .top,
+:where([data-style="apple"]) body::before,
+:where([data-style="apple"]) .tabbar {
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+:where([data-style="apple"]) .top,
+:where([data-style="apple"]) .sheet-bar { border-bottom-color: var(--glass-edge); }
+:where([data-style="apple"]) .sheet-bar { background: var(--bar); }
+/* 玻璃面：半透明、上沿一道高光 */
+:where([data-style="apple"]) .card,
+:where([data-style="apple"]) .info,
+:where([data-style="apple"]) .glyph,
+:where([data-style="apple"]) .about,
+:where([data-style="apple"]) .chip,
+:where([data-style="apple"]) .speak,
+:where([data-style="apple"]) .bar-btn,
+:where([data-style="apple"]) .icon-btn,
+:where([data-style="apple"]) .kana-chip,
+:where([data-style="apple"]) .select-box select {
+  border-color: var(--glass-edge); background: var(--card);
+  box-shadow: var(--glass-hi), var(--shadow);
+}
+:where([data-style="apple"]) .cell { border-color: var(--glass-edge); box-shadow: var(--glass-hi), var(--cell-shadow); border-radius: 18px; }
+:where([data-style="apple"]) .card { border-radius: 32px; }
+:where([data-style="apple"]) .info,
+:where([data-style="apple"]) .glyph { border-radius: 26px; }
+:where([data-style="apple"]) .about { border-radius: 20px; }
+:where([data-style="apple"]) .kana-chip { border-radius: 14px; }
+:where([data-style="apple"]) .stroke-svg { border-color: var(--glass-edge); background: var(--card); }
+/* 切换：胶囊轨道里一颗白色玻璃 */
+:where([data-style="apple"]) .seg { border-radius: 999px; background: var(--line); }
+:where([data-style="apple"]) .seg button { border-radius: 999px; }
+:where([data-style="apple"]) .seg button[aria-pressed="true"] { background: var(--thumb); box-shadow: var(--glass-hi), var(--thumb-shadow); }
+/* 主按钮：蓝色的玻璃胶囊 */
+:where([data-style="apple"]) .primary { border-radius: 999px; box-shadow: var(--glass-hi), var(--fill-glow); }
+:where([data-style="apple"]) .seal { border-radius: 9px; box-shadow: var(--glass-hi); }
+/* 底栏：离开屏幕边、浮起来的玻璃胶囊；选中的 tab 底下垫一块淡淡的玻璃 */
+:where([data-style="apple"]) .tabbar {
+  left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 8px));
+  max-width: 400px; margin: 0 auto; padding: 4px; gap: 2px;
+  border: 1px solid var(--glass-edge); border-radius: 999px;
+  box-shadow: var(--glass-hi), var(--shadow);
+}
+:where([data-style="apple"]) .tabbar button { height: calc(var(--tabbar) - 10px); border-radius: 999px; }
+:where([data-style="apple"]) .tabbar button[aria-current="page"] { background: var(--line); }
+:where([data-style="apple"]) body { padding-bottom: calc(var(--tabbar) + 24px); }
+/* 首页：iOS 的大标题；图标也带一道高光 */
+:where([data-style="apple"]) h1 { font-size: 34px; letter-spacing: -.01em; }
+:where([data-style="apple"]) .icon { box-shadow: var(--glass-hi), var(--shadow); }
+
+
+/* ==== Facebook ====
+   浅灰底上一张张白卡片：没有边框，只有一点阴影；蓝色的圆形印章、蓝色粗体的标题；
+   主按钮是蓝底白字、8px 圆角的方块，别的按钮是灰色的；切换按钮是一排灰色小胶囊，选中的变浅蓝；
+   底栏选中的 tab 是蓝色，上面一道蓝线。 */
+:root[data-style="facebook"] {
+  --bg: #F0F2F5;
+  --card: #FFFFFF;
+  --ink: #050505;
+  --muted: #65676B;
+  --line: #E4E6EB;
+  --accent: #0064D1;
+  --accent-soft: #EBF5FF;
+  --fill: #0866FF;
+  --fill-ink: #FFFFFF;
+  --bar: #FFFFFF;
+  --tab-on: #0866FF;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .2);
+  --btn: #E4E6EB;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="facebook"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #18191A;
+    --card: #242526;
+    --ink: #E4E6EB;
+    --muted: #B0B3B8;
+    --line: #3E4042;
+    --accent: #4599FF;
+    --accent-soft: #1F3048;
+    --fill: #0866FF;
+    --fill-ink: #FFFFFF;
+    --bar: #242526;
+    --tab-on: #4599FF;
+    --shadow: none;
+    --btn: #3A3B3C;
+  }
+}
+:root[data-style="facebook"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #18191A;
+  --card: #242526;
+  --ink: #E4E6EB;
+  --muted: #B0B3B8;
+  --line: #3E4042;
+  --accent: #4599FF;
+  --accent-soft: #1F3048;
+  --fill: #0866FF;
+  --fill-ink: #FFFFFF;
+  --bar: #242526;
+  --tab-on: #4599FF;
+  --shadow: none;
+  --btn: #3A3B3C;
+}
+:where([data-style="facebook"]) .brand,
+:where([data-style="facebook"]) h1 { color: var(--accent); font-weight: 800; letter-spacing: -.02em; }
+:where([data-style="facebook"]) .seal { border-radius: 50%; }
+:where([data-style="facebook"]) .top { box-shadow: var(--shadow); }
+:where([data-style="facebook"]) .cell,
+:where([data-style="facebook"]) .card,
+:where([data-style="facebook"]) .info,
+:where([data-style="facebook"]) .glyph,
+:where([data-style="facebook"]) .about { border-color: transparent; border-radius: 8px; box-shadow: var(--shadow); }
+:where([data-style="facebook"]) .cell.empty { border-color: var(--line); box-shadow: none; }
+:where([data-style="facebook"]) .primary { border-radius: 8px; font-weight: 700; }
+:where([data-style="facebook"]) .speak,
+:where([data-style="facebook"]) .bar-btn,
+:where([data-style="facebook"]) .icon-btn,
+:where([data-style="facebook"]) .chip,
+:where([data-style="facebook"]) .kana-chip,
+:where([data-style="facebook"]) .select-box select { border-color: transparent; border-radius: 6px; background: var(--btn); font-weight: 600; }
+:where([data-style="facebook"]) .speak.play-all { background: var(--btn); }
+:where([data-style="facebook"]) .icon-btn { border-radius: 50%; }
+:where([data-style="facebook"]) .chip:has(input:checked) { background: var(--accent-soft); color: var(--accent); }
+:where([data-style="facebook"]) .seg { background: none; padding: 0; gap: 6px; }
+:where([data-style="facebook"]) .seg button { border-radius: 999px; background: var(--btn); color: var(--ink); font-weight: 600; }
+:where([data-style="facebook"]) .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+:where([data-style="facebook"]) .tabbar button[aria-current="page"] { box-shadow: inset 0 3px 0 var(--tab-on); }
+
+
+/* ==== Twitter（X）====
+   白底（深色是纯黑），细线分隔，不用阴影，字更粗；主按钮是黑色胶囊（深色时是白色胶囊）；
+   顶上的切换像 X 首页的「为你推荐 / 正在关注」：选中的字变粗变黑，下面一道蓝色短线；别的按钮是细边框的胶囊；
+   分组标题是大号粗体。蓝色用 X 的 #1D9BF0（浅色时用它按下去的 #1A8CD8，白底上更清楚）。 */
+:root[data-style="twitter"] {
+  --bg: #FFFFFF;
+  --card: #FFFFFF;
+  --ink: #0F1419;
+  --muted: #536471;
+  --line: #EFF3F4;
+  --accent: #1A8CD8;
+  --accent-soft: #E8F5FD;
+  --fill: #0F1419;
+  --fill-ink: #FFFFFF;
+  --bar: rgba(255, 255, 255, .85);
+  --tab-on: #0F1419;
+  --shadow: none;
+  --btn-line: #CFD9DE;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="twitter"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #000000;
+    --card: #000000;
+    --ink: #E7E9EA;
+    --muted: #71767B;
+    --line: #2F3336;
+    --accent: #1D9BF0;
+    --accent-soft: #061A29;
+    --fill: #EFF3F4;
+    --fill-ink: #0F1419;
+    --bar: rgba(0, 0, 0, .65);
+    --tab-on: #E7E9EA;
+    --shadow: none;
+    --btn-line: #536471;
+  }
+}
+:root[data-style="twitter"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --card: #000000;
+  --ink: #E7E9EA;
+  --muted: #71767B;
+  --line: #2F3336;
+  --accent: #1D9BF0;
+  --accent-soft: #061A29;
+  --fill: #EFF3F4;
+  --fill-ink: #0F1419;
+  --bar: rgba(0, 0, 0, .65);
+  --tab-on: #E7E9EA;
+  --shadow: none;
+  --btn-line: #536471;
+}
+:where([data-style="twitter"]) .top,
+:where([data-style="twitter"]) .tabbar,
+:where([data-style="twitter"]) body::before { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+:where([data-style="twitter"]) .brand,
+:where([data-style="twitter"]) h1 { font-weight: 800; }
+:where([data-style="twitter"]) .seal { border-radius: 8px; }
+:where([data-style="twitter"]) .seg { background: none; padding: 0; gap: 4px; }
+:where([data-style="twitter"]) .seg button { position: relative; padding: 8px 10px; border-radius: 0; color: var(--muted); font-weight: 500; }
+:where([data-style="twitter"]) .seg button[aria-pressed="true"] { background: none; box-shadow: none; color: var(--ink); font-weight: 700; }
+:where([data-style="twitter"]) .seg button[aria-pressed="true"]::after {
+  content: ""; position: absolute; left: 50%; bottom: 0; width: 24px; height: 4px; margin-left: -12px;
+  border-radius: 2px; background: var(--accent);
+}
+:where([data-style="twitter"]) .cell,
+:where([data-style="twitter"]) .card,
+:where([data-style="twitter"]) .info,
+:where([data-style="twitter"]) .glyph { border-radius: 16px; }
+:where([data-style="twitter"]) .primary { border-radius: 999px; font-weight: 700; }
+:where([data-style="twitter"]) .speak,
+:where([data-style="twitter"]) .bar-btn,
+:where([data-style="twitter"]) .icon-btn,
+:where([data-style="twitter"]) .chip,
+:where([data-style="twitter"]) .select-box select { border-color: var(--btn-line); font-weight: 700; }
+:where([data-style="twitter"]) h2 { margin-top: 24px; font-size: 17px; font-weight: 800; color: var(--ink); letter-spacing: 0; }
+:where([data-style="twitter"]) .tabbar button[aria-current="page"] { font-weight: 700; }
+
+
+/* ==== Spotify（只有深色）====
+   近黑的底（#121212），最上面一层淡淡的绿色渐变；格子、卡片是深灰色、没有边框；
+   绿色只用在最要紧的地方：主按钮（绿底黑字）、选中的切换；按钮都是胶囊，别的按钮是细灰边；字更粗。
+   深灰用 Spotify 网页版的 #1F1F1F、#2A2A2A，绿色用 #1ED760。 */
+:root[data-style="spotify"] {
+  color-scheme: dark;
+  --bg: #121212;
+  --card: #1F1F1F;
+  --ink: #FFFFFF;
+  --muted: #B3B3B3;
+  --line: #2A2A2A;
+  --accent: #1ED760;
+  --accent-soft: rgba(30, 215, 96, .16);
+  --fill: #1ED760;
+  --fill-ink: #000000;
+  --bar: rgba(18, 18, 18, .72);
+  --tab-on: #FFFFFF;
+  --shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  --btn-line: #7C7C7C;
+  --glow: rgba(30, 215, 96, .2);
+  /* 清浊对照、读音相同的格子：手机是浅色时也用深色那套 */
+  --tint-1: #1B2637;
+  --tint-2: #342E19;
+  --tint-3: #1B321D;
+  --tint-4: #2A1E3E;
+  --tint-5: #19342F;
+  --tint-6: #392818;
+  --tint-7: #381E34;
+  --tint-line: rgba(255, 255, 255, .1);
+  --twin-ji: #21416F;
+  --twin-ji-line: #5F8FDB;
+  --twin-zu: #432C66;
+  --twin-zu-line: #9C74D4;
+}
+/* 渐变固定 360px 高、在里面淡完：页面短（首页）的时候也不会在中间断出一道边 */
+:where([data-style="spotify"]) body { background: linear-gradient(var(--glow), transparent) 0 0 / 100% 360px no-repeat, var(--bg); }
+:where([data-style="spotify"]) .top,
+:where([data-style="spotify"]) body::before { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+:where([data-style="spotify"]) .top { border-bottom-color: transparent; }
+:where([data-style="spotify"]) .brand,
+:where([data-style="spotify"]) h1 { font-weight: 800; letter-spacing: -.02em; }
+:where([data-style="spotify"]) .seal { border-radius: 50%; }
+:where([data-style="spotify"]) .seg { background: none; padding: 0; gap: 8px; }
+:where([data-style="spotify"]) .seg button { padding: 6px 12px; border-radius: 999px; background: var(--line); color: var(--ink); }
+:where([data-style="spotify"]) .seg button[aria-pressed="true"] { background: var(--accent); color: var(--fill-ink); box-shadow: none; font-weight: 600; }
+:where([data-style="spotify"]) .cell,
+:where([data-style="spotify"]) .card,
+:where([data-style="spotify"]) .info,
+:where([data-style="spotify"]) .glyph,
+:where([data-style="spotify"]) .about { border-color: transparent; border-radius: 8px; }
+:where([data-style="spotify"]) .cell.empty { border-color: var(--line); }
+:where([data-style="spotify"]) .card { border-radius: 12px; }
+:where([data-style="spotify"]) .primary { border-radius: 999px; font-weight: 700; }
+:where([data-style="spotify"]) .speak,
+:where([data-style="spotify"]) .bar-btn,
+:where([data-style="spotify"]) .icon-btn,
+:where([data-style="spotify"]) .select-box select { border-color: var(--btn-line); background: none; font-weight: 700; }
+:where([data-style="spotify"]) .speak.play-all { background: none; }
+:where([data-style="spotify"]) .chip,
+:where([data-style="spotify"]) .kana-chip { border-color: transparent; background: var(--line); }
+:where([data-style="spotify"]) .tabbar { border-top-color: transparent; background: linear-gradient(to top, #000000 55%, rgba(0, 0, 0, .7)); }
+:where([data-style="spotify"]) .tabbar button { font-weight: 700; }
+:where([data-style="spotify"]) h2 { font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }

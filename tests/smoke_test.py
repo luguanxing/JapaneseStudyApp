@@ -289,6 +289,46 @@ def check_play_rate(browser, p, url):
     context.close()
 
 
+def check_styles(browser, p, base):
+    """首页左上角「风格」：选了整页马上换，点进五十音也是这个风格，回到首页还是它；选回默认就恢复"""
+    context = browser.new_context(**p.devices['iPhone 13'])
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    html = page.locator('html')
+    background = lambda: page.evaluate('getComputedStyle(document.body).backgroundColor')
+
+    page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+    expect(page.locator('#style option')).to_have_text(['默认', '苹果', 'Facebook', 'Twitter', 'Spotify'])
+    default_background = background()
+    page.select_option('#style', 'spotify')
+    expect(html).to_have_attribute('data-style', 'spotify')
+    assert background() == 'rgb(18, 18, 18)', background()  # Spotify 的近黑底
+    page.click('a[data-page]')
+    expect(page).to_have_url(re.compile(r'gojuon\.html\?from=home&style=spotify$'))
+    expect(html).to_have_attribute('data-style', 'spotify')
+    expect(page.locator('#chart .cell[data-kana]')).to_have_count(104)
+    page.go_back()
+    expect(html).to_have_attribute('data-style', 'spotify')
+
+    # 苹果：底栏是浮起来的玻璃胶囊，离开屏幕底边；滚到最下面，最后一排格子不被它挡住
+    page.select_option('#style', 'apple')
+    page.click('a[data-page]')
+    expect(html).to_have_attribute('data-style', 'apple')
+    page.evaluate('scrollTo(0, document.body.scrollHeight)')
+    bar = page.evaluate('document.querySelector(".tabbar").getBoundingClientRect().toJSON()')
+    last = page.evaluate('[...document.querySelectorAll("#chart .cell")].pop().getBoundingClientRect().toJSON()')
+    assert page.viewport_size['height'] - bar['bottom'] >= 8, ('底栏没浮起来', bar)
+    assert last['bottom'] <= bar['top'], ('最后一排被底栏挡住', last, bar)
+    page.go_back()
+
+    page.select_option('#style', 'default')
+    assert page.evaluate("document.documentElement.hasAttribute('data-style')") is False
+    assert background() == default_background
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+
 def serve(root):
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *args):
@@ -491,6 +531,7 @@ def main():
         assert not errors, f'页面报错：{errors}'
         check_play_all(browser, p, url)
         check_play_rate(browser, p, url)
+        check_styles(browser, p, url.rsplit('/', 1)[0])
         browser.close()
     server.shutdown()
     print('界面冒烟测试通过')

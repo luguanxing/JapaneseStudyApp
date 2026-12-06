@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>日语学习</title>
 <!-- 「日语学习」打开先看到的首页（网页版、iPhone App 都是这一页）：一个功能一个格子，像手机桌面。现在只有「五十音学习」，以后学到新内容就在这里加格子。
-     右上角切换中文 / English：首页跟着换，点进去的功能也用这个语言 -->
+     右上角切换中文 / English：首页跟着换，点进去的功能也用这个语言。
+     左上角「风格」下拉框：换整个 App 的样子（默认、苹果、Facebook、Twitter、Spotify），颜色在 themes.css 里 -->
 <style>
   :root {
     color-scheme: light;
@@ -38,8 +39,19 @@
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
-  /* 最上面一行只放右上角的语言切换，大标题在它下面，英文标题长一点也放得下 */
-  .bar { display: flex; justify-content: flex-end; }
+  /* 最上面一行：左边「风格」下拉框，右边语言切换；大标题在它下面，英文标题长一点也放得下。太窄放不下时语言切换换到下一行 */
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .pick { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+  .select-box { position: relative; display: flex; }
+  .select-box::after { /* 下拉的小箭头 */
+    content: ""; position: absolute; top: 50%; right: 10px; width: 6px; height: 6px; margin-top: -5px;
+    border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none;
+  }
+  .select-box select {
+    -webkit-appearance: none; appearance: none; height: 34px; margin: 0; padding: 0 24px 0 12px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink);
+    font: 16px var(--ui); cursor: pointer; /* 字小于 16px 的话，iPhone 点开时会把页面放大 */
+  }
   .seg { display: flex; padding: 3px; border-radius: 11px; background: var(--line); }
   .seg button {
     border: 0; background: none; padding: 6px 12px; border-radius: 8px;
@@ -63,10 +75,30 @@
   .app:active .icon { opacity: .6; } /* 按下去变淡一点 */
   .name { font-size: 14px; white-space: nowrap; }
 </style>
+<link rel="stylesheet" href="themes.css">
+<script>
+// 上次在左上角选的风格：页面画出来之前就换上，不会先闪一下默认的
+(function () {
+  try {
+    const style = localStorage.getItem('app:style');
+    if (['apple', 'facebook', 'twitter', 'spotify'].includes(style)) document.documentElement.dataset.style = style;
+  } catch (e) { /* 存不了就用默认 */ }
+})();
+</script>
 </head>
 <body>
 <main>
   <div class="bar">
+    <label class="pick">
+      <span data-t="style">风格</span>
+      <span class="select-box"><select id="style">
+        <option value="default" data-t="styleDefault">默认</option>
+        <option value="apple" data-t="styleApple">苹果</option>
+        <option value="facebook">Facebook</option>
+        <option value="twitter">Twitter</option>
+        <option value="spotify">Spotify</option>
+      </select></span>
+    </label>
     <div class="seg" role="group" aria-label="语言 / Language">
       <button type="button" data-lang="zh" aria-pressed="true">中文</button>
       <button type="button" data-lang="en" aria-pressed="false">English</button>
@@ -80,30 +112,46 @@
 <script>
 document.addEventListener('touchstart', () => {}, { passive: true }); // 有了它，iPhone 上按格子时才会变淡（:active）
 
-// 右上角切换中文 / English：首页的字跟着换；点进去的功能网址带上 lang=en，也用英文。选过的记在手机里，下次打开还是它
+// 右上角切换中文 / English：首页的字跟着换；点进去的功能网址带上 lang=en，也用英文。
+// 左上角「风格」：整页马上换（<html data-style="…">），点进去的功能网址带上 style=…，也用这个风格。
+// 选过的都记在手机里，下次打开还是它
 (function () {
   const TEXT = {
-    zh: { title: '日语学习', gojuon: '五十音学习' },
-    en: { title: 'Japanese Study', gojuon: 'Kana' },
+    zh: { title: '日语学习', gojuon: '五十音学习', style: '风格', styleDefault: '默认', styleApple: '苹果' },
+    en: { title: 'Japanese Study', gojuon: 'Kana', style: 'Style', styleDefault: 'Default', styleApple: 'Apple' },
   };
   const KEY = 'app:lang';
+  const STYLE_KEY = 'app:style';
+  const picker = document.getElementById('style');
+  let lang = 'zh';
   function savedLang() {
     try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'zh'; } catch (e) { return 'zh'; }
   }
-  function show(lang) {
+  const currentStyle = () => document.documentElement.dataset.style || 'default'; // <head> 里已经按上次选的换好了
+  function show() {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
     document.title = TEXT[lang].title;
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = TEXT[lang][el.dataset.t]; });
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    const style = currentStyle();
     document.querySelectorAll('a[data-page]').forEach(a => {
-      a.setAttribute('href', `${a.dataset.page}?from=home${lang === 'en' ? '&lang=en' : ''}`);
+      a.setAttribute('href', `${a.dataset.page}?from=home${lang === 'en' ? '&lang=en' : ''}${style === 'default' ? '' : `&style=${style}`}`);
     });
   }
   document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
     try { localStorage.setItem(KEY, b.dataset.lang); } catch (e) { /* 存不了就只管这一次 */ }
-    show(b.dataset.lang);
+    lang = b.dataset.lang;
+    show();
   }));
-  show(savedLang());
+  picker.addEventListener('change', () => {
+    if (picker.value === 'default') delete document.documentElement.dataset.style;
+    else document.documentElement.dataset.style = picker.value;
+    try { localStorage.setItem(STYLE_KEY, picker.value); } catch (e) { /* 存不了就只管这一次 */ }
+    show();
+  });
+  picker.value = currentStyle();
+  lang = savedLang();
+  show();
 })();
 </script>
 </body>

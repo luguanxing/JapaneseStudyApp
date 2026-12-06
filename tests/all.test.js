@@ -9,7 +9,7 @@ const Kana = require('../kana.js');
 const { loadPage, tapCell, tapInfo } = require('./fake_page.js');
 
 const PAGE = fs.readFileSync(path.join(__dirname, '..', 'gojuon.html'), 'utf8');
-const BODY = PAGE.slice(PAGE.indexOf('<body'), PAGE.indexOf('<script'));
+const BODY = PAGE.slice(PAGE.indexOf('<body'), PAGE.indexOf('<script', PAGE.indexOf('<body'))); // <head> 里也有脚本（换风格的）
 const T = Kana.text('zh');
 const ROMAJI = Object.fromEntries(Kana.buildPool({ script: 'hira', dakuten: true, youon: true }).map(c => [c.kana, c.romaji]));
 

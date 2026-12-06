@@ -70,7 +70,7 @@ test('首页右上角有「中文 / English」切换', () => {
 
 test('首页默认中文，点进五十音学习也是中文', () => {
   const home = openHome();
-  assert.deepEqual(shown(home), { title: '日语学习', gojuon: '五十音学习' });
+  assert.deepEqual(shown(home), { title: '日语学习', gojuon: '五十音学习', style: '风格', styleDefault: '默认', styleApple: '苹果' });
   assert.deepEqual(pressed(home), ['zh']);
   assert.equal(link(home), 'gojuon.html?from=home');
 });
@@ -78,20 +78,20 @@ test('首页默认中文，点进五十音学习也是中文', () => {
 test('切到 English：首页变英文，点进去的五十音页也是英文（网址带 lang=en），下次打开还是英文', () => {
   const home = openHome();
   home.marked.find(el => el.dataset.lang === 'en').fire('click');
-  assert.deepEqual(shown(home), { title: 'Japanese Study', gojuon: 'Kana' });
+  assert.deepEqual(shown(home), { title: 'Japanese Study', gojuon: 'Kana', style: 'Style', styleDefault: 'Default', styleApple: 'Apple' });
   assert.deepEqual(pressed(home), ['en']);
   assert.equal(link(home), 'gojuon.html?from=home&lang=en');
   assert.equal(home.document.documentElement.lang, 'en');
   assert.equal(home.store['app:lang'], 'en');
   const again = openHome({ stored: 'en' });
-  assert.deepEqual(shown(again), { title: 'Japanese Study', gojuon: 'Kana' });
+  assert.deepEqual(shown(again), { title: 'Japanese Study', gojuon: 'Kana', style: 'Style', styleDefault: 'Default', styleApple: 'Apple' });
   assert.equal(link(again), 'gojuon.html?from=home&lang=en');
 });
 
 test('切回中文：全部变回来', () => {
   const home = openHome({ stored: 'en' });
   home.marked.find(el => el.dataset.lang === 'zh').fire('click');
-  assert.deepEqual(shown(home), { title: '日语学习', gojuon: '五十音学习' });
+  assert.deepEqual(shown(home), { title: '日语学习', gojuon: '五十音学习', style: '风格', styleDefault: '默认', styleApple: '苹果' });
   assert.deepEqual(pressed(home), ['zh']);
   assert.equal(link(home), 'gojuon.html?from=home');
   assert.equal(home.store['app:lang'], 'zh');

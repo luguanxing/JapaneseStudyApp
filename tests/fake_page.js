@@ -36,7 +36,8 @@ function fakeDocument(html) {
   }
 
   // 写在页面里、带 data-* 属性的元素（data-tab、data-t……），按 [data-xxx] 查得到；属性原样放在 attributes 里
-  const body = html.slice(html.indexOf('<body'), html.indexOf('<script'));
+  const start = html.indexOf('<body');
+  const body = html.slice(start, html.indexOf('<script', start)); // <head> 里也可能有脚本（换风格的），从 <body> 后面找
   const marked = [...body.matchAll(/<\w+\b[^>]*\sdata-[\w-]+="[^"]*"[^>]*>/g)].map(([tag]) => {
     const dataset = {};
     for (const [, key, value] of tag.matchAll(/\sdata-([\w-]+)="([^"]*)"/g)) dataset[camel(key)] = value;
@@ -155,13 +156,15 @@ function runPage(options) {
   return { written, marked, kanaList, document };
 }
 
-// stored：上次在首页选的语言（localStorage 里存的）；返回的 store 是脚本存进去的东西
-function openHome({ stored } = {}) {
+// stored：上次在首页选的语言，style：上次选的风格（都是 localStorage 里存的）；返回的 store 是脚本存进去的东西
+function openHome({ stored, style } = {}) {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
-  const { document, written, marked } = fakeDocument(html);
-  const store = stored ? { 'app:lang': stored } : {};
+  const { document, written, marked, one } = fakeDocument(html);
+  const store = {};
+  if (stored) store['app:lang'] = stored;
+  if (style) store['app:style'] = style;
   runScripts(html, { document, localStorage: fakeStorage(store) }, 'index.html');
-  return { document, written, marked, store };
+  return { document, written, marked, one, store };
 }
 
 module.exports = { runPage, loadPage, openHome, tapCell, tapInfo };

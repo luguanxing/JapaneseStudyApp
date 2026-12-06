@@ -33,9 +33,18 @@ The modules finished so far. New ones are added as my studies progress.
 打开 App 先看到「日语学习」首页，每个模块一个图标。右上角切换中文 / English，点进去的模块也用这个语言。<br>
 The app opens on a home screen with one icon per module. The Chinese / English switch at the top right also sets the language inside each module.
 
+- **风格 Style**：左上角的下拉框换整个 App 的样子，点进去的模块也跟着换，选过的会记住。一共五款：默认（暖色纸张）、苹果（iOS 26 的液态玻璃）、Facebook、Twitter、Spotify。除了 Spotify 只有深色，其余都跟着手机切换浅色 / 深色。<br>
+  The menu at the top left changes the look of the whole app, modules included, and is remembered. There are five styles: Default (warm paper), Apple (iOS 26 Liquid Glass), Facebook, Twitter and Spotify. All but Spotify, which is dark only, follow the phone's light / dark setting.
+
 <p>
   <img src="docs/screenshots/home.png" width="260" alt="首页 · Home">
 </p>
+
+<p>
+  <img src="docs/screenshots/styles.png" alt="五种风格的五十音表 · The kana chart in all five styles">
+</p>
+
+从左到右 From left：默认 Default · 苹果 Apple · Facebook · Twitter · Spotify
 
 ### 五十音 Kana
 
@@ -65,7 +74,7 @@ The kana from GENKI: basic, voiced and contracted sounds, 104 in all. Switch bet
 
 ## 自己运行 Run it yourself
 
-**网页预览**：网页版和 App 用的是同一套页面，首页是 `index.html`，五十音是 `gojuon.html`。在仓库根目录运行下面的命令，然后打开 <http://localhost:8000/>。
+**网页预览**：网页版和 App 用的是同一套页面，首页是 `index.html`，五十音是 `gojuon.html`，几种风格的样式在 `themes.css`。在仓库根目录运行下面的命令，然后打开 <http://localhost:8000/>。
 
 ```sh
 python3 -m http.server 8000
@@ -93,4 +102,5 @@ python3 tests/smoke_test.py                   # 用 WebKit 把页面点一遍（
 - 代码 Code：[Apache License 2.0](LICENSE)
 - 笔顺数据 [strokes.js](strokes.js) 由 [KanjiVG](https://kanjivg.tagaini.net/) 生成，沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - App 内置字体 Klee One：[SIL Open Font License 1.1](ios/JapaneseStudy/fonts/OFL.txt)
+- 风格 Styles：配色参考开源（MIT）的 DESIGN.md 合集 [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)、[Meliwat/awesome-ios-design-md](https://github.com/Meliwat/awesome-ios-design-md)，苹果的玻璃效果参考 [Liquid Glass UI](https://liquidglass.onemorethink.dev)。Apple、Facebook、Twitter、Spotify 是各自公司的商标；这几款只是仿照它们的配色，不是官方主题，也没有用它们的字体和图标
 - 假名录音来自 GENKI I（第 3 版）教材音频，版权归 The Japan Times Publishing，不在本仓库里

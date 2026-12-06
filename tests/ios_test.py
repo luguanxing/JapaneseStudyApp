@@ -69,7 +69,7 @@ def check(ipa):
     assert html.count(LOCAL_FONT) == 1
     assert without(html, [LOCAL_FONT]) == without((APP / 'gojuon.html').read_text(), GOOGLE_FONT_LINES)
     assert {web + 'fonts/KleeOne-SemiBold.ttf', web + 'fonts/OFL.txt'} <= names
-    for name in ('kana.js', 'strokes.js'):
+    for name in ('kana.js', 'strokes.js', 'themes.css'):  # themes.css：首页左上角选的「风格」
         assert ipa.read(web + name) == (APP / name).read_bytes(), name
 
     # 声音：app/audio 里每个文件原样带上；五十音表要用的一个不缺

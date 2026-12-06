@@ -95,7 +95,7 @@ test('五十音页上写死的中文都标了要翻译：文字标 data-t，读�
   const html = fs.readFileSync(path.join(__dirname, '..', 'gojuon.html'), 'utf8');
   const zh = Kana.text('zh');
   assert.equal(/<title>([^<]*)<\/title>/.exec(html)[1], zh.title);
-  const body = html.slice(html.indexOf('<body'), html.indexOf('<script'));
+  const body = html.slice(html.indexOf('<body'), html.indexOf('<script', html.indexOf('<body'))); // <head> 里也有脚本（换风格的）
   // 标了 data-t 的元素里写的就是中文那一条，所以中文版一个字都不变
   const tagged = [...body.matchAll(/<(\w+)\b[^>]*\sdata-t="([^"]+)"[^>]*>([^<]*)<\/\1>/g)];
   assert.ok(tagged.length > 10, '标了 data-t 的元素太少');

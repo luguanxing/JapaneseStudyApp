@@ -6,7 +6,7 @@
 <title>日语学习</title>
 <!-- 「日语学习」打开先看到的首页（网页版、iPhone App 都是这一页）：一个功能一个格子，像手机桌面。现在只有「五十音学习」，以后学到新内容就在这里加格子。
      右上角的齿轮打开「设置」（同一页里的另一屏，像 iPhone 的设置），两行：
-     风格：换整个 App 的样子（默认、苹果、Facebook、Twitter、Spotify），颜色在 themes.css 里；
+     风格：换整个 App 的样子（默认、苹果、Facebook、Twitter、Spotify、Duolingo、Instagram、Apple Music），颜色在 themes.css 里；
      语言：中文 / English。换了马上生效，点进去的功能也用这个风格、这个语言 -->
 <style>
   :root {
@@ -94,7 +94,7 @@
 (function () {
   try {
     const style = localStorage.getItem('app:style');
-    if (['apple', 'facebook', 'twitter', 'spotify'].includes(style)) document.documentElement.dataset.style = style;
+    if (['apple', 'facebook', 'twitter', 'spotify', 'duolingo', 'instagram', 'applemusic'].includes(style)) document.documentElement.dataset.style = style;
   } catch (e) { /* 存不了就用默认 */ }
 })();
 </script>
@@ -127,6 +127,9 @@
         <option value="facebook">Facebook</option>
         <option value="twitter">Twitter</option>
         <option value="spotify">Spotify</option>
+        <option value="duolingo">Duolingo</option>
+        <option value="instagram">Instagram</option>
+        <option value="applemusic">Apple Music</option>
       </select>
     </li>
     <li class="row">
@@ -151,7 +154,7 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
     zh: { title: '日语学习', gojuon: '五十音学习', settings: '设置', back: '返回', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果' },
     en: { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple' },
   };
-  const BRANDS = { facebook: 'Facebook', twitter: 'Twitter', spotify: 'Spotify' }; // 这几个名字不翻译
+  const BRANDS = { facebook: 'Facebook', twitter: 'Twitter', spotify: 'Spotify', duolingo: 'Duolingo', instagram: 'Instagram', applemusic: 'Apple Music' }; // 这几个名字不翻译
   const LANGS = { zh: '中文', en: 'English' }; // 语言名总用它自己的写法
   const KEY = 'app:lang';
   const STYLE_KEY = 'app:style';

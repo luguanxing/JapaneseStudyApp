@@ -33,8 +33,8 @@ The modules finished so far. New ones are added as my studies progress.
 打开 App 先看到「日语学习」首页，每个模块一个图标。右上角的齿轮打开「设置」，像 iPhone 的设置一样两行：风格、语言，点一行弹出选项。选了马上生效，点进去的模块也跟着换，选过的会记住。点左上角的「‹」或从屏幕左边往右滑，回到首页。<br>
 The app opens on a home screen with one icon per module. The gear at the top right opens Settings, laid out like the iPhone's Settings app with two rows, Style and Language; tap a row to pick from a menu. Changes apply at once, carry into every module and are remembered. Tap ‹ at the top left or swipe in from the left edge to go back.
 
-- **风格 Style**：换整个 App 的样子。一共五款：默认（暖色纸张）、苹果（iOS 26 的液态玻璃）、Facebook、Twitter、Spotify。除了 Spotify 只有深色，其余都跟着手机切换浅色 / 深色。<br>
-  Changes the look of the whole app. There are five styles: Default (warm paper), Apple (iOS 26 Liquid Glass), Facebook, Twitter and Spotify. All but Spotify, which is dark only, follow the phone's light / dark setting.
+- **风格 Style**：换整个 App 的样子。一共八款：默认（暖色纸张）、苹果（iOS 26 的液态玻璃）、Facebook、Twitter、Spotify、Duolingo、Instagram、Apple Music。除了 Spotify 只有深色，其余都跟着手机切换浅色 / 深色。<br>
+  Changes the look of the whole app. There are eight styles: Default (warm paper), Apple (iOS 26 Liquid Glass), Facebook, Twitter, Spotify, Duolingo, Instagram and Apple Music. All but Spotify, which is dark only, follow the phone's light / dark setting.
 - **语言 Language**：中文或 English。<br>
   Chinese or English.
 
@@ -45,10 +45,11 @@ The app opens on a home screen with one icon per module. The gear at the top rig
 左：首页 Left: Home · 右：设置 Right: Settings
 
 <p>
-  <img src="docs/screenshots/styles.png" alt="五种风格的五十音表 · The kana chart in all five styles">
+  <img src="docs/screenshots/styles.png" alt="八种风格的五十音表 · The kana chart in all eight styles">
 </p>
 
-从左到右 From left：默认 Default · 苹果 Apple · Facebook · Twitter · Spotify
+上排 Top：默认 Default · 苹果 Apple · Facebook · Twitter<br>
+下排 Bottom：Spotify · Duolingo · Instagram · Apple Music
 
 ### 五十音 Kana
 
@@ -106,5 +107,5 @@ python3 tests/smoke_test.py                   # 用 WebKit 把页面点一遍（
 - 代码 Code：[Apache License 2.0](LICENSE)
 - 笔顺数据 [strokes.js](strokes.js) 由 [KanjiVG](https://kanjivg.tagaini.net/) 生成，沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - App 内置字体 Klee One：[SIL Open Font License 1.1](ios/JapaneseStudy/fonts/OFL.txt)
-- 风格 Styles：配色参考开源（MIT）的 DESIGN.md 合集 [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)、[Meliwat/awesome-ios-design-md](https://github.com/Meliwat/awesome-ios-design-md)，苹果的玻璃效果参考 [Liquid Glass UI](https://liquidglass.onemorethink.dev)。Apple、Facebook、Twitter、Spotify 是各自公司的商标；这几款只是仿照它们的配色，不是官方主题，也没有用它们的字体和图标
+- 风格 Styles：配色参考开源（MIT）的 DESIGN.md 合集 [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)、[Meliwat/awesome-ios-design-md](https://github.com/Meliwat/awesome-ios-design-md)，苹果的玻璃效果参考 [Liquid Glass UI](https://liquidglass.onemorethink.dev)。Apple、Apple Music、Facebook、Instagram、Twitter、Spotify、Duolingo 是各自公司的商标；这几款只是仿照它们的配色，不是官方主题，也没有用它们的字体和图标
 - 假名录音来自 GENKI I（第 3 版）教材音频，版权归 The Japan Times Publishing，不在本仓库里

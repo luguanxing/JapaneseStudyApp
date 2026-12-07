@@ -12,6 +12,9 @@ import time
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# 设置里「风格」的选项：值、中文名
+STYLES = {'default': '默认', 'apple': '苹果', 'facebook': 'Facebook', 'twitter': 'Twitter', 'spotify': 'Spotify',
+          'duolingo': 'Duolingo', 'instagram': 'Instagram', 'applemusic': 'Apple Music'}
 
 # 记录页面实际调用的播放：<audio> 播了哪个文件、什么速度；系统语音念了什么
 RECORD_PLAYBACK = """
@@ -333,7 +336,7 @@ def check_settings(browser, p, base):
     context.add_init_script("localStorage.setItem('app:lang', 'en')")
     page = context.new_page()
     page.goto(f'{base}/index.html', wait_until='domcontentloaded')
-    for style in ('default', 'apple', 'facebook', 'twitter', 'spotify'):
+    for style in STYLES:
         page.click('#open-settings')
         page.select_option('#style', style)
         page.click('#close-settings')
@@ -354,7 +357,7 @@ def check_styles(browser, p, base):
 
     page.goto(f'{base}/index.html', wait_until='domcontentloaded')
     page.click('#open-settings')
-    expect(page.locator('#style option')).to_have_text(['默认', '苹果', 'Facebook', 'Twitter', 'Spotify'])
+    expect(page.locator('#style option')).to_have_text(list(STYLES.values()))
     default_background = background()
     page.select_option('#style', 'spotify')
     expect(html).to_have_attribute('data-style', 'spotify')

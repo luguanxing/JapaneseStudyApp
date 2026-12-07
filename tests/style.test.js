@@ -1,6 +1,6 @@
 // 风格：首页右上角齿轮 → 设置里的「风格」，选了整个 App（首页、设置、五十音页）换一套样子。
 // 默认是现在的暖色纸张风（像 Claude）；另外几款参考开源的 DESIGN.md 合集里各家 App 的配色：
-// 苹果（iOS 26 液态玻璃）、Facebook、Twitter（X）、Spotify。颜色都在 themes.css 里，按 <html data-style="…"> 换；默认不加 data-style。
+// 苹果（iOS 26 液态玻璃）、Facebook、Twitter（X）、Spotify、Duolingo、Instagram、Apple Music。颜色都在 themes.css 里，按 <html data-style="…"> 换；默认不加 data-style。
 // 运行：node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,9 +10,9 @@ const { openHome, loadPage } = require('./fake_page.js');
 
 const APP = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(APP, name), 'utf8');
-const STYLES = ['default', 'apple', 'facebook', 'twitter', 'spotify'];
+const STYLES = ['default', 'apple', 'facebook', 'twitter', 'spotify', 'duolingo', 'instagram', 'applemusic'];
 const THEMED = STYLES.slice(1);
-const BOTH_MODES = ['apple', 'facebook', 'twitter']; // 跟着手机分浅色、深色；Spotify 只有深色
+const BOTH_MODES = ['apple', 'facebook', 'twitter', 'duolingo', 'instagram', 'applemusic']; // 跟着手机分浅色、深色；Spotify 只有深色
 
 const style = page => page.document.documentElement.dataset.style;
 const link = home => home.marked.find(el => el.dataset.page).attributes.href;
@@ -21,17 +21,18 @@ function choose(home, value, id = 'style') {
   home.one(`#${id}`).value = value;
   home.one(`#${id}`).fire('change');
 }
-const NAMES = { default: '默认', apple: '苹果', facebook: 'Facebook', twitter: 'Twitter', spotify: 'Spotify' }; // 设置那一行右边写的
+const NAMES = { default: '默认', apple: '苹果', facebook: 'Facebook', twitter: 'Twitter', spotify: 'Spotify',
+  duolingo: 'Duolingo', instagram: 'Instagram', applemusic: 'Apple Music' }; // 设置那一行右边写的
 
 // ---- 设置里的「风格」 ----
 
-test('设置里「风格」：默认、苹果、Facebook、Twitter、Spotify，一开始是默认', () => {
+test('设置里「风格」：默认、苹果、Facebook、Twitter、Spotify、Duolingo、Instagram、Apple Music，一开始是默认', () => {
   const html = read('index.html');
   const select = /<select\b[^>]*\bid="style"[^>]*>([\s\S]*?)<\/select>/.exec(html);
   assert.ok(select, '首页要有 <select id="style">');
   const options = [...select[1].matchAll(/<option value="([^"]+)"[^>]*>([^<]*)<\/option>/g)];
   assert.deepEqual(options.map(m => m[1]), STYLES);
-  assert.deepEqual(options.map(m => m[2]), ['默认', '苹果', 'Facebook', 'Twitter', 'Spotify']);
+  assert.deepEqual(options.map(m => m[2]), STYLES.map(name => NAMES[name]));
   assert.ok(html.indexOf('id="style"') < html.indexOf('id="lang"'), '「风格」那行在「语言」上面');
 
   const home = openHome();
@@ -152,7 +153,7 @@ function modes(name) {
   return { light, dark: { ...light, ...block(DARK_PICKED(name)).vars } };
 }
 
-test('themes.css：每种风格都有自己的一套颜色；苹果、Facebook、Twitter 分浅色、深色，Spotify 只有深色', () => {
+test('themes.css：每种风格都有自己的一套颜色；除了 Spotify 只有深色，都分浅色、深色', () => {
   for (const name of THEMED) {
     const light = block(LIGHT(name));
     assert.ok(light, `${name}：要有 ${LIGHT(name)} { … }`);

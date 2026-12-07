@@ -1,5 +1,5 @@
 /* 风格：首页右上角齿轮 → 设置里「风格」选的那套样子。首页和设置（index.html）、五十音页（gojuon.html）都引用这一个文件。
-   选了就是 <html data-style="apple|facebook|twitter|spotify">；默认（暖色纸张，像 Claude）不加 data-style，用页面自己 <style> 里的颜色。
+   选了就是 <html data-style="apple|facebook|twitter|spotify|duolingo|instagram|applemusic">；默认（暖色纸张，像 Claude）不加 data-style，用页面自己 <style> 里的颜色。
 
    配色参考开源（MIT）的 DESIGN.md 合集：github.com/VoltAgent/awesome-design-md、github.com/Meliwat/awesome-ios-design-md；
    苹果的玻璃参考 liquidglass.onemorethink.dev（它用 WebGL 画折射，这里只用 CSS 的模糊、半透明和高光边）。
@@ -396,3 +396,307 @@
 :where([data-style="spotify"]) .tabbar { border-top-color: transparent; background: linear-gradient(to top, #000000 55%, rgba(0, 0, 0, .7)); }
 :where([data-style="spotify"]) .tabbar button { font-weight: 700; }
 :where([data-style="spotify"]) h2 { font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
+
+
+/* ==== Duolingo ====
+   白底（深色是偏蓝的黑 #131F24），粗粗的 2px 灰边；格子、按钮底下多一道「台阶」（下边框更厚），按下去台阶就压平，像 Duolingo 答题的卡片；
+   主按钮是羽毛绿 #58CC02 的大方块，底下一道深绿台阶，字大写、加粗（白字放在这种绿上看不清，按钮上的字用深色 #131F24）；
+   选中的切换像选中的答案：浅蓝底、蓝边；底栏选中的 tab 垫一块浅绿；首页的图标底下也有一道台阶。
+   字体用手机自带的圆体（ui-rounded，iPhone 上是 SF Pro Rounded），接近 Duolingo 圆圆的字；中文、假名照旧。
+   绿色的字用深一点的 #4F9C00、底栏用 #3C7A00（官方台阶色 #58A700 放在白底上太浅）；灰字用 #767676（官方的 #777777 差一点点）。 */
+:root[data-style="duolingo"] {
+  --ui: ui-rounded, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --bg: #FFFFFF;
+  --card: #FFFFFF;
+  --ink: #4B4B4B;
+  --muted: #767676;
+  --line: #E5E5E5;
+  --accent: #4F9C00;
+  --accent-soft: #D7FFB8;
+  --fill: #58CC02;
+  --fill-ink: #131F24;
+  --fill-ledge: #58A700;
+  --bar: #FFFFFF;
+  --tab-on: #3C7A00;
+  --tab-pill: #E5F8D5;
+  --sel-bg: #DDF4FF;
+  --sel-line: #84D8FF;
+  --app-ledge: #A93A3E;
+  --shadow: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="duolingo"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ui: ui-rounded, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --bg: #131F24;
+    --card: #131F24;
+    --ink: #FFFFFF;
+    --muted: #AFAFAF;
+    --line: #37464F;
+    --accent: #58CC02;
+    --accent-soft: rgba(88, 204, 2, .18);
+    --fill: #58CC02;
+    --fill-ink: #131F24;
+    --fill-ledge: #58A700;
+    --bar: #131F24;
+    --tab-on: #58CC02;
+    --tab-pill: rgba(88, 204, 2, .16);
+    --sel-bg: rgba(28, 176, 246, .18);
+    --sel-line: #1CB0F6;
+    --app-ledge: #A93A3E;
+    --shadow: none;
+  }
+}
+:root[data-style="duolingo"][data-theme="dark"] {
+  color-scheme: dark;
+  --ui: ui-rounded, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --bg: #131F24;
+  --card: #131F24;
+  --ink: #FFFFFF;
+  --muted: #AFAFAF;
+  --line: #37464F;
+  --accent: #58CC02;
+  --accent-soft: rgba(88, 204, 2, .18);
+  --fill: #58CC02;
+  --fill-ink: #131F24;
+  --fill-ledge: #58A700;
+  --bar: #131F24;
+  --tab-on: #58CC02;
+  --tab-pill: rgba(88, 204, 2, .16);
+  --sel-bg: rgba(28, 176, 246, .18);
+  --sel-line: #1CB0F6;
+  --app-ledge: #A93A3E;
+  --shadow: none;
+}
+:where([data-style="duolingo"]) .brand,
+:where([data-style="duolingo"]) h1 { font-weight: 800; }
+:where([data-style="duolingo"]) h2 { font-weight: 800; letter-spacing: .06em; }
+:where([data-style="duolingo"]) .top,
+:where([data-style="duolingo"]) .sheet-bar { border-bottom-width: 2px; }
+:where([data-style="duolingo"]) .tabbar { border-top-width: 2px; }
+:where([data-style="duolingo"]) .tabbar button { height: calc(var(--tabbar) - 12px); margin: 6px 4px; border-radius: 14px; font-weight: 700; }
+:where([data-style="duolingo"]) .tabbar button[aria-current="page"] { background: var(--tab-pill); }
+/* 有台阶的：下边框 4px，别的边 2px；颜色跟着边框走（清浊对照、正在读的那格，台阶也是那个颜色） */
+:where([data-style="duolingo"]) .cell,
+:where([data-style="duolingo"]) .card,
+:where([data-style="duolingo"]) .speak,
+:where([data-style="duolingo"]) .bar-btn,
+:where([data-style="duolingo"]) .icon-btn,
+:where([data-style="duolingo"]) .chip,
+:where([data-style="duolingo"]) .kana-chip,
+:where([data-style="duolingo"]) .select-box select { border-width: 2px 2px 4px; font-weight: 700; }
+:where([data-style="duolingo"]) .cell { border-radius: 14px; }
+:where([data-style="duolingo"]) .cell:active { transform: translateY(2px); border-bottom-width: 2px; }
+:where([data-style="duolingo"]) .cell.empty { border-width: 2px; }
+:where([data-style="duolingo"]) .card { border-radius: 20px; }
+:where([data-style="duolingo"]) .speak,
+:where([data-style="duolingo"]) .bar-btn,
+:where([data-style="duolingo"]) .chip,
+:where([data-style="duolingo"]) .select-box select { border-radius: 12px; }
+:where([data-style="duolingo"]) .select-box select { height: 38px; }
+:where([data-style="duolingo"]) .info,
+:where([data-style="duolingo"]) .glyph,
+:where([data-style="duolingo"]) .about,
+:where([data-style="duolingo"]) .group,
+:where([data-style="duolingo"]) .stroke-svg { border-width: 2px; border-radius: 16px; }
+/* 切换：一个个小方块，选中的浅蓝底、蓝边 */
+:where([data-style="duolingo"]) .seg { background: none; padding: 0; gap: 6px; }
+:where([data-style="duolingo"]) .seg button { border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 12px; background: var(--card); color: var(--ink); font-weight: 700; }
+:where([data-style="duolingo"]) .seg button[aria-pressed="true"] { border-color: var(--sel-line); background: var(--sel-bg); color: var(--ink); box-shadow: none; font-weight: 800; }
+/* 主按钮：绿色大方块，底下深绿台阶，按下去压平 */
+:where([data-style="duolingo"]) .primary { border-radius: 16px; box-shadow: 0 4px 0 var(--fill-ledge); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+:where([data-style="duolingo"]) .primary:active { transform: translateY(4px); box-shadow: none; }
+:where([data-style="duolingo"]) .seal { border-radius: 10px; box-shadow: 0 3px 0 var(--fill-ledge); }
+:where([data-style="duolingo"]) .icon { box-shadow: 0 4px 0 var(--app-ledge); }
+:where([data-style="duolingo"]) .app:active .icon { opacity: 1; transform: translateY(4px); box-shadow: none; }
+
+
+/* ==== Instagram ====
+   黑白为主：白底黑字（深色是纯黑底），细灰线分隔，没有阴影；格子像主页的九宫格，只留一点点圆角；
+   蓝色只用在要动手的地方（主按钮，8px 圆角）；别的按钮是浅灰底、8px 圆角；切换按钮选中的变成黑底白字（深色时白底黑字）；
+   印章用 Instagram 图标的彩色渐变；首页的图标外面一圈渐变，像有新快拍的头像；「‹」、齿轮是黑色的，和它的图标一样。
+   蓝色比 Instagram 的 #0095F6 深一点：按钮 #0074CC、字 #0081DB，白底上才看得清；灰字用它网页版的 #737373。 */
+:root[data-style="instagram"] {
+  --bg: #FFFFFF;
+  --card: #FFFFFF;
+  --ink: #000000;
+  --muted: #737373;
+  --line: #DBDBDB;
+  --accent: #0081DB;
+  --accent-soft: rgba(0, 149, 246, .08);
+  --fill: #0074CC;
+  --fill-ink: #FFFFFF;
+  --bar: #FFFFFF;
+  --tab-on: #000000;
+  --shadow: none;
+  --btn: #EFEFEF;
+  --brand-gradient: linear-gradient(45deg, #FFDC80, #FCAF45, #F77737, #F56040, #FD1D1D, #E1306C, #C13584, #833AB4, #5851DB, #405DE6);
+  --app-red: #D74E52;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="instagram"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #000000;
+    --card: #121212;
+    --ink: #F5F5F5;
+    --muted: #A8A8A8;
+    --line: #262626;
+    --accent: #0095F6;
+    --accent-soft: rgba(0, 149, 246, .2);
+    --fill: #0074CC;
+    --fill-ink: #FFFFFF;
+    --bar: #000000;
+    --tab-on: #F5F5F5;
+    --shadow: none;
+    --btn: #363636;
+    --brand-gradient: linear-gradient(45deg, #FFDC80, #FCAF45, #F77737, #F56040, #FD1D1D, #E1306C, #C13584, #833AB4, #5851DB, #405DE6);
+    --app-red: #D74E52;
+  }
+}
+:root[data-style="instagram"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --card: #121212;
+  --ink: #F5F5F5;
+  --muted: #A8A8A8;
+  --line: #262626;
+  --accent: #0095F6;
+  --accent-soft: rgba(0, 149, 246, .2);
+  --fill: #0074CC;
+  --fill-ink: #FFFFFF;
+  --bar: #000000;
+  --tab-on: #F5F5F5;
+  --shadow: none;
+  --btn: #363636;
+  --brand-gradient: linear-gradient(45deg, #FFDC80, #FCAF45, #F77737, #F56040, #FD1D1D, #E1306C, #C13584, #833AB4, #5851DB, #405DE6);
+  --app-red: #D74E52;
+}
+:where([data-style="instagram"]) .brand,
+:where([data-style="instagram"]) h1 { font-weight: 700; letter-spacing: -.01em; }
+:where([data-style="instagram"]) h2 { font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: 0; }
+:where([data-style="instagram"]) .seal { border-radius: 9px; background: var(--brand-gradient); }
+:where([data-style="instagram"]) .back,
+:where([data-style="instagram"]) .gear { color: var(--ink); }
+:where([data-style="instagram"]) .icon {
+  border: 3px solid transparent;
+  background: linear-gradient(var(--app-red), var(--app-red)) padding-box, var(--brand-gradient) border-box;
+  box-shadow: inset 0 0 0 2px var(--bg);
+}
+:where([data-style="instagram"]) .cell { border-radius: 4px; }
+:where([data-style="instagram"]) .card,
+:where([data-style="instagram"]) .info,
+:where([data-style="instagram"]) .glyph,
+:where([data-style="instagram"]) .about,
+:where([data-style="instagram"]) .group { border-radius: 12px; box-shadow: none; }
+:where([data-style="instagram"]) .primary { border-radius: 8px; }
+:where([data-style="instagram"]) .speak,
+:where([data-style="instagram"]) .bar-btn,
+:where([data-style="instagram"]) .icon-btn,
+:where([data-style="instagram"]) .chip,
+:where([data-style="instagram"]) .kana-chip,
+:where([data-style="instagram"]) .select-box select { border-color: transparent; border-radius: 8px; background: var(--btn); font-weight: 600; }
+:where([data-style="instagram"]) .speak.play-all { background: var(--btn); }
+:where([data-style="instagram"]) .icon-btn { border-radius: 50%; }
+:where([data-style="instagram"]) .seg { background: none; padding: 0; gap: 6px; }
+:where([data-style="instagram"]) .seg button { border-radius: 8px; background: var(--btn); color: var(--ink); font-weight: 600; }
+:where([data-style="instagram"]) .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+:where([data-style="instagram"]) .tabbar button[aria-current="page"] { font-weight: 700; }
+
+
+/* ==== Apple Music ====
+   iPhone 自带 App 的干净样子：白底（深色是纯黑），格子、卡片是浅灰的圆角块、没有边框（像专辑封面 12px 的圆角），测试卡片带一点专辑封面的阴影；
+   红色 #FA2D48 是唯一的颜色：强调的字、选中的 tab；主按钮是红底白字、圆角方块（白字放在 #FA2D48 上不够清楚，用它按下去的 #D4213B）；
+   别的按钮像「播放」「随机播放」：浅灰底、红字；切换是 iOS 的分段控件（灰色轨道、白色滑块）；
+   分组标题是大号粗体（像「最近播放」）；大标题 34px；顶栏、底栏半透明，把滚到下面的内容模糊掉。 */
+:root[data-style="applemusic"] {
+  --bg: #FFFFFF;
+  --card: #F2F2F7;
+  --ink: #000000;
+  --muted: #6E6E73;
+  --line: #C6C6C8;
+  --accent: #FA2D48;
+  --accent-soft: rgba(250, 45, 72, .08);
+  --fill: #D4213B;
+  --fill-ink: #FFFFFF;
+  --bar: rgba(255, 255, 255, .86);
+  --tab-on: #D4213B;
+  --shadow: 0 4px 16px rgba(0, 0, 0, .08);
+  --btn: #F2F2F7;
+  --btn-ink: #D4213B;
+  --seg-track: #EEEEEF;
+  --seg-thumb: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-style="applemusic"]:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #000000;
+    --card: #1C1C1E;
+    --ink: #FFFFFF;
+    --muted: #98989F;
+    --line: #38383A;
+    --accent: #FA2D48;
+    --accent-soft: rgba(250, 45, 72, .2);
+    --fill: #D4213B;
+    --fill-ink: #FFFFFF;
+    --bar: rgba(28, 28, 30, .86);
+    --tab-on: #FA2D48;
+    --shadow: none;
+    --btn: #2C2C2E;
+    --btn-ink: #FF5A6E;
+    --seg-track: #1C1C1E;
+    --seg-thumb: #636366;
+  }
+}
+:root[data-style="applemusic"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --card: #1C1C1E;
+  --ink: #FFFFFF;
+  --muted: #98989F;
+  --line: #38383A;
+  --accent: #FA2D48;
+  --accent-soft: rgba(250, 45, 72, .2);
+  --fill: #D4213B;
+  --fill-ink: #FFFFFF;
+  --bar: rgba(28, 28, 30, .86);
+  --tab-on: #FA2D48;
+  --shadow: none;
+  --btn: #2C2C2E;
+  --btn-ink: #FF5A6E;
+  --seg-track: #1C1C1E;
+  --seg-thumb: #636366;
+}
+:where([data-style="applemusic"]) .top,
+:where([data-style="applemusic"]) .tabbar,
+:where([data-style="applemusic"]) body::before { -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+:where([data-style="applemusic"]) .brand,
+:where([data-style="applemusic"]) h1 { font-weight: 700; letter-spacing: -.01em; }
+:where([data-style="applemusic"]) h1 { font-size: min(34px, 9.6vw); }
+:where([data-style="applemusic"]) h2 { margin-top: 26px; font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: 0; }
+:where([data-style="applemusic"]) .seal { border-radius: 7px; }
+:where([data-style="applemusic"]) .cell,
+:where([data-style="applemusic"]) .card,
+:where([data-style="applemusic"]) .info,
+:where([data-style="applemusic"]) .glyph,
+:where([data-style="applemusic"]) .about,
+:where([data-style="applemusic"]) .group { border-color: transparent; border-radius: 12px; }
+:where([data-style="applemusic"]) .cell.empty { border-color: var(--line); }
+:where([data-style="applemusic"]) .card { border-radius: 16px; }
+:where([data-style="applemusic"]) .primary { border-radius: 10px; font-size: 17px; }
+:where([data-style="applemusic"]) .speak,
+:where([data-style="applemusic"]) .bar-btn,
+:where([data-style="applemusic"]) .icon-btn,
+:where([data-style="applemusic"]) .chip,
+:where([data-style="applemusic"]) .kana-chip,
+:where([data-style="applemusic"]) .select-box select { border-color: transparent; background: var(--btn); font-weight: 600; }
+:where([data-style="applemusic"]) .speak,
+:where([data-style="applemusic"]) .bar-btn,
+:where([data-style="applemusic"]) .select-box select { border-radius: 8px; }
+:where([data-style="applemusic"]) .speak.play-all { background: var(--btn); }
+:where([data-style="applemusic"]) .card .speak { background: var(--bg); } /* 测试卡片本身就是浅灰的：卡片里的按钮用页面底色，才看得出是按钮 */
+:where([data-style="applemusic"]) .speak,
+:where([data-style="applemusic"]) .bar-btn,
+:where([data-style="applemusic"]) .icon-btn { color: var(--btn-ink); }
+:where([data-style="applemusic"]) .seg { border-radius: 9px; background: var(--seg-track); }
+:where([data-style="applemusic"]) .seg button { border-radius: 7px; }
+:where([data-style="applemusic"]) .seg button[aria-pressed="true"] { background: var(--seg-thumb); }

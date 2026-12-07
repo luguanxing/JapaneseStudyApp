@@ -1,4 +1,4 @@
-/* 风格：首页左上角「风格」下拉框选的那套样子。首页（index.html）、五十音页（gojuon.html）都引用这一个文件。
+/* 风格：首页右上角齿轮 → 设置里「风格」选的那套样子。首页和设置（index.html）、五十音页（gojuon.html）都引用这一个文件。
    选了就是 <html data-style="apple|facebook|twitter|spotify">；默认（暖色纸张，像 Claude）不加 data-style，用页面自己 <style> 里的颜色。
 
    配色参考开源（MIT）的 DESIGN.md 合集：github.com/VoltAgent/awesome-design-md、github.com/Meliwat/awesome-ios-design-md；
@@ -127,6 +127,7 @@
 :where([data-style="apple"]) .sheet-bar { background: var(--bar); }
 /* 玻璃面：半透明、上沿一道高光 */
 :where([data-style="apple"]) .card,
+:where([data-style="apple"]) .group,
 :where([data-style="apple"]) .info,
 :where([data-style="apple"]) .glyph,
 :where([data-style="apple"]) .about,
@@ -142,7 +143,8 @@
 :where([data-style="apple"]) .cell { border-color: var(--glass-edge); box-shadow: var(--glass-hi), var(--cell-shadow); border-radius: 18px; }
 :where([data-style="apple"]) .card { border-radius: 32px; }
 :where([data-style="apple"]) .info,
-:where([data-style="apple"]) .glyph { border-radius: 26px; }
+:where([data-style="apple"]) .glyph,
+:where([data-style="apple"]) .group { border-radius: 26px; }
 :where([data-style="apple"]) .about { border-radius: 20px; }
 :where([data-style="apple"]) .kana-chip { border-radius: 14px; }
 :where([data-style="apple"]) .stroke-svg { border-color: var(--glass-edge); background: var(--card); }
@@ -164,8 +166,8 @@
 :where([data-style="apple"]) .tabbar button { height: calc(var(--tabbar) - 10px); border-radius: 999px; }
 :where([data-style="apple"]) .tabbar button[aria-current="page"] { background: var(--line); }
 :where([data-style="apple"]) body { padding-bottom: calc(var(--tabbar) + 24px); }
-/* 首页：iOS 的大标题；图标也带一道高光 */
-:where([data-style="apple"]) h1 { font-size: 34px; letter-spacing: -.01em; }
+/* 首页、设置：iOS 的大标题；图标也带一道高光 */
+:where([data-style="apple"]) h1 { font-size: min(34px, 9.6vw); letter-spacing: -.01em; } /* 最窄的 iPhone（SE，320 宽）上小一点，「Japanese Study」和齿轮也挤得下一行 */
 :where([data-style="apple"]) .icon { box-shadow: var(--glass-hi), var(--shadow); }
 
 
@@ -230,7 +232,8 @@
 :where([data-style="facebook"]) .card,
 :where([data-style="facebook"]) .info,
 :where([data-style="facebook"]) .glyph,
-:where([data-style="facebook"]) .about { border-color: transparent; border-radius: 8px; box-shadow: var(--shadow); }
+:where([data-style="facebook"]) .about,
+:where([data-style="facebook"]) .group { border-color: transparent; border-radius: 8px; box-shadow: var(--shadow); }
 :where([data-style="facebook"]) .cell.empty { border-color: var(--line); box-shadow: none; }
 :where([data-style="facebook"]) .primary { border-radius: 8px; font-weight: 700; }
 :where([data-style="facebook"]) .speak,
@@ -317,7 +320,8 @@
 :where([data-style="twitter"]) .cell,
 :where([data-style="twitter"]) .card,
 :where([data-style="twitter"]) .info,
-:where([data-style="twitter"]) .glyph { border-radius: 16px; }
+:where([data-style="twitter"]) .glyph,
+:where([data-style="twitter"]) .group { border-radius: 16px; }
 :where([data-style="twitter"]) .primary { border-radius: 999px; font-weight: 700; }
 :where([data-style="twitter"]) .speak,
 :where([data-style="twitter"]) .bar-btn,
@@ -377,7 +381,8 @@
 :where([data-style="spotify"]) .card,
 :where([data-style="spotify"]) .info,
 :where([data-style="spotify"]) .glyph,
-:where([data-style="spotify"]) .about { border-color: transparent; border-radius: 8px; }
+:where([data-style="spotify"]) .about,
+:where([data-style="spotify"]) .group { border-color: transparent; border-radius: 8px; }
 :where([data-style="spotify"]) .cell.empty { border-color: var(--line); }
 :where([data-style="spotify"]) .card { border-radius: 12px; }
 :where([data-style="spotify"]) .primary { border-radius: 999px; font-weight: 700; }

@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>日语学习</title>
 <!-- 「日语学习」打开先看到的首页（网页版、iPhone App 都是这一页）：一个功能一个格子，像手机桌面。现在只有「五十音学习」，以后学到新内容就在这里加格子。
-     右上角切换中文 / English：首页跟着换，点进去的功能也用这个语言。
-     左上角「风格」下拉框：换整个 App 的样子（默认、苹果、Facebook、Twitter、Spotify），颜色在 themes.css 里 -->
+     右上角的齿轮打开「设置」（同一页里的另一屏，像 iPhone 的设置），两行：
+     风格：换整个 App 的样子（默认、苹果、Facebook、Twitter、Spotify），颜色在 themes.css 里；
+     语言：中文 / English。换了马上生效，点进去的功能也用这个风格、这个语言 -->
 <style>
   :root {
     color-scheme: light;
@@ -15,13 +16,14 @@
     --ink: #221D18;
     --muted: #877D72;
     --line: #E6DED3;
+    --accent: #C8442E; /* 齿轮、设置左上角的「‹」：和五十音页左上角的「‹」一样 */
     --ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { color-scheme: dark; --bg: #171411; --card: #221E1A; --ink: #F1EBE3; --muted: #9D9388; --line: #352F29; }
+    :root:not([data-theme="light"]) { color-scheme: dark; --bg: #171411; --card: #221E1A; --ink: #F1EBE3; --muted: #9D9388; --line: #352F29; --accent: #F0785C; }
   }
   /* 网页版（claude.ai）里手动选了深色 / 浅色时，跟着它 */
-  :root[data-theme="dark"] { color-scheme: dark; --bg: #171411; --card: #221E1A; --ink: #F1EBE3; --muted: #9D9388; --line: #352F29; }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #171411; --card: #221E1A; --ink: #F1EBE3; --muted: #9D9388; --line: #352F29; --accent: #F0785C; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
@@ -31,6 +33,7 @@
     font-family: var(--ui);
     -webkit-tap-highlight-color: transparent;
   }
+  [hidden] { display: none !important; }
   main {
     max-width: 560px; margin: 0 auto;
     /* 刘海、底部横条的留白 */
@@ -39,26 +42,20 @@
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
-  /* 最上面一行：左边「风格」下拉框，右边语言切换；大标题在它下面，英文标题长一点也放得下。太窄放不下时语言切换换到下一行 */
-  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-  .pick { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
-  .select-box { position: relative; display: flex; }
-  .select-box::after { /* 下拉的小箭头 */
-    content: ""; position: absolute; top: 50%; right: 10px; width: 6px; height: 6px; margin-top: -5px;
-    border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none;
+  h1 { margin: 0; font-size: 30px; font-weight: 700; }
+  /* 首页最上面一行：左边大标题，右边齿轮（打开设置） */
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 0 24px; }
+  .head h1 { min-width: 0; }
+  /* 齿轮、设置左上角的「‹」：和五十音页的「‹」一样，彩色、没有底 */
+  .gear, .back {
+    display: grid; place-items: center; flex: none; padding: 0; border: 0; background: none;
+    color: var(--accent); cursor: pointer; touch-action: manipulation;
   }
-  .select-box select {
-    -webkit-appearance: none; appearance: none; height: 34px; margin: 0; padding: 0 24px 0 12px;
-    border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink);
-    font: 16px var(--ui); cursor: pointer; /* 字小于 16px 的话，iPhone 点开时会把页面放大 */
-  }
-  .seg { display: flex; padding: 3px; border-radius: 11px; background: var(--line); }
-  .seg button {
-    border: 0; background: none; padding: 6px 12px; border-radius: 8px;
-    font: inherit; font-size: 14px; color: var(--muted); cursor: pointer;
-  }
-  .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
-  h1 { margin: 6px 0 24px; font-size: 30px; font-weight: 700; }
+  .gear { width: 44px; height: 44px; margin-right: -9px; border-radius: 50%; }
+  .gear svg { width: 26px; height: 26px; }
+  .back { width: 40px; height: 34px; margin: 0 0 4px -14px; }
+  .back svg { width: 24px; height: 24px; }
+  .gear:active, .back:active { opacity: .5; }
 
   .apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px; justify-items: start; margin: 0; padding: 0; list-style: none; }
   .app {
@@ -74,6 +71,22 @@
   }
   .app:active .icon { opacity: .6; } /* 按下去变淡一点 */
   .name { font-size: 14px; white-space: nowrap; }
+
+  /* 设置：像 iPhone 的设置，一组圆角的行。每行左边名字，右边现在选的和上下小箭头；
+     整行盖着一个看不见的下拉框，点哪儿都弹出系统的选项菜单 */
+  #settings h1 { margin-bottom: 20px; }
+  .group { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  .row { position: relative; display: flex; align-items: center; gap: 6px; min-height: 50px; padding: 0 14px 0 16px; font-size: 17px; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 1px solid var(--line); } /* 行和行之间的线，左边空一点 */
+  .row:active { background: var(--line); }
+  .label { flex: 1; }
+  .value { color: var(--muted); }
+  .updown { width: 10px; height: 16px; color: var(--muted); }
+  .row select {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0;
+    -webkit-appearance: none; appearance: none; font: 17px var(--ui); cursor: pointer; /* 字小于 16px 的话，iPhone 点开时会把页面放大 */
+  }
+  .row:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; } /* 用键盘选到这一行时 */
 </style>
 <link rel="stylesheet" href="themes.css">
 <script>
@@ -87,71 +100,117 @@
 </script>
 </head>
 <body>
-<main>
-  <div class="bar">
-    <label class="pick">
-      <span data-t="style">风格</span>
-      <span class="select-box"><select id="style">
+<main id="home">
+  <div class="head">
+    <h1 data-t="title">日语学习</h1>
+    <button type="button" class="gear" id="open-settings" aria-label="设置" data-t-label="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 4.5L10.5 1.8A10.3 10.3 0 0 1 13.5 1.8L13.8 4.5A7.7 7.7 0 0 1 16 5.4L18.1 3.7A10.3 10.3 0 0 1 20.3 5.9L18.6 8A7.7 7.7 0 0 1 19.5 10.2L22.2 10.5A10.3 10.3 0 0 1 22.2 13.5L19.5 13.8A7.7 7.7 0 0 1 18.6 16L20.3 18.1A10.3 10.3 0 0 1 18.1 20.3L16 18.6A7.7 7.7 0 0 1 13.8 19.5L13.5 22.2A10.3 10.3 0 0 1 10.5 22.2L10.2 19.5A7.7 7.7 0 0 1 8 18.6L5.9 20.3A10.3 10.3 0 0 1 3.7 18.1L5.4 16A7.7 7.7 0 0 1 4.5 13.8L1.8 13.5A10.3 10.3 0 0 1 1.8 10.5L4.5 10.2A7.7 7.7 0 0 1 5.4 8L3.7 5.9A10.3 10.3 0 0 1 5.9 3.7L8 5.4A7.7 7.7 0 0 1 10.2 4.5Z"/><circle cx="12" cy="12" r="3.3"/></svg>
+    </button>
+  </div>
+  <ul class="apps">
+    <li><a class="app" href="gojuon.html?from=home" data-page="gojuon.html"><span class="icon" lang="ja" aria-hidden="true">あ</span><span class="name" data-t="gojuon">五十音学习</span></a></li>
+  </ul>
+</main>
+<main id="settings" hidden>
+  <button type="button" class="back" id="close-settings" aria-label="返回" data-t-label="back">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+  </button>
+  <h1 data-t="settings">设置</h1>
+  <ul class="group">
+    <li class="row">
+      <span class="label" data-t="style" aria-hidden="true">风格</span>
+      <span class="value" id="style-value" aria-hidden="true"></span>
+      <svg class="updown" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6 5 3l3 3M2 10l3 3 3-3"/></svg>
+      <select id="style" aria-label="风格" data-t-label="style">
         <option value="default" data-t="styleDefault">默认</option>
         <option value="apple" data-t="styleApple">苹果</option>
         <option value="facebook">Facebook</option>
         <option value="twitter">Twitter</option>
         <option value="spotify">Spotify</option>
-      </select></span>
-    </label>
-    <div class="seg" role="group" aria-label="语言 / Language">
-      <button type="button" data-lang="zh" aria-pressed="true">中文</button>
-      <button type="button" data-lang="en" aria-pressed="false">English</button>
-    </div>
-  </div>
-  <h1 data-t="title">日语学习</h1>
-  <ul class="apps">
-    <li><a class="app" href="gojuon.html?from=home" data-page="gojuon.html"><span class="icon" lang="ja" aria-hidden="true">あ</span><span class="name" data-t="gojuon">五十音学习</span></a></li>
+      </select>
+    </li>
+    <li class="row">
+      <span class="label" data-t="lang" aria-hidden="true">语言</span>
+      <span class="value" id="lang-value" aria-hidden="true"></span>
+      <svg class="updown" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6 5 3l3 3M2 10l3 3 3-3"/></svg>
+      <select id="lang" aria-label="语言" data-t-label="lang">
+        <option value="zh">中文</option>
+        <option value="en">English</option>
+      </select>
+    </li>
   </ul>
 </main>
 <script>
-document.addEventListener('touchstart', () => {}, { passive: true }); // 有了它，iPhone 上按格子时才会变淡（:active）
+document.addEventListener('touchstart', () => {}, { passive: true }); // 有了它，iPhone 上按格子、按设置里的行时才会变淡（:active）
 
-// 右上角切换中文 / English：首页的字跟着换；点进去的功能网址带上 lang=en，也用英文。
-// 左上角「风格」：整页马上换（<html data-style="…">），点进去的功能网址带上 style=…，也用这个风格。
+// 设置里的「风格」：整页马上换（html 标签上的 data-style），点进去的功能网址带上 style=…，也用这个风格。
+// 设置里的「语言」：首页、设置的字跟着换；点进去的功能网址带上 lang=en，也用英文。
 // 选过的都记在手机里，下次打开还是它
 (function () {
   const TEXT = {
-    zh: { title: '日语学习', gojuon: '五十音学习', style: '风格', styleDefault: '默认', styleApple: '苹果' },
-    en: { title: 'Japanese Study', gojuon: 'Kana', style: 'Style', styleDefault: 'Default', styleApple: 'Apple' },
+    zh: { title: '日语学习', gojuon: '五十音学习', settings: '设置', back: '返回', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果' },
+    en: { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple' },
   };
+  const BRANDS = { facebook: 'Facebook', twitter: 'Twitter', spotify: 'Spotify' }; // 这几个名字不翻译
+  const LANGS = { zh: '中文', en: 'English' }; // 语言名总用它自己的写法
   const KEY = 'app:lang';
   const STYLE_KEY = 'app:style';
-  const picker = document.getElementById('style');
+  const $ = id => document.getElementById(id);
+  const stylePicker = $('style');
+  const langPicker = $('lang');
   let lang = 'zh';
   function savedLang() {
     try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'zh'; } catch (e) { return 'zh'; }
   }
-  const currentStyle = () => document.documentElement.dataset.style || 'default'; // <head> 里已经按上次选的换好了
+  const currentStyle = () => document.documentElement.dataset.style || 'default'; // 页面最前面的脚本已经按上次选的换好了
+  const styleName = style => BRANDS[style] || TEXT[lang][style === 'apple' ? 'styleApple' : 'styleDefault'];
   function show() {
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
     document.title = TEXT[lang].title;
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = TEXT[lang][el.dataset.t]; });
-    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    document.querySelectorAll('[data-t-label]').forEach(el => el.setAttribute('aria-label', TEXT[lang][el.dataset.tLabel]));
     const style = currentStyle();
+    stylePicker.value = style;
+    langPicker.value = lang;
+    $('style-value').textContent = styleName(style);
+    $('lang-value').textContent = LANGS[lang];
     document.querySelectorAll('a[data-page]').forEach(a => {
       a.setAttribute('href', `${a.dataset.page}?from=home${lang === 'en' ? '&lang=en' : ''}${style === 'default' ? '' : `&style=${style}`}`);
     });
   }
-  document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
-    try { localStorage.setItem(KEY, b.dataset.lang); } catch (e) { /* 存不了就只管这一次 */ }
-    lang = b.dataset.lang;
-    show();
-  }));
-  picker.addEventListener('change', () => {
-    if (picker.value === 'default') delete document.documentElement.dataset.style;
-    else document.documentElement.dataset.style = picker.value;
-    try { localStorage.setItem(STYLE_KEY, picker.value); } catch (e) { /* 存不了就只管这一次 */ }
+
+  // 设置是同一页里的另一屏。打开时在浏览器历史里记一笔：iPhone 上从左边往右滑、浏览器的后退，都回到首页
+  function inSettings() {
+    try { return !!history.state && history.state.view === 'settings'; } catch (e) { return false; }
+  }
+  function showSettings(open) {
+    $('home').hidden = open;
+    $('settings').hidden = !open;
+  }
+  $('open-settings').addEventListener('click', () => {
+    try { history.pushState({ view: 'settings' }, ''); } catch (e) { /* 记不了就只换屏 */ }
+    showSettings(true);
+  });
+  $('close-settings').addEventListener('click', () => {
+    if (inSettings()) history.back(); // 退回首页那一笔，下面的 popstate 换屏
+    else showSettings(false);
+  });
+  window.addEventListener('popstate', () => showSettings(inSettings()));
+
+  stylePicker.addEventListener('change', () => {
+    if (stylePicker.value === 'default') delete document.documentElement.dataset.style;
+    else document.documentElement.dataset.style = stylePicker.value;
+    try { localStorage.setItem(STYLE_KEY, stylePicker.value); } catch (e) { /* 存不了就只管这一次 */ }
     show();
   });
-  picker.value = currentStyle();
+  langPicker.addEventListener('change', () => {
+    lang = langPicker.value === 'en' ? 'en' : 'zh';
+    try { localStorage.setItem(KEY, lang); } catch (e) { /* 存不了就只管这一次 */ }
+    show();
+  });
   lang = savedLang();
   show();
+  showSettings(inSettings()); // 在设置里刷新了页面：还停在设置
 })();
 </script>
 </body>

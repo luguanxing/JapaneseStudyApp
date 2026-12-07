@@ -289,8 +289,62 @@ def check_play_rate(browser, p, url):
     context.close()
 
 
+def check_settings(browser, p, base):
+    """首页右上角的齿轮 → 设置：两行（风格、语言）；点「‹」或往右滑（浏览器的后退）回首页。
+    语言选 English：设置、首页、点进去的五十音都变英文。最窄的 iPhone（SE）上，每种风格的英文大标题和齿轮也挤得下一行"""
+    context = browser.new_context(**p.devices['iPhone 13'])
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    home, settings = page.locator('#home'), page.locator('#settings')
+    page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+    expect(settings).to_be_hidden()
+    title, gear = page.locator('#home h1').bounding_box(), page.locator('#open-settings').bounding_box()
+    assert abs(title['y'] + title['height'] / 2 - gear['y'] - gear['height'] / 2) < 4, ('齿轮要和大标题在同一行', title, gear)
+    assert page.viewport_size['width'] - gear['x'] - gear['width'] < 16, ('齿轮要靠右', gear)
+
+    page.click('#open-settings')
+    expect(home).to_be_hidden()
+    expect(page.locator('#settings h1')).to_have_text('设置')
+    expect(page.locator('#settings .label')).to_have_text(['风格', '语言'])
+    expect(page.locator('#style-value')).to_have_text('默认')
+    expect(page.locator('#lang-value')).to_have_text('中文')
+    page.select_option('#lang', 'en')
+    expect(page.locator('#settings h1')).to_have_text('Settings')
+    expect(page.locator('#settings .label')).to_have_text(['Style', 'Language'])
+    expect(page.locator('#lang-value')).to_have_text('English')
+    page.go_back()  # iPhone 上从左边往右滑
+    expect(home).to_be_visible()
+    expect(settings).to_be_hidden()
+    expect(page.locator('#home h1')).to_have_text('Japanese Study')
+    page.click('a[data-page]')
+    expect(page).to_have_url(re.compile(r'gojuon\.html\?from=home&lang=en$'))
+    expect(page.locator('.brand [data-t="brand"]')).to_have_text('Kana')
+    page.go_back()
+    page.click('#open-settings')
+    page.select_option('#lang', 'zh')
+    page.click('#close-settings')
+    expect(home).to_be_visible()
+    expect(page.locator('#home h1')).to_have_text('日语学习')
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+    context = browser.new_context(**p.devices['iPhone SE'])
+    context.add_init_script("localStorage.setItem('app:lang', 'en')")
+    page = context.new_page()
+    page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+    for style in ('default', 'apple', 'facebook', 'twitter', 'spotify'):
+        page.click('#open-settings')
+        page.select_option('#style', style)
+        page.click('#close-settings')
+        expect(page.locator('#home')).to_be_visible()
+        lines = page.evaluate("(h => h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight === 'normal' ? getComputedStyle(h).fontSize : getComputedStyle(h).lineHeight))(document.querySelector('#home h1'))")
+        assert lines < 1.6, f'{style}：iPhone SE 上「Japanese Study」折成了两行'
+    context.close()
+
+
 def check_styles(browser, p, base):
-    """首页左上角「风格」：选了整页马上换，点进五十音也是这个风格，回到首页还是它；选回默认就恢复"""
+    """设置里的「风格」：选了整页马上换，点进五十音也是这个风格，回到首页还是它；选回默认就恢复"""
     context = browser.new_context(**p.devices['iPhone 13'])
     page = context.new_page()
     errors = []
@@ -299,11 +353,14 @@ def check_styles(browser, p, base):
     background = lambda: page.evaluate('getComputedStyle(document.body).backgroundColor')
 
     page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+    page.click('#open-settings')
     expect(page.locator('#style option')).to_have_text(['默认', '苹果', 'Facebook', 'Twitter', 'Spotify'])
     default_background = background()
     page.select_option('#style', 'spotify')
     expect(html).to_have_attribute('data-style', 'spotify')
+    expect(page.locator('#style-value')).to_have_text('Spotify')
     assert background() == 'rgb(18, 18, 18)', background()  # Spotify 的近黑底
+    page.click('#close-settings')
     page.click('a[data-page]')
     expect(page).to_have_url(re.compile(r'gojuon\.html\?from=home&style=spotify$'))
     expect(html).to_have_attribute('data-style', 'spotify')
@@ -312,7 +369,9 @@ def check_styles(browser, p, base):
     expect(html).to_have_attribute('data-style', 'spotify')
 
     # 苹果：底栏是浮起来的玻璃胶囊，离开屏幕底边；滚到最下面，最后一排格子不被它挡住
+    page.click('#open-settings')
     page.select_option('#style', 'apple')
+    page.click('#close-settings')
     page.click('a[data-page]')
     expect(html).to_have_attribute('data-style', 'apple')
     page.evaluate('scrollTo(0, document.body.scrollHeight)')
@@ -322,6 +381,7 @@ def check_styles(browser, p, base):
     assert last['bottom'] <= bar['top'], ('最后一排被底栏挡住', last, bar)
     page.go_back()
 
+    page.click('#open-settings')
     page.select_option('#style', 'default')
     assert page.evaluate("document.documentElement.hasAttribute('data-style')") is False
     assert background() == default_background
@@ -531,6 +591,7 @@ def main():
         assert not errors, f'页面报错：{errors}'
         check_play_all(browser, p, url)
         check_play_rate(browser, p, url)
+        check_settings(browser, p, url.rsplit('/', 1)[0])
         check_styles(browser, p, url.rsplit('/', 1)[0])
         browser.close()
     server.shutdown()

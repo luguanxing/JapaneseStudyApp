@@ -1,4 +1,4 @@
-// 风格：首页左上角的「风格」下拉框，选了整个 App（首页、五十音页）换一套样子。
+// 风格：首页右上角齿轮 → 设置里的「风格」，选了整个 App（首页、设置、五十音页）换一套样子。
 // 默认是现在的暖色纸张风（像 Claude）；另外几款参考开源的 DESIGN.md 合集里各家 App 的配色：
 // 苹果（iOS 26 液态玻璃）、Facebook、Twitter（X）、Spotify。颜色都在 themes.css 里，按 <html data-style="…"> 换；默认不加 data-style。
 // 运行：node --test
@@ -17,26 +17,27 @@ const BOTH_MODES = ['apple', 'facebook', 'twitter']; // 跟着手机分浅色、
 const style = page => page.document.documentElement.dataset.style;
 const link = home => home.marked.find(el => el.dataset.page).attributes.href;
 const shown = home => Object.fromEntries(home.marked.filter(el => el.dataset.t).map(el => [el.dataset.t, el.textContent]));
-function choose(home, value) {
-  home.one('#style').value = value;
-  home.one('#style').fire('change');
+function choose(home, value, id = 'style') {
+  home.one(`#${id}`).value = value;
+  home.one(`#${id}`).fire('change');
 }
+const NAMES = { default: '默认', apple: '苹果', facebook: 'Facebook', twitter: 'Twitter', spotify: 'Spotify' }; // 设置那一行右边写的
 
-// ---- 首页的下拉框 ----
+// ---- 设置里的「风格」 ----
 
-test('首页左上角有「风格」下拉框：默认、苹果、Facebook、Twitter、Spotify，一开始是默认', () => {
+test('设置里「风格」：默认、苹果、Facebook、Twitter、Spotify，一开始是默认', () => {
   const html = read('index.html');
   const select = /<select\b[^>]*\bid="style"[^>]*>([\s\S]*?)<\/select>/.exec(html);
   assert.ok(select, '首页要有 <select id="style">');
   const options = [...select[1].matchAll(/<option value="([^"]+)"[^>]*>([^<]*)<\/option>/g)];
   assert.deepEqual(options.map(m => m[1]), STYLES);
   assert.deepEqual(options.map(m => m[2]), ['默认', '苹果', 'Facebook', 'Twitter', 'Spotify']);
-  assert.match(html, /<label\b[^>]*>\s*<span data-t="style">风格<\/span>/); // 前面写着「风格」
-  assert.ok(html.indexOf('id="style"') < html.indexOf('data-lang="zh"'), '在语言切换的左边');
+  assert.ok(html.indexOf('id="style"') < html.indexOf('id="lang"'), '「风格」那行在「语言」上面');
 
   const home = openHome();
   assert.equal(style(home), undefined);
   assert.equal(home.one('#style').value, 'default');
+  assert.equal(home.one('#style-value').textContent, '默认');
   assert.equal(link(home), 'gojuon.html?from=home');
 });
 
@@ -44,6 +45,7 @@ test('选 Spotify：整页马上换（<html data-style="spotify">），记在手
   const home = openHome();
   choose(home, 'spotify');
   assert.equal(style(home), 'spotify');
+  assert.equal(home.one('#style-value').textContent, 'Spotify');
   assert.equal(home.store['app:style'], 'spotify');
   assert.equal(link(home), 'gojuon.html?from=home&style=spotify');
 });
@@ -53,6 +55,7 @@ test('下次打开还是上次选的风格，下拉框也停在它', () => {
     const home = openHome({ style: name });
     assert.equal(style(home), name);
     assert.equal(home.one('#style').value, name);
+    assert.equal(home.one('#style-value').textContent, NAMES[name]);
     assert.equal(link(home), `gojuon.html?from=home&style=${name}`);
   }
 });
@@ -61,6 +64,7 @@ test('选回「默认」：去掉 data-style，链接也不带 style', () => {
   const home = openHome({ style: 'twitter' });
   choose(home, 'default');
   assert.equal(style(home), undefined);
+  assert.equal(home.one('#style-value').textContent, '默认');
   assert.equal(home.store['app:style'], 'default');
   assert.equal(link(home), 'gojuon.html?from=home');
 });
@@ -72,17 +76,23 @@ test('存的风格不认识（比如以后删掉了）：当默认', () => {
   assert.equal(link(home), 'gojuon.html?from=home');
 });
 
-test('英文首页：写着 Style，选项 Default、Apple；点进去的网址 lang=en 和 style 都带上', () => {
+test('英文：写着 Style，选项 Default、Apple；点进去的网址 lang=en 和 style 都带上', () => {
   const home = openHome({ stored: 'en', style: 'facebook' });
   const text = shown(home);
   assert.equal(text.style, 'Style');
   assert.equal(text.styleDefault, 'Default');
   assert.equal(text.styleApple, 'Apple');
+  assert.equal(home.one('#style-value').textContent, 'Facebook');
   assert.equal(link(home), 'gojuon.html?from=home&lang=en&style=facebook');
-  home.marked.find(el => el.dataset.lang === 'zh').fire('click'); // 切回中文，风格不变
+  choose(home, 'zh', 'lang'); // 切回中文，风格不变
   assert.deepEqual([shown(home).style, shown(home).styleDefault, shown(home).styleApple], ['风格', '默认', '苹果']);
   assert.equal(link(home), 'gojuon.html?from=home&style=facebook');
   assert.equal(style(home), 'facebook');
+
+  const apple = openHome({ stored: 'en', style: 'apple' }); // 苹果、默认这两个名字跟着语言换
+  assert.equal(apple.one('#style-value').textContent, 'Apple');
+  choose(apple, 'zh', 'lang');
+  assert.equal(apple.one('#style-value').textContent, '苹果');
 });
 
 // ---- 五十音页跟着换 ----

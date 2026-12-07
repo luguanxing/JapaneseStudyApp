@@ -17,8 +17,10 @@ test('主页面就是首页：去掉自己的 doctype/html/head/body（发布时
   assert.doesNotMatch(main, /<!doctype|<\/?html\b|<\/?head>|<\/?body\b|<meta charset|<meta name="viewport"/i);
   assert.match(main, /^<title>日语学习<\/title>\n<meta name="claude:viewport-fit-sides" content="cover">\n/);
   const home = read('index.html');
-  for (const block of [/<style>[\s\S]*?<\/style>/, /<main>[\s\S]*?<\/main>/, /<script>[\s\S]*?<\/script>/]) {
-    assert.ok(main.includes(block.exec(home)[0]), String(block));
+  for (const block of [/<style>[\s\S]*?<\/style>/g, /<main\b[\s\S]*?<\/main>/g, /<script>[\s\S]*?<\/script>/g]) {
+    const found = [...home.matchAll(block)].map(m => m[0]);
+    assert.ok(found.length > 0, String(block));
+    for (const part of found) assert.ok(main.includes(part), `${block}：${part.slice(0, 60)}`);
   }
   assert.doesNotMatch(main, INLINE_HANDLER);
 });

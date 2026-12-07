@@ -156,15 +156,38 @@ function runPage(options) {
   return { written, marked, kanaList, document };
 }
 
-// stored：上次在首页选的语言，style：上次选的风格（都是 localStorage 里存的）；返回的 store 是脚本存进去的东西
-function openHome({ stored, style } = {}) {
+// stored：上次在设置里选的语言，style：上次选的风格（都是 localStorage 里存的）；返回的 store 是脚本存进去的东西。
+// state：这一页在浏览器历史里记的东西（在设置里刷新了页面就是 { view: 'settings' }）；noHistory：记不了历史（pushState 报错）。
+// 返回的 history 是假的浏览器历史：entries 是记过的每一笔，back() 就是 iPhone 上从左边往右滑、浏览器的后退
+function openHome({ stored, style, state = null, noHistory = false } = {}) {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   const { document, written, marked, one } = fakeDocument(html);
   const store = {};
   if (stored) store['app:lang'] = stored;
   if (style) store['app:style'] = style;
-  runScripts(html, { document, localStorage: fakeStorage(store) }, 'index.html');
-  return { document, written, marked, one, store };
+  const popstate = [];
+  const entries = state ? [null, state] : [null]; // 在设置里刷新的话，前一笔是首页
+  let at = entries.length - 1;
+  const history = {
+    entries,
+    get state() { return entries[at]; },
+    get length() { return entries.length; },
+    pushState(s) {
+      if (noHistory) throw new Error('SecurityError');
+      entries.splice(at + 1, Infinity, s);
+      at += 1;
+    },
+    back() {
+      if (at === 0) return;
+      at -= 1;
+      popstate.forEach(fn => fn({ state: entries[at] }));
+    },
+  };
+  runScripts(html, {
+    document, history, localStorage: fakeStorage(store),
+    addEventListener(type, fn) { if (type === 'popstate') popstate.push(fn); },
+  }, 'index.html');
+  return { document, written, marked, one, store, history };
 }
 
 module.exports = { runPage, loadPage, openHome, tapCell, tapInfo };

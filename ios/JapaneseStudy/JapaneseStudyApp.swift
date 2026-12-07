@@ -29,7 +29,7 @@ struct WebPage: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.allowsBackForwardNavigationGestures = true // 五十音页里从屏幕左边往右滑，回到首页
+        webView.allowsBackForwardNavigationGestures = true // 五十音页、设置里从屏幕左边往右滑，回到首页
         webView.allowsLinkPreview = false // 长按首页的格子不弹网页预览
         // 网页画出来之前先用网页的底色，深色模式下不会先闪一下白
         webView.isOpaque = false

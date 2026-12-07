@@ -152,6 +152,7 @@ function runPage(options) {
   for (const kana of kanaList) tapInfo(one, kana);
   one('#detail-next').fire('click');
   one('#detail-prev').fire('click');
+  one('#detail-replay').fire('click'); // 「重放」笔顺
 
   return { written, marked, kanaList, document };
 }

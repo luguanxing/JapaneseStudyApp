@@ -67,3 +67,26 @@ test('每一笔都是从起笔点开始的 SVG 路径，笔画编号在 109×109
     }
   }
 });
+
+// ---- 详情页的「重放」 ----
+const fs = require('node:fs');
+const path = require('node:path');
+const { loadPage, tapInfo } = require('./fake_page.js');
+
+test('详情页：「听发音」右边一个「重放」按钮（点了平假名、片假名的笔顺一起从头写）', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'gojuon.html'), 'utf8');
+  const row = /<div class="hero-sub">([\s\S]*?)\n      <\/div>/.exec(html);
+  assert.ok(row, '详情页要有 .hero-sub 那一行');
+  assert.match(row[1], /id="detail-speak"[\s\S]*?<\/button>\s*<button type="button" class="speak" id="detail-replay">\s*<svg\b[\s\S]*?<span data-t="replay">重放<\/span>\s*<\/button>\s*$/);
+  assert.equal(Kana.text('zh').replay, '重放');
+  assert.equal(Kana.text('en').replay, 'Replay');
+});
+
+test('每个字都有笔顺：打开哪个字的详情，「重放」都在', () => {
+  const page = loadPage();
+  for (const kana of ['あ', 'う', 'き', 'が', 'ぱ', 'きゃ', 'ん']) {
+    page.one('#detail-replay').hidden = true;
+    tapInfo(page.one, kana);
+    assert.equal(page.one('#detail-replay').hidden, false, kana);
+  }
+});

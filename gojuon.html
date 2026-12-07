@@ -323,7 +323,7 @@
   .glyph .big2.long { font-size: clamp(54px, 16vw, 80px); letter-spacing: -.1em; }
   #detail-kata { color: var(--accent); }
   .glyph small { font-size: 12px; color: var(--muted); }
-  .hero-sub { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .hero-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; } /* 读音、「听发音」「重放」；最窄的手机上放不下就换行 */
   .hero-sub .romaji { font-size: 36px; }
   .info { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
   .info h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
@@ -472,6 +472,10 @@
         <button type="button" class="speak" id="detail-speak">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
           <span data-t="listen">听发音</span>
+        </button>
+        <button type="button" class="speak" id="detail-replay">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.3 6.3A8 8 0 1 1 4 12"/><path d="M6.3 2.3v4h4"/></svg>
+          <span data-t="replay">重放</span>
         </button>
       </div>
       <div id="detail-sections"></div>
@@ -798,12 +802,13 @@
   }
 
   // 一笔接一笔：每笔的虚线偏移从整条长度收到 0，看起来就是从起笔点写到收笔点；第几笔的数字跟着出现。
-  // 正在写的那笔用红色，写完变回黑色，一眼看出写到第几笔
+  // 正在写的那笔用红色，写完变回黑色，一眼看出写到第几笔。
+  // 平假名、片假名两组同时写，各自从第一笔开始；同一组里（拗音是两个字）写完一个字再写下一个
   function drawStrokes(sets) {
     if (typeof Element.prototype.animate !== 'function') return; // 太老的浏览器：直接显示写好的字
     const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
-    let delay = 0;
     for (const set of sets) {
+      let delay = 0;
       for (const svg of set.querySelectorAll('.stroke-svg')) {
         const nums = svg.querySelectorAll('.nums text');
         svg.querySelectorAll('.ink path').forEach((path, i) => {
@@ -868,8 +873,10 @@
       $(id).classList.toggle('long', text.length > 1);
     }
     $('#detail-romaji').textContent = d.romaji;
+    const strokes = strokesHtml(d);
+    $('#detail-replay').hidden = !strokes; // 没有笔顺数据的字就没有「重放」
     $('#detail-sections').innerHTML =
-      section(T.secStrokes, strokesHtml(d)) +
+      section(T.secStrokes, strokes) +
       section(T.secOrigin, originHtml(d)) +
       section(T.secMemo, memoHtml(d)) +
       section(T.secSound, `<p>${d.sound}</p>`) +
@@ -918,6 +925,7 @@
   $('#detail-prev').addEventListener('click', () => stepDetail(-1));
   $('#detail-next').addEventListener('click', () => stepDetail(1));
   $('#detail-speak').addEventListener('click', () => playKana(detailList[detailAt]));
+  $('#detail-replay').addEventListener('click', () => drawStrokes($$('#detail .stroke-set'))); // 两组笔顺一起从头写
   // 电脑上：Esc 关闭，左右方向键翻上一个/下一个
   document.addEventListener('keydown', e => {
     if ($('#detail').hidden) return;

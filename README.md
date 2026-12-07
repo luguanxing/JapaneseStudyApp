@@ -60,8 +60,8 @@ The kana from GENKI: basic, voiced and contracted sounds, 104 in all. Switch bet
   Tap a kana to hear the GENKI recording. Play reads the whole chart in order at 1x, 1.5x or 2x. The Paired layout puts each voiced row under its basic row and gives each group its own color. The same-sounding pairs じ/ぢ (ji) and ず/づ (zu) each have a color of their own. The ⓘ next to each heading explains that group of sounds. With All selected, each cell shows the hiragana and katakana side by side.
 - **随机测试 Quiz**：打乱顺序一个个出题，先自己想怎么读，再点「显示读音」看罗马音、听发音。可以选加上浊音・半浊音、拗音；一轮做完再来一轮。选「全部」时平假名、片假名混在一起出题。<br>
   Shuffled flashcards: think of the reading first, then tap Show answer to see the romaji and hear it. Diacritics and contracted sounds are optional, and a new round starts when one ends. With All selected, hiragana and katakana are mixed together.
-- **详情 Details**：选「全部」时，点格子右上角的 ⓘ，看这个字的笔顺动画、字源（来自哪个汉字）、记法（像哪个汉字、像什么东西，联想着记字形和读音）、发音提示（和汉语拼音对比）、长得像容易搞混的字和例词。<br>
-  With All selected, the ⓘ in a cell's corner opens that kana's details: stroke-order animation, the kanji it came from, memory tricks (what it looks like and how that links to its sound), pronunciation tips, look-alikes and example words.
+- **详情 Details**：选「全部」时，点格子右上角的 ⓘ，看这个字的笔顺动画（平假名、片假名同时写，点「重放」再写一遍）、字源（来自哪个汉字）、记法（像哪个汉字、像什么东西，联想着记字形和读音）、发音提示（和汉语拼音对比）、长得像容易搞混的字和例词。<br>
+  With All selected, the ⓘ in a cell's corner opens that kana's details: stroke-order animation (hiragana and katakana drawn side by side at once; Replay draws them again), the kanji it came from, memory tricks (what it looks like and how that links to its sound), pronunciation tips, look-alikes and example words.
 
 <p>
   <img src="docs/screenshots/kana-chart.png" width="260" alt="五十音表 · Kana chart">

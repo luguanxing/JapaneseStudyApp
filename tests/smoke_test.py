@@ -346,6 +346,33 @@ def check_settings(browser, p, base):
     context.close()
 
 
+def check_strokes(browser, p, base):
+    """详情页的笔顺：平假名、片假名两组同时写（每组第一笔都没有延迟）；「听发音」右边的「重放」点了两组一起从头再写"""
+    context = browser.new_context(**p.devices['iPhone 13'])
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(f'{base}/gojuon.html', wait_until='domcontentloaded')
+    page.click('.seg [data-script="all"]')
+    page.locator('#chart .cell-info[data-detail="う"]').click()
+    expect(page.locator('#detail')).to_be_visible()
+    first_strokes = """() => [...document.querySelectorAll('#detail .stroke-set')].map(set => {
+        const a = set.querySelector('.ink path').getAnimations()[0];
+        return a ? { delay: a.effect.getTiming().delay, time: a.currentTime } : null;
+    })"""
+    first = page.evaluate(first_strokes)
+    assert len(first) == 2 and all(f and f['delay'] == 0 for f in first), ('平假名、片假名要同时开始写', first)
+    speak, replay = page.locator('#detail-speak').bounding_box(), page.locator('#detail-replay').bounding_box()
+    assert abs(speak['y'] - replay['y']) < 2 and replay['x'] > speak['x'] + speak['width'], ('「重放」在「听发音」右边', speak, replay)
+    expect(page.locator('#detail-replay')).to_have_text('重放')
+    page.wait_for_timeout(1500)  # 第一笔早就写完了
+    page.click('#detail-replay')
+    again = page.evaluate(first_strokes)
+    assert all(f and f['delay'] == 0 and f['time'] < 400 for f in again), ('「重放」：两组都从第一笔重新写', again)
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+
 def check_styles(browser, p, base):
     """设置里的「风格」：选了整页马上换，点进五十音也是这个风格，回到首页还是它；选回默认就恢复"""
     context = browser.new_context(**p.devices['iPhone 13'])
@@ -595,6 +622,7 @@ def main():
         check_play_all(browser, p, url)
         check_play_rate(browser, p, url)
         check_settings(browser, p, url.rsplit('/', 1)[0])
+        check_strokes(browser, p, url.rsplit('/', 1)[0])
         check_styles(browser, p, url.rsplit('/', 1)[0])
         browser.close()
     server.shutdown()

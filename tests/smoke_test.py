@@ -347,7 +347,8 @@ def check_settings(browser, p, base):
 
 
 def check_strokes(browser, p, base):
-    """详情页的笔顺：平假名、片假名两组同时写（每组第一笔都没有延迟）；「听发音」右边的「重放」点了两组一起从头再写"""
+    """详情页的笔顺：平假名、片假名两组同时写（每组第一笔都没有延迟），格子在卡片里居中；
+    卡片右上角的「重放」点了两组一起从头再写。读音那一行只有一个按钮：喇叭加罗马音"""
     context = browser.new_context(**p.devices['iPhone 13'])
     page = context.new_page()
     errors = []
@@ -362,11 +363,23 @@ def check_strokes(browser, p, base):
     })"""
     first = page.evaluate(first_strokes)
     assert len(first) == 2 and all(f and f['delay'] == 0 for f in first), ('平假名、片假名要同时开始写', first)
-    speak, replay = page.locator('#detail-speak').bounding_box(), page.locator('#detail-replay').bounding_box()
-    assert abs(speak['y'] - replay['y']) < 2 and replay['x'] > speak['x'] + speak['width'], ('「重放」在「听发音」右边', speak, replay)
-    expect(page.locator('#detail-replay')).to_have_text('重放')
+    expect(page.locator('#detail-speak')).to_have_text('u')
+    card = page.locator('#detail .info').first.bounding_box()
+    title = page.locator('#detail .info h3').first.bounding_box()
+    replay = page.locator('#detail .stroke-replay')
+    expect(replay).to_have_text('重放')
+    box = replay.bounding_box()
+    assert card['x'] + card['width'] - box['x'] - box['width'] < 24 and box['y'] - card['y'] < 20, ('「重放」在笔顺卡片右上角', card, box)
+    assert abs(title['y'] + title['height'] / 2 - box['y'] - box['height'] / 2) < 4, ('「重放」和「笔顺」在同一行', title, box)
+    gaps = page.evaluate('''() => {
+        const sets = [...document.querySelectorAll('#detail .stroke-set')].map(s => s.getBoundingClientRect());
+        const row = document.querySelector('#detail .strokes').getBoundingClientRect();
+        return { left: Math.min(...sets.map(r => r.left)) - row.left, right: row.right - Math.max(...sets.map(r => r.right)),
+                 note: getComputedStyle(document.querySelector('#detail .stroke-note')).textAlign };
+    }''')
+    assert abs(gaps['left'] - gaps['right']) < 2 and gaps['note'] == 'center', ('笔顺格子、说明要居中', gaps)
     page.wait_for_timeout(1500)  # 第一笔早就写完了
-    page.click('#detail-replay')
+    replay.click()
     again = page.evaluate(first_strokes)
     assert all(f and f['delay'] == 0 and f['time'] < 400 for f in again), ('「重放」：两组都从第一笔重新写', again)
     assert not errors, f'页面报错：{errors}'

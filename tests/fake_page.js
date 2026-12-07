@@ -152,7 +152,7 @@ function runPage(options) {
   for (const kana of kanaList) tapInfo(one, kana);
   one('#detail-next').fire('click');
   one('#detail-prev').fire('click');
-  one('#detail-replay').fire('click'); // 「重放」笔顺
+  one('#detail').fire('click', { target: { closest: s => (s === '.stroke-replay' ? {} : null) } }); // 笔顺卡片右上角的「重放」
 
   return { written, marked, kanaList, document };
 }

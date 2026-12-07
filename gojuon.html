@@ -323,24 +323,32 @@
   .glyph .big2.long { font-size: clamp(54px, 16vw, 80px); letter-spacing: -.1em; }
   #detail-kata { color: var(--accent); }
   .glyph small { font-size: 12px; color: var(--muted); }
-  .hero-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; } /* 读音、「听发音」「重放」；最窄的手机上放不下就换行 */
-  .hero-sub .romaji { font-size: 36px; }
+  /* 读音按钮：喇叭加罗马音，点了听发音 */
+  .hero-sub { display: flex; justify-content: center; }
+  .hero-sub .speak { gap: 10px; margin: 0; padding: 6px 22px 6px 18px; }
+  .hero-sub .speak svg { width: 24px; height: 24px; }
+  .hero-sub .romaji { font-size: 32px; }
   .info { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
   .info h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+  /* 标题右边带一个按钮的卡片（笔顺的「重放」）：标题和按钮在同一行，按钮靠右 */
+  .info-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 10px; }
+  .info-head h3 { margin: 0; }
+  .info-head .speak { margin: 0; padding: 5px 12px; font-size: 13px; }
+  .info-head .speak svg { width: 16px; height: 16px; }
   .info p { margin: 0; font-size: 15px; line-height: 1.7; }
   .info p + p, .info p + .origin, .origin + p { margin-top: 10px; }
   /* 笔顺：每个字一个格子，淡色整字打底，深色笔画按顺序写出来，红色小数字是第几笔 */
-  .strokes { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  .strokes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 20px; } /* 在卡片里居中 */
   .stroke-set { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .stroke-boxes { display: flex; gap: 6px; }
-  .stroke-svg { width: 140px; height: 140px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .stroke-svg { width: min(140px, calc((100vw - 72px) / 2)); height: auto; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
   .stroke-svg path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .stroke-svg .guide { stroke: var(--line); stroke-width: .8; stroke-dasharray: 3 3; }
   .stroke-svg .ghost path { stroke: var(--line); stroke-width: 3; }
   .stroke-svg .ink path { stroke: var(--ink); stroke-width: 3.5; }
   .stroke-svg .nums text { font: 700 11px var(--ui); fill: var(--accent); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
   .stroke-cap { font-size: 12px; color: var(--muted); }
-  .info .stroke-note { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .info .stroke-note { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: center; }
   .stroke-note a { color: inherit; }
   .origin { display: flex; align-items: center; gap: 14px; }
   .origin + .origin { margin-top: 12px; }
@@ -468,14 +476,9 @@
         <div class="glyph"><span class="big2" id="detail-kata" lang="ja"></span><small data-t="kata">片假名</small></div>
       </div>
       <div class="hero-sub">
-        <span class="romaji" id="detail-romaji"></span>
         <button type="button" class="speak" id="detail-speak">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-          <span data-t="listen">听发音</span>
-        </button>
-        <button type="button" class="speak" id="detail-replay">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.3 6.3A8 8 0 1 1 4 12"/><path d="M6.3 2.3v4h4"/></svg>
-          <span data-t="replay">重放</span>
+          <span class="romaji" id="detail-romaji"></span>
         </button>
       </div>
       <div id="detail-sections"></div>
@@ -772,13 +775,17 @@
   });
 
   // ---- 详情：「全部」里格子右上角的 ⓘ 点开 ----
+  const REPLAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.3 6.3A8 8 0 1 1 4 12"/><path d="M6.3 2.3v4h4"/></svg>';
   const SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
   let detailList = []; // 「上一个 / 下一个」的顺序：五十音表现在的排法（默认 / 清浊对照），104 个字转一圈
   let detailAt = 0;
 
   const ja = text => `<span lang="ja">${text}</span>`;
   const kanaChip = kana => `<button type="button" class="kana-chip" data-kana="${kana}" lang="ja">${kana}</button>`;
-  const section = (title, html) => (html ? `<section class="info"><h3>${title}</h3>${html}</section>` : '');
+  // 详情里的一张卡片：标题 + 内容；action 是放在标题那一行右边的按钮（笔顺的「重放」）
+  const section = (title, html, action = '') => (html
+    ? `<section class="info">${action ? `<div class="info-head"><h3>${title}</h3>${action}</div>` : `<h3>${title}</h3>`}${html}</section>`
+    : '');
 
   // ---- 笔顺：KanjiVG 的笔画（strokes.js），按顺序一笔一笔写出来 ----
   const STROKES = window.Strokes || {};
@@ -873,10 +880,10 @@
       $(id).classList.toggle('long', text.length > 1);
     }
     $('#detail-romaji').textContent = d.romaji;
-    const strokes = strokesHtml(d);
-    $('#detail-replay').hidden = !strokes; // 没有笔顺数据的字就没有「重放」
+    $('#detail-speak').setAttribute('aria-label', T.listenTo(d.hira)); // 按钮上只有罗马音，读屏念「听 ね」
+    const replay = `<button type="button" class="speak stroke-replay">${REPLAY}<span>${T.replay}</span></button>`;
     $('#detail-sections').innerHTML =
-      section(T.secStrokes, strokes) +
+      section(T.secStrokes, strokesHtml(d), replay) + // 没有笔顺数据的字整张卡片都没有，「重放」也就没有
       section(T.secOrigin, originHtml(d)) +
       section(T.secMemo, memoHtml(d)) +
       section(T.secSound, `<p>${d.sound}</p>`) +
@@ -916,6 +923,7 @@
   $('#detail').addEventListener('click', e => {
     const chip = e.target.closest('.kana-chip[data-kana]');
     if (chip) return openDetail(chip.dataset.kana);
+    if (e.target.closest('.stroke-replay')) return drawStrokes($$('#detail .stroke-set')); // 两组笔顺一起从头写
     const strokeSet = e.target.closest('.stroke-set');
     if (strokeSet) return drawStrokes([strokeSet]);
     const say = e.target.closest('[data-say]');
@@ -925,7 +933,6 @@
   $('#detail-prev').addEventListener('click', () => stepDetail(-1));
   $('#detail-next').addEventListener('click', () => stepDetail(1));
   $('#detail-speak').addEventListener('click', () => playKana(detailList[detailAt]));
-  $('#detail-replay').addEventListener('click', () => drawStrokes($$('#detail .stroke-set'))); // 两组笔顺一起从头写
   // 电脑上：Esc 关闭，左右方向键翻上一个/下一个
   document.addEventListener('keydown', e => {
     if ($('#detail').hidden) return;

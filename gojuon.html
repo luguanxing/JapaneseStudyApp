@@ -268,6 +268,7 @@
     border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 14px;
   }
   .speak svg { width: 18px; height: 18px; }
+  .answer-actions { display: flex; gap: 10px; } /* 随机测试揭晓后：「听发音」「看详情」并排 */
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
   .primary {
@@ -439,10 +440,16 @@
         <div class="answer" id="quiz-answer" aria-live="polite" hidden>
           <div class="romaji" id="quiz-romaji"></div>
           <div class="sub" id="quiz-sub"></div>
-          <button type="button" class="speak" id="quiz-speak">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-            <span data-t="listen">听发音</span>
-          </button>
+          <div class="answer-actions">
+            <button type="button" class="speak" id="quiz-speak">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+              <span data-t="listen">听发音</span>
+            </button>
+            <button type="button" class="speak" id="quiz-detail">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></svg>
+              <span data-t="showDetail">看详情</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -749,10 +756,12 @@
   }
   $('#quiz-btn').addEventListener('click', pressQuiz);
   $('#quiz-card').addEventListener('click', e => {
-    if (e.target.closest('#quiz-speak')) return;
+    if (e.target.closest('#quiz-speak, #quiz-detail')) return; // 字卡里的两个按钮各管各的，不算点字卡
     pressQuiz();
   });
   $('#quiz-speak').addEventListener('click', () => playKana(Kana.current(quiz).kana));
+  // 「看详情」：打开这道题的字的详情（和「全部」里格子右上角的 ⓘ 是同一个详情页），关掉回来还是这道题
+  $('#quiz-detail').addEventListener('click', () => openDetail(Kana.current(quiz).kana));
 
   for (const key of ['dakuten', 'youon']) {
     const box = $(`#opt-${key}`);
@@ -768,6 +777,7 @@
   // 电脑上：空格或回车 = 按按钮
   document.addEventListener('keydown', e => {
     if (settings.tab !== 'quiz' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!$('#detail').hidden) return; // 「看详情」打开的详情盖在上面：不在后面换题
     if (e.key !== ' ' && e.key !== 'Enter') return;
     if (e.target.closest && e.target.closest('button, input, label, a')) return; // 焦点在按钮上时交给按钮自己
     e.preventDefault();

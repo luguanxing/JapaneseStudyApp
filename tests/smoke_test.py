@@ -32,9 +32,14 @@ if (window.SpeechSynthesis) {  // WebKit 不让改实例上的方法，只能改
 """
 
 
+def hiragana(kana):
+    """片假名换成平假名（独立按规则算，不用页面的代码）；平假名不变"""
+    return ''.join(chr(ord(c) - 0x60) if 0x30A1 <= ord(c) <= 0x30F6 else c for c in kana)
+
+
 def kana_audio(kana):
     """假名对应的音频文件（独立按规则算，不用页面的代码）：片假名按平假名算，を・ぢ・づ 用 お・じ・ず 的。"""
-    hira = ''.join(chr(ord(c) - 0x60) if 0x30A1 <= ord(c) <= 0x30F6 else c for c in kana)
+    hira = hiragana(kana)
     hira = {'を': 'お', 'ぢ': 'じ', 'づ': 'ず'}.get(hira, hira)
     return 'audio/kana/' + '-'.join(f'{ord(c):x}' for c in hira) + '.mp3'
 
@@ -386,6 +391,48 @@ def check_strokes(browser, p, base):
     context.close()
 
 
+def check_quiz_detail(browser, p, base):
+    """随机测试：显示读音后「听发音」右边是「看详情」，两个按钮同一行、在字卡里居中（最窄的 320 宽、英文、八种风格都放得下）；
+    点「看详情」打开这道题的字的详情（片假名的题也是平假名、片假名一起看），关掉回来还是这道题、读音还显示着"""
+    context = browser.new_context(**p.devices['iPhone 13'])
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(f'{base}/gojuon.html', wait_until='domcontentloaded')
+    page.click('.seg [data-script="all"]')
+    page.click('[data-tab="quiz"]')
+    kana = page.locator('#quiz-kana')
+    detail = page.locator('#quiz-detail')
+    expect(detail).to_be_hidden()  # 没显示读音前跟读音一起藏着
+    while hiragana(kana.inner_text()) == kana.inner_text():  # 翻到一道片假名的题
+        page.click('#quiz-btn')
+        page.click('#quiz-btn')
+    shown, progress = kana.inner_text(), page.locator('#quiz-progress').inner_text()
+    page.click('#quiz-btn')
+    expect(detail).to_have_text('看详情')
+    detail.click()
+    expect(page.locator('#detail')).to_be_visible()
+    expect(page.locator('#detail-hira')).to_have_text(hiragana(shown))
+    expect(page.locator('#detail-kata')).to_have_text(shown)
+    page.click('#detail-close')
+    expect(page.locator('#detail')).to_be_hidden()
+    expect(kana).to_have_text(shown)
+    expect(page.locator('#quiz-progress')).to_have_text(progress)
+    expect(page.locator('#quiz-romaji')).to_be_visible()
+
+    page.set_viewport_size({'width': 320, 'height': 640})
+    for style in STYLES:
+        page.goto(f'{base}/gojuon.html?lang=en&style={style}', wait_until='domcontentloaded')
+        page.click('#quiz-btn')
+        expect(detail).to_have_text('Details')
+        card, speak, box = (page.locator(s).bounding_box() for s in ('#quiz-card', '#quiz-speak', '#quiz-detail'))
+        assert abs(speak['y'] - box['y']) < 1 and box['x'] >= speak['x'] + speak['width'], (style, '同一行、「看详情」在右边', speak, box)
+        left, right = speak['x'] - card['x'], card['x'] + card['width'] - box['x'] - box['width']
+        assert abs(left - right) < 2 and left >= 16, (style, '在字卡里居中', left, right)
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+
 def check_icons(browser, p, base):
     """首页「五十音学习」的图标跟着风格换：底色（Instagram 是渐变）、字的颜色、圆不圆都和五十音页左上角的印章一样，浅色深色都比"""
     look = """s => { const c = getComputedStyle(document.querySelector(s));
@@ -661,6 +708,7 @@ def main():
         check_play_rate(browser, p, url)
         check_settings(browser, p, url.rsplit('/', 1)[0])
         check_strokes(browser, p, url.rsplit('/', 1)[0])
+        check_quiz_detail(browser, p, url.rsplit('/', 1)[0])
         check_icons(browser, p, url.rsplit('/', 1)[0])
         check_styles(browser, p, url.rsplit('/', 1)[0])
         browser.close()

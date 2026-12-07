@@ -567,6 +567,7 @@
       optYouon: '加拗音',
       placeholder: '想一想，它怎么读？',
       listen: '听发音',
+      showDetail: '看详情', // 随机测试揭晓后，「听发音」右边的按钮
       replay: '重放',
       showAnswer: '显示读音',
       next: '下一个',
@@ -625,6 +626,7 @@
       optYouon: 'Include contracted sounds',
       placeholder: 'How do you read it?',
       listen: 'Listen',
+      showDetail: 'Details',
       replay: 'Replay',
       showAnswer: 'Show answer',
       next: 'Next',

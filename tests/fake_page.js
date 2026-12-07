@@ -1,6 +1,6 @@
 // 在 Node 里跑网页的脚本（测试用）：没有浏览器，就给它一个刚好够用的假页面，
 // 记下脚本往页面上写的每一段字（innerHTML / textContent / 属性），给测试检查。
-//   runPage()  五十音页（gojuon.html）：五十音表、播放、随机测试（平假名、片假名、全部各做一整轮）、
+//   runPage()  五十音页（gojuon.html）：五十音表、播放、随机测试（平假名、片假名、全部各做一整轮，再点一次「看详情」）、
 //              「全部」里每格右上角的 ⓘ（104 个字的详情全打开一遍）都点一遍
 //   openHome() 首页（index.html）
 const fs = require('node:fs');
@@ -61,13 +61,15 @@ function fakeDocument(html) {
   };
 
   let title = '';
+  const listeners = {}; // 整个页面上的事件（按键）：document.fire('keydown', { key: ' ' }) 就是在电脑上按了一下空格
   const document = {
     documentElement: makeElement('html'),
     body: makeElement('body'),
     querySelector: one,
     querySelectorAll: all,
     getElementById: id => one('#' + id),
-    addEventListener() {},
+    addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+    fire(type, event = {}) { (listeners[type] || []).forEach(fn => fn({ target: document.body, preventDefault() {}, ...event })); },
     get title() { return title; },
     set title(v) { title = String(v); written.push(['document', 'title', title]); },
   };
@@ -120,6 +122,15 @@ const tapCell = (one, kana) => tapChart(one, '.cell[data-kana]', { dataset: { ka
 const tapInfo = (one, kana) => tapChart(one, '.cell-info', { dataset: { detail: kana } }); // 「全部」里格子右上角的 ⓘ
 const tapAbout = (one, about) => tapChart(one, '.about-btn', { dataset: { about }, setAttribute() {} }); // 标题右边的 ⓘ
 
+// 点随机测试字卡里的按钮（「听发音」「看详情」）：先是按钮自己的 click，再冒泡到整张字卡（点字卡 = 显示读音 / 下一个）。
+// 假的点击目标：脚本问 closest(选择器) 时，选择器里有这个按钮、或包着它的那几层，就当找到了
+function tapQuiz(one, id) {
+  const inside = [id, 'button', '.speak', '.answer-actions', '#quiz-answer', '.answer', '.answer-box', '#quiz-card', '.card'];
+  const target = { closest: sel => (sel.split(',').some(s => inside.includes(s.trim())) ? target : null) };
+  one(id).fire('click', { target });
+  one('#quiz-card').fire('click', { target });
+}
+
 // 打开五十音页，每个功能都点一遍
 function runPage(options) {
   const { written, marked, one, document } = loadPage(options);
@@ -141,6 +152,10 @@ function runPage(options) {
     pick('script', script).fire('click');
     for (let i = 0; i < 2 * total + 2; i++) one('#quiz-btn').fire('click');
   }
+  // 「全部」停在第 2 轮第 2 题（还没揭晓）：显示读音，点「听发音」右边的「看详情」，再关掉
+  one('#quiz-btn').fire('click');
+  tapQuiz(one, '#quiz-detail');
+  one('#detail-close').fire('click');
 
   // 底部两个 tab
   for (const tab of ['quiz', 'chart']) pick('tab', tab).fire('click');
@@ -191,4 +206,4 @@ function openHome({ stored, style, state = null, noHistory = false } = {}) {
   return { document, written, marked, one, store, history };
 }
 
-module.exports = { runPage, loadPage, openHome, tapCell, tapInfo };
+module.exports = { runPage, loadPage, openHome, tapCell, tapInfo, tapQuiz };

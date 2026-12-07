@@ -151,15 +151,16 @@ def check_play_all(browser, p, url):
     page.clock.install()
     page.goto(url, wait_until='domcontentloaded')
 
-    # 「播放」在「点格子听 GENKI 原声」那一行的右边，倍速下拉框紧挨在它右边、靠最右
+    # 表上面那一行只有「播放」、倍速、排列方式（没有提示文字），挨在一起、同一行，最右边和表对齐
     btn = page.locator('#play-all')
     expect(btn).to_have_text('播放')
-    b, r = btn.bounding_box(), page.locator('#play-rate').bounding_box()
-    hint, chart = page.locator('.chart-bar .hint').bounding_box(), page.locator('#chart').bounding_box()
-    assert abs((r['x'] + r['width']) - (chart['x'] + chart['width'])) <= 1, (r, chart)
-    assert 0 <= r['x'] - (b['x'] + b['width']) <= 12, ('倍速不在播放右边', b, r)
-    for box in (b, r):
-        assert box['y'] < hint['y'] + hint['height'] and hint['y'] < box['y'] + box['height'], ('不在同一行', box, hint)
+    expect(page.locator('.chart-bar')).not_to_contain_text('GENKI')
+    b, r, lay = (page.locator(sel).bounding_box() for sel in ('#play-all', '#play-rate', '#chart-layout'))
+    chart = page.locator('#chart').bounding_box()
+    assert abs((lay['x'] + lay['width']) - (chart['x'] + chart['width'])) <= 1, ('排列方式没靠右', lay, chart)
+    for left, right in ((b, r), (r, lay)):
+        assert 0 <= right['x'] - (left['x'] + left['width']) <= 12, ('没挨在一起', left, right)
+        assert abs((left['y'] + left['height'] / 2) - (right['y'] + right['height'] / 2)) <= 2, ('不在同一行', left, right)
 
     # 点「播放」：读 あ，あ 那格高亮（浅红底、红边），按钮变成「停止」
     btn.click()

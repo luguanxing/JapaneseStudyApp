@@ -153,12 +153,11 @@
     padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
   .chart-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 12px; }
-  .hint { margin: 0; font-size: 13px; color: var(--muted); }
   /* 「播放」：从头一个个读；读的时候变成红色的「停止」 */
   .speak.play-all { flex: none; margin: 0; background: var(--card); }
   .play-all.on { border-color: var(--accent); color: var(--accent); }
-  /* 「播放」、倍速、排列方式挨在一起靠右，窄屏换行时也一起靠右。
-     两个下拉框左右留白收窄一点，430pt 宽的 iPhone 上和左边的提示能放在同一行 */
+  /* 「播放」、倍速、排列方式挨在一起，靠右和上面的「平假名 / 片假名 / 全部」对齐。
+     两个下拉框左右留白收窄一点，最窄的 320 宽也放得下一行 */
   .play-ctl { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   .select-box { position: relative; display: flex; }
   .select-box::after { /* 下拉的小箭头 */
@@ -417,7 +416,6 @@
 <main>
   <section id="view-chart" aria-label="五十音表" data-t-label="tabChart">
     <div class="chart-bar">
-      <p class="hint" data-t="hint">点格子听 GENKI 原声</p>
       <div class="play-ctl">
         <button type="button" class="speak play-all" id="play-all"></button>
         <span class="select-box"><select id="play-rate" aria-label="播放倍速" data-t-label="rate"></select></span>

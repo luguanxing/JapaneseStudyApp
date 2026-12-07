@@ -67,6 +67,14 @@ test('倍速右边有「排列方式」下拉框：默认 / 清浊对照', () =>
     [['default', '默认'], ['paired', '清浊对照']]);
 });
 
+test('五十音表上面没有「点格子听 GENKI 原声」那行提示：那一行只有播放、倍速、排列方式', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'gojuon.html'), 'utf8');
+  const bar = /<div class="chart-bar">([\s\S]*?)<div id="chart">/.exec(html)[1];
+  assert.match(bar, /^\s*<div class="play-ctl">/, '这一行打头就是「播放」那组');
+  assert.doesNotMatch(html, /class="hint"|data-t="hint"|\.hint\s*\{|点格子听/);
+  for (const lang of ['zh', 'en']) assert.equal(Kana.text(lang).hint, undefined, lang);
+});
+
 test('一开始是默认排法', () => {
   const page = loadPage();
   assert.equal(page.one('#chart-layout').value, 'default');

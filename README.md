@@ -33,8 +33,8 @@ The modules finished so far. New ones are added as my studies progress.
 打开 App 先看到「日语学习」首页，每个模块一个图标。右上角的齿轮打开「设置」，像 iPhone 的设置一样两行：风格、语言，点一行弹出选项。选了马上生效，点进去的模块也跟着换，选过的会记住。点左上角的「‹」或从屏幕左边往右滑，回到首页。<br>
 The app opens on a home screen with one icon per module. The gear at the top right opens Settings, laid out like the iPhone's Settings app with two rows, Style and Language; tap a row to pick from a menu. Changes apply at once, carry into every module and are remembered. Tap ‹ at the top left or swipe in from the left edge to go back.
 
-- **风格 Style**：换整个 App 的样子。一共八款：默认（暖色纸张）、苹果（iOS 26 的液态玻璃）、Facebook、Twitter、Spotify、Duolingo、Instagram、Apple Music。除了 Spotify 只有深色，其余都跟着手机切换浅色 / 深色。<br>
-  Changes the look of the whole app. There are eight styles: Default (warm paper), Apple (iOS 26 Liquid Glass), Facebook, Twitter, Spotify, Duolingo, Instagram and Apple Music. All but Spotify, which is dark only, follow the phone's light / dark setting.
+- **风格 Style**：换整个 App 的样子，首页的图标也跟着换。一共八款：默认（暖色纸张）、苹果（iOS 26 的液态玻璃）、Facebook、Twitter、Spotify、Duolingo、Instagram、Apple Music。除了 Spotify 只有深色，其余都跟着手机切换浅色 / 深色。<br>
+  Changes the look of the whole app, home-screen tiles included. There are eight styles: Default (warm paper), Apple (iOS 26 Liquid Glass), Facebook, Twitter, Spotify, Duolingo, Instagram and Apple Music. All but Spotify, which is dark only, follow the phone's light / dark setting.
 - **语言 Language**：中文或 English。<br>
   Chinese or English.
 

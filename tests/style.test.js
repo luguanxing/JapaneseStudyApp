@@ -183,6 +183,26 @@ test('themes.css：分浅色、深色的风格，组件样式里不写死颜色�
   }
 });
 
+test('首页「五十音学习」的图标跟着风格换：和五十音页左上角的印章同一套颜色、同样圆不圆', () => {
+  // 默认风格：两页都用 --accent / --accent-ink，值也一样（浅色、深色）
+  const rootVars = html => {
+    const light = /:root \{([^}]*)\}/.exec(html)[1];
+    const dark = /:root\[data-theme="dark"\] \{([^}]*)\}/.exec(html)[1];
+    const pick = body => Object.fromEntries([...body.matchAll(/(--accent(?:-ink)?)\s*:\s*([^;]+);/g)].map(([, k, v]) => [k, v.trim()]));
+    return { light: pick(light), dark: pick(dark) };
+  };
+  const home = read('index.html');
+  const icon = /\n  \.icon \{([^}]*)\}/.exec(home)[1];
+  assert.match(icon, /background: var\(--accent\);/);
+  assert.match(icon, /color: var\(--accent-ink\);/);
+  assert.deepEqual(rootVars(home), rootVars(read('gojuon.html')));
+  assert.deepEqual(Object.keys(rootVars(home).dark).sort(), ['--accent', '--accent-ink']);
+  // 换了风格：给印章上色、改形状的每一条，图标也在里面
+  const sealRules = BLOCKS.filter(b => /\.seal\b/.test(b.sel) && /background|border-radius:\s*50%/.test(b.body));
+  assert.ok(sealRules.some(b => /var\(--fill\)/.test(b.body)), '要有给印章用 --fill 的那一条');
+  for (const b of sealRules) assert.match(b.sel, /\.icon\b/, `${b.sel}：首页的图标也要跟着`);
+});
+
 // 对比度（WCAG）：颜色 → [r, g, b, a]
 function parseColor(text) {
   let m = /^#([0-9a-f]{3,8})$/i.exec(text.trim());

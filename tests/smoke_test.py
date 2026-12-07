@@ -386,6 +386,31 @@ def check_strokes(browser, p, base):
     context.close()
 
 
+def check_icons(browser, p, base):
+    """首页「五十音学习」的图标跟着风格换：底色（Instagram 是渐变）、字的颜色、圆不圆都和五十音页左上角的印章一样，浅色深色都比"""
+    look = """s => { const c = getComputedStyle(document.querySelector(s));
+        return { bg: c.backgroundColor, image: c.backgroundImage, ink: c.color, round: c.borderRadius === '50%' }; }"""
+    for scheme in ('light', 'dark'):
+        context = browser.new_context(**p.devices['iPhone 13'], color_scheme=scheme)
+        page = context.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+        for style in STYLES:
+            page.click('#open-settings')
+            page.select_option('#style', style)
+            page.click('#close-settings')
+            expect(page.locator('#home')).to_be_visible()
+            icon = page.evaluate(f'({look})(".icon")')
+            page.click('a[data-page]')
+            expect(page.locator('.seal')).to_be_visible()
+            seal = page.evaluate(f'({look})(".seal")')
+            page.go_back()
+            assert icon == seal, (style, scheme, '图标', icon, '印章', seal)
+        assert not errors, f'页面报错：{errors}'
+        context.close()
+
+
 def check_styles(browser, p, base):
     """设置里的「风格」：选了整页马上换，点进五十音也是这个风格，回到首页还是它；选回默认就恢复"""
     context = browser.new_context(**p.devices['iPhone 13'])
@@ -636,6 +661,7 @@ def main():
         check_play_rate(browser, p, url)
         check_settings(browser, p, url.rsplit('/', 1)[0])
         check_strokes(browser, p, url.rsplit('/', 1)[0])
+        check_icons(browser, p, url.rsplit('/', 1)[0])
         check_styles(browser, p, url.rsplit('/', 1)[0])
         browser.close()
     server.shutdown()

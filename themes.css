@@ -12,13 +12,14 @@
      themes.css 写在页面 <style> 后面就盖得过；.cell.tint、.cell.reading 这种更重的（清浊对照的底色、正在读的那格）照样生效。
    - 分深浅色的风格，组件样式里不写死颜色；字和底色的对比度由 tests/style.test.js 算。 */
 
-/* ---- 每种风格都有的：顶栏、底栏、主按钮、左上角的印章换成风格自己的颜色 ---- */
+/* ---- 每种风格都有的：顶栏、底栏、主按钮、左上角的印章、首页的图标换成风格自己的颜色 ---- */
 :where([data-style]) .top,
 :where([data-style]) .tabbar,
 :where([data-style]) body::before { background: var(--bar); }
 :where([data-style]) .tabbar button[aria-current="page"] { color: var(--tab-on); }
 :where([data-style]) .primary,
-:where([data-style]) .seal { background: var(--fill); color: var(--fill-ink); }
+:where([data-style]) .seal,
+:where([data-style]) .icon { background: var(--fill); color: var(--fill-ink); }
 
 
 /* ==== 苹果：iOS 26 的「液态玻璃」 ====
@@ -226,7 +227,8 @@
 }
 :where([data-style="facebook"]) .brand,
 :where([data-style="facebook"]) h1 { color: var(--accent); font-weight: 800; letter-spacing: -.02em; }
-:where([data-style="facebook"]) .seal { border-radius: 50%; }
+:where([data-style="facebook"]) .seal,
+:where([data-style="facebook"]) .icon { border-radius: 50%; }
 :where([data-style="facebook"]) .top { box-shadow: var(--shadow); }
 :where([data-style="facebook"]) .cell,
 :where([data-style="facebook"]) .card,
@@ -373,7 +375,8 @@
 :where([data-style="spotify"]) .top { border-bottom-color: transparent; }
 :where([data-style="spotify"]) .brand,
 :where([data-style="spotify"]) h1 { font-weight: 800; letter-spacing: -.02em; }
-:where([data-style="spotify"]) .seal { border-radius: 50%; }
+:where([data-style="spotify"]) .seal,
+:where([data-style="spotify"]) .icon { border-radius: 50%; }
 :where([data-style="spotify"]) .seg { background: none; padding: 0; gap: 8px; }
 :where([data-style="spotify"]) .seg button { padding: 6px 12px; border-radius: 999px; background: var(--line); color: var(--ink); }
 :where([data-style="spotify"]) .seg button[aria-pressed="true"] { background: var(--accent); color: var(--fill-ink); box-shadow: none; font-weight: 600; }
@@ -401,7 +404,7 @@
 /* ==== Duolingo ====
    白底（深色是偏蓝的黑 #131F24），粗粗的 2px 灰边；格子、按钮底下多一道「台阶」（下边框更厚），按下去台阶就压平，像 Duolingo 答题的卡片；
    主按钮是羽毛绿 #58CC02 的大方块，底下一道深绿台阶，字大写、加粗（白字放在这种绿上看不清，按钮上的字用深色 #131F24）；
-   选中的切换像选中的答案：浅蓝底、蓝边；底栏选中的 tab 垫一块浅绿；首页的图标底下也有一道台阶。
+   选中的切换像选中的答案：浅蓝底、蓝边；底栏选中的 tab 垫一块浅绿；首页的图标和印章一样是绿色的，底下也有一道台阶。
    字体用手机自带的圆体（ui-rounded，iPhone 上是 SF Pro Rounded），接近 Duolingo 圆圆的字；中文、假名照旧。
    绿色的字用深一点的 #4F9C00、底栏用 #3C7A00（官方台阶色 #58A700 放在白底上太浅）；灰字用 #767676（官方的 #777777 差一点点）。 */
 :root[data-style="duolingo"] {
@@ -421,7 +424,6 @@
   --tab-pill: #E5F8D5;
   --sel-bg: #DDF4FF;
   --sel-line: #84D8FF;
-  --app-ledge: #A93A3E;
   --shadow: none;
 }
 @media (prefers-color-scheme: dark) {
@@ -443,7 +445,6 @@
     --tab-pill: rgba(88, 204, 2, .16);
     --sel-bg: rgba(28, 176, 246, .18);
     --sel-line: #1CB0F6;
-    --app-ledge: #A93A3E;
     --shadow: none;
   }
 }
@@ -465,7 +466,6 @@
   --tab-pill: rgba(88, 204, 2, .16);
   --sel-bg: rgba(28, 176, 246, .18);
   --sel-line: #1CB0F6;
-  --app-ledge: #A93A3E;
   --shadow: none;
 }
 :where([data-style="duolingo"]) .brand,
@@ -507,14 +507,14 @@
 :where([data-style="duolingo"]) .primary { border-radius: 16px; box-shadow: 0 4px 0 var(--fill-ledge); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 :where([data-style="duolingo"]) .primary:active { transform: translateY(4px); box-shadow: none; }
 :where([data-style="duolingo"]) .seal { border-radius: 10px; box-shadow: 0 3px 0 var(--fill-ledge); }
-:where([data-style="duolingo"]) .icon { box-shadow: 0 4px 0 var(--app-ledge); }
+:where([data-style="duolingo"]) .icon { box-shadow: 0 4px 0 var(--fill-ledge); }
 :where([data-style="duolingo"]) .app:active .icon { opacity: 1; transform: translateY(4px); box-shadow: none; }
 
 
 /* ==== Instagram ====
    黑白为主：白底黑字（深色是纯黑底），细灰线分隔，没有阴影；格子像主页的九宫格，只留一点点圆角；
    蓝色只用在要动手的地方（主按钮，8px 圆角）；别的按钮是浅灰底、8px 圆角；切换按钮选中的变成黑底白字（深色时白底黑字）；
-   印章用 Instagram 图标的彩色渐变；首页的图标外面一圈渐变，像有新快拍的头像；「‹」、齿轮是黑色的，和它的图标一样。
+   印章和首页的图标用 Instagram 图标的彩色渐变；「‹」、齿轮是黑色的，和它的图标一样。
    蓝色比 Instagram 的 #0095F6 深一点：按钮 #0074CC、字 #0081DB，白底上才看得清；灰字用它网页版的 #737373。 */
 :root[data-style="instagram"] {
   --bg: #FFFFFF;
@@ -531,7 +531,6 @@
   --shadow: none;
   --btn: #EFEFEF;
   --brand-gradient: linear-gradient(45deg, #FFDC80, #FCAF45, #F77737, #F56040, #FD1D1D, #E1306C, #C13584, #833AB4, #5851DB, #405DE6);
-  --app-red: #D74E52;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-style="instagram"]:not([data-theme="light"]) {
@@ -550,7 +549,6 @@
     --shadow: none;
     --btn: #363636;
     --brand-gradient: linear-gradient(45deg, #FFDC80, #FCAF45, #F77737, #F56040, #FD1D1D, #E1306C, #C13584, #833AB4, #5851DB, #405DE6);
-    --app-red: #D74E52;
   }
 }
 :root[data-style="instagram"][data-theme="dark"] {
@@ -569,19 +567,15 @@
   --shadow: none;
   --btn: #363636;
   --brand-gradient: linear-gradient(45deg, #FFDC80, #FCAF45, #F77737, #F56040, #FD1D1D, #E1306C, #C13584, #833AB4, #5851DB, #405DE6);
-  --app-red: #D74E52;
 }
 :where([data-style="instagram"]) .brand,
 :where([data-style="instagram"]) h1 { font-weight: 700; letter-spacing: -.01em; }
 :where([data-style="instagram"]) h2 { font-size: 15px; font-weight: 600; color: var(--ink); letter-spacing: 0; }
-:where([data-style="instagram"]) .seal { border-radius: 9px; background: var(--brand-gradient); }
+:where([data-style="instagram"]) .seal { border-radius: 9px; }
+:where([data-style="instagram"]) .seal,
+:where([data-style="instagram"]) .icon { background: var(--brand-gradient); }
 :where([data-style="instagram"]) .back,
 :where([data-style="instagram"]) .gear { color: var(--ink); }
-:where([data-style="instagram"]) .icon {
-  border: 3px solid transparent;
-  background: linear-gradient(var(--app-red), var(--app-red)) padding-box, var(--brand-gradient) border-box;
-  box-shadow: inset 0 0 0 2px var(--bg);
-}
 :where([data-style="instagram"]) .cell { border-radius: 4px; }
 :where([data-style="instagram"]) .card,
 :where([data-style="instagram"]) .info,

@@ -664,13 +664,11 @@
   const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
   const STOP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
 
+  // 只把读到的那格点亮，页面不跟着滚：读的时候拖着看别处，不会被拉回来
   function showReading() {
     $$('#chart .cell.reading').forEach(c => c.classList.remove('reading'));
     const cell = $$('#chart .cell[data-kana]')[readAt];
-    if (cell) {
-      cell.classList.add('reading');
-      cell.scrollIntoView({ block: 'center', behavior: 'smooth' }); // 读到下面时页面跟着滚
-    }
+    if (cell) cell.classList.add('reading');
     $('#play-all').innerHTML = cell ? `${STOP_ICON}${T.stop}` : `${PLAY_ICON}${T.play}`;
     $('#play-all').classList.toggle('on', !!cell);
   }

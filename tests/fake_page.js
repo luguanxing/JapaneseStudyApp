@@ -12,6 +12,7 @@ const camel = key => key.replace(/-(\w)/g, (_, c) => c.toUpperCase());
 
 function fakeDocument(html) {
   const written = []; // [哪个元素, 写了什么（html / text / 属性名）, 内容]
+  const scrolls = []; // 脚本自己滚页面的每一下：[哪个元素 / window.scrollTo, 参数]
 
   function makeElement(name, dataset = {}) {
     let inner = '';
@@ -30,7 +31,8 @@ function fakeDocument(html) {
       addEventListener(type, fn) { (el.listeners[type] = el.listeners[type] || []).push(fn); },
       fire(type, event = {}) { (el.listeners[type] || []).forEach(fn => fn({ target: el, ...event })); },
       querySelector: () => null, querySelectorAll: () => [], closest: () => null,
-      blur() {}, focus() {}, scrollIntoView() {}, getAnimations: () => [], animate: () => ({ cancel() {} }),
+      blur() {}, focus() {}, scrollIntoView(opts) { scrolls.push([name, opts]); },
+      getAnimations: () => [], animate: () => ({ cancel() {} }),
     };
     return el;
   }
@@ -73,7 +75,7 @@ function fakeDocument(html) {
     get title() { return title; },
     set title(v) { title = String(v); written.push(['document', 'title', title]); },
   };
-  return { document, written, marked, one };
+  return { document, written, marked, one, scrolls };
 }
 
 // 按页面里的顺序跑脚本：<script src="…"> 读同目录的文件，其余是写在页面里的
@@ -94,11 +96,12 @@ function fakeStorage(store) {
 // 打开五十音页，什么都不点。search：网址 ? 后面那段（比如 '?from=home&lang=en'）；saved：页面存在手机里的设置
 function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) {
   const html = fs.readFileSync(path.join(APP, 'gojuon.html'), 'utf8');
-  const { document, written, marked, one } = fakeDocument(html);
+  const { document, written, marked, one, scrolls } = fakeDocument(html);
   const store = { 'gojuon:v1': JSON.stringify(saved) }; // 页面存进 localStorage 的东西
   const plays = []; // 放过的音频文件，按顺序
+  const players = []; // 每次放用的 <audio>：players.at(-1).onended() 就是这个音放完了
   class Audio {
-    play() { plays.push(this.src); return Promise.resolve(); }
+    play() { plays.push(this.src); players.push(this); return Promise.resolve(); }
     pause() {}
   }
   runScripts(html, {
@@ -108,10 +111,10 @@ function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) 
     localStorage: fakeStorage(store),
     matchMedia: () => ({ matches: false }),
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
-    scrollTo() {},
+    scrollTo(...args) { scrolls.push(['window.scrollTo', args]); },
     Element: function Element() {}, // 没有 animate：笔顺直接显示写好的字
   }, 'gojuon.html');
-  return { written, marked, one, document, store, plays };
+  return { written, marked, one, document, store, plays, players, scrolls };
 }
 
 // 点五十音表里的东西：假的点击目标。脚本问 closest(选择器) 时，只有问到 sel 这一种才给 el

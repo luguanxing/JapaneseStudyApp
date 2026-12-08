@@ -103,13 +103,6 @@ HTMLMediaElement.prototype.play = function () {
 };
 """
 
-# 高亮的格子能不能看见：整格在顶栏下面、底栏上面
-READING_IN_VIEW = """() => {
-  const r = document.querySelector('#chart .cell.reading').getBoundingClientRect();
-  return r.top >= document.querySelector('.top').getBoundingClientRect().bottom &&
-         r.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top;
-}"""
-
 # 高亮格子的底色、边框，和页面的浅红底（--accent-soft）、红色（--accent）
 READING_LOOK = """() => {
   const resolve = (prop, v) => { const d = document.createElement('div'); d.style[prop] = v; document.body.append(d);
@@ -181,15 +174,15 @@ def check_play_all(browser, p, url):
     finish_clip(page)
     assert played(page)[-1] == kana_audio('ウ') and reading(page) == ['ウ'], (played(page), reading(page))
 
-    # 一直读到下面看不见的 ル（ら行）：页面跟着滚，高亮的格子不被顶栏、底栏挡住
+    # 读的时候拖到最下面看别处：页面停在拖到的地方，一直读到 ル（ら行）也不会被拉回正在读的那格
+    page.evaluate("scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })")
+    bottom = page.evaluate('scrollY')
+    assert bottom > 0, bottom
     for _ in range(38):
         finish_clip(page)
     assert reading(page) == ['ル'], reading(page)
-    for _ in range(30):  # 平滑滚动要一点时间
-        if page.evaluate(READING_IN_VIEW):
-            break
-        page.wait_for_timeout(100)
-    assert page.evaluate(READING_IN_VIEW), '读到的格子被挡住了，页面没跟着滚'
+    page.wait_for_timeout(800)  # 以前是平滑滚动过去的，多等一会儿再看
+    assert page.evaluate('scrollY') == bottom, ('页面被拉回读到的那格了', page.evaluate('scrollY'), bottom)
 
     # 再点一下「停止」：高亮没了，按钮变回「播放」，不再往下读
     btn.click()

@@ -37,14 +37,14 @@ The app opens on a home screen with one icon per module. The gear at the top rig
   Changes the look of the whole app, home-screen tiles included. There are eight styles: Default (warm paper), Apple (iOS 26 Liquid Glass), Facebook, Twitter, Spotify, Duolingo, Instagram and Apple Music. All but Spotify, which is dark only, follow the phone's light / dark setting.
 - **语言 Language**：中文或 English。<br>
   Chinese or English.
-- **App 图标 App Icon**（只在 iPhone App 里）：换手机主屏幕上的 App 图标，一共 12 款，点一下就换，现在用的那款打勾。每换一次，iOS 都会弹一个框说图标已更改。<br>
-  (iPhone app only) Changes the app's icon on the home screen: 12 to choose from, tap one to switch, and the one in use is ticked. iOS shows a short notice each time.
+- **App 图标 App Icon**（只在 iPhone App 里，是设置里的第三行）：右边显示现在用的图标，点进去换手机主屏幕上的 App 图标。一共 12 款，点一下就换，现在用的那款打勾。每换一次，iOS 都会弹一个框说图标已更改。<br>
+  (iPhone app only, the third row in Settings) Shows the icon in use; tap it to change the app's icon on the home screen. There are 12 to choose from: tap one to switch, and the one in use is ticked. iOS shows a short notice each time.
 
 <p>
   <img src="docs/screenshots/home.png" width="540" alt="首页和设置 · Home and Settings">
 </p>
 
-左：首页 Left: Home · 右：设置（App 图标那一组只在 iPhone App 里有）Right: Settings (the App Icon group is in the iPhone app only)
+左：首页 Left: Home · 右：设置（第三行 App 图标只在 iPhone App 里有）Right: Settings (the third row, App Icon, is in the iPhone app only)
 
 <p>
   <img src="docs/screenshots/styles.png" alt="八种风格的五十音表 · The kana chart in all eight styles">

@@ -322,12 +322,12 @@ def check_settings(browser, p, base):
     page.click('#open-settings')
     expect(home).to_be_hidden()
     expect(page.locator('#settings h1')).to_have_text('设置')
-    expect(page.locator('#settings .label')).to_have_text(['风格', '语言'])
+    expect(page.locator('#settings .row:visible .label')).to_have_text(['风格', '语言'])  # 第三行「App 图标」只在 iPhone App 里有
     expect(page.locator('#style-value')).to_have_text('默认')
     expect(page.locator('#lang-value')).to_have_text('中文')
     page.select_option('#lang', 'en')
     expect(page.locator('#settings h1')).to_have_text('Settings')
-    expect(page.locator('#settings .label')).to_have_text(['Style', 'Language'])
+    expect(page.locator('#settings .row:visible .label')).to_have_text(['Style', 'Language'])
     expect(page.locator('#lang-value')).to_have_text('English')
     page.go_back()  # iPhone 上从左边往右滑
     expect(home).to_be_visible()
@@ -381,13 +381,15 @@ def route_app_icons(context):
 
 
 def check_app_icon(browser, p, base):
-    """设置里的「App 图标」：网页版没有这一组；iPhone App 里有 12 个图标，4 个一排，现在用的那个打勾，点别的就叫 App 换。
-    最窄的 iPhone（SE）上、每种风格、英文，图标都在卡片里，页面不会左右晃"""
+    """设置里第三行「App 图标」：网页版没有这一行。iPhone App 里它和「风格」「语言」在同一张卡片里，右边是现在用的图标；
+    点这一行进另一屏：12 个图标，4 个一排，现在用的那个打勾，点别的就叫 App 换；「‹」或往右滑回设置，那一行也换成新的。
+    最窄的 iPhone（SE）上、每种风格、英文：那一行一行放得下，图标都在卡片里，页面不会左右晃"""
     context = browser.new_context(**p.devices['iPhone 13'])
     page = context.new_page()
     page.goto(f'{base}/index.html', wait_until='domcontentloaded')
     page.click('#open-settings')
-    expect(page.locator('#icons')).to_be_hidden()
+    expect(page.locator('#icon-row')).to_be_hidden()
+    expect(page.locator('#settings .row:visible')).to_have_count(2)
     expect(page.locator('.app-icon')).to_have_count(0)
     context.close()
 
@@ -399,18 +401,32 @@ def check_app_icon(browser, p, base):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(f'{base}/index.html', wait_until='domcontentloaded')
     page.click('#open-settings')
-    expect(page.locator('#icons h2')).to_have_text('App 图标')
+    rows = page.locator('#settings .group > .row')
+    expect(page.locator('#settings .group > .row:visible .label')).to_have_text(['风格', '语言', 'App 图标'])
+    expect(page.locator('#settings .group')).to_have_count(1)  # 只有一张卡片
+    card, above, row = page.locator('#settings .group').bounding_box(), rows.nth(1).bounding_box(), page.locator('#icon-row').bounding_box()
+    assert abs(row['y'] - above['y'] - above['height']) < 1.5, ('紧挨着「语言」那一行', above, row)
+    assert abs(card['y'] + card['height'] - row['y'] - row['height']) < 2, ('在卡片里，是最后一行', card, row)
+    expect(page.locator('#icon-value')).to_have_attribute('src', 'icons/default.png')
+    page.wait_for_function("document.querySelector('#icon-value').naturalWidth === 180")
+    value = page.locator('#icon-value').bounding_box()
+    assert abs(row['y'] + row['height'] / 2 - value['y'] - value['height'] / 2) < 1.5, ('小图标在这一行正中', row, value)
+    assert row['x'] + row['width'] - value['x'] - value['width'] < 40, ('小图标靠右', row, value)
+
+    page.click('#icon-row')  # 点这一行哪儿都行
+    expect(page.locator('#icons')).to_be_visible()
+    expect(page.locator('#settings')).to_be_hidden()
+    expect(page.locator('#icons h1')).to_have_text('App 图标')
     icons = page.locator('.app-icon')
     expect(icons).to_have_count(len(APP_ICONS))
     assert [icons.nth(i).get_attribute('data-icon') for i in range(len(APP_ICONS))] == APP_ICONS
     expect(page.locator('.app-icon[aria-pressed="true"]')).to_have_attribute('data-icon', 'default')
     page.wait_for_function("[...document.querySelectorAll('.app-icon img')].every(img => img.complete && img.naturalWidth === 180)")
     boxes = [icons.nth(i).bounding_box() for i in range(len(APP_ICONS))]
-    rows = sorted({round(b['y']) for b in boxes})
-    assert len(rows) == 3 and all(sum(round(b['y']) == y for b in boxes) == 4 for y in rows), ('要 4 个一排、3 排', boxes)
+    lines = sorted({round(b['y']) for b in boxes})
+    assert len(lines) == 3 and all(sum(round(b['y']) == y for b in boxes) == 4 for y in lines), ('要 4 个一排、3 排', boxes)
     assert all(56 <= b['width'] <= 64 and abs(b['width'] - b['height']) < 1 for b in boxes), boxes
-    # 只有打勾的那个有勾
-    expect(page.locator('.tick:visible')).to_have_count(1)
+    expect(page.locator('.tick:visible')).to_have_count(1)  # 只有打勾的那个有勾
     expect(page.locator('.app-icon[data-icon="default"] .tick')).to_be_visible()
 
     page.click('.app-icon[data-icon="torii"]')
@@ -420,28 +436,47 @@ def check_app_icon(browser, p, base):
     page.click('.app-icon[data-icon="torii"]')  # 点现在用的那个：不叫 App
     page.wait_for_timeout(200)
     assert page.evaluate('window.__iconCalls') == ['{}', '{"set":"torii"}'], page.evaluate('window.__iconCalls')
+    page.click('#close-icons')
+    expect(page.locator('#settings')).to_be_visible()
+    expect(page.locator('#icons')).to_be_hidden()
+    expect(page.locator('#icon-value')).to_have_attribute('src', 'icons/torii.png')
+    page.click('#open-icons')
+    page.go_back()  # iPhone 上从左边往右滑
+    expect(page.locator('#settings')).to_be_visible()
     page.select_option('#lang', 'en')
-    expect(page.locator('#icons h2')).to_have_text('App Icon')
+    expect(page.locator('#settings .group > .row:visible .label')).to_have_text(['Style', 'Language', 'App Icon'])
+    page.click('#open-icons')
+    expect(page.locator('#icons h1')).to_have_text('App Icon')
     expect(page.locator('.app-icon[data-icon="torii"]')).to_have_attribute('aria-label', 'Torii')
     expect(page.locator('.app-icon[aria-pressed="true"]')).to_have_attribute('data-icon', 'torii')
+    page.go_back()
+    page.click('#close-settings')
+    expect(page.locator('#home')).to_be_visible()
     assert not errors, f'页面报错：{errors}'
     context.close()
 
     context = browser.new_context(**p.devices['iPhone SE'])
     context.add_init_script(FAKE_APP_ICON)
+    context.add_init_script("localStorage.setItem('app:lang', 'en')")
     route_app_icons(context)
     page = context.new_page()
     page.goto(f'{base}/index.html', wait_until='domcontentloaded')
     page.click('#open-settings')
     for style in STYLES:
         page.select_option('#style', style)
+        expect(page.locator('#icon-value')).to_be_visible()
+        row, label = page.locator('#icon-row').bounding_box(), page.locator('#icon-row .label').bounding_box()
+        assert row['height'] < 56 and label['height'] < 30, (style, '「App Icon」那一行折成了两行', row, label)
+        page.click('#open-icons')
         expect(page.locator('.app-icon[aria-pressed="true"]')).to_have_count(1)
-        group = page.locator('#icon-grid').bounding_box()
+        grid = page.locator('#icon-grid').bounding_box()
         for i in range(len(APP_ICONS)):
             b = page.locator('.app-icon').nth(i).bounding_box()
             assert b['width'] >= 48, (style, b)
-            assert group['x'] + 8 <= b['x'] and b['x'] + b['width'] <= group['x'] + group['width'] - 8, (style, '图标出了卡片', b, group)
+            assert grid['x'] + 8 <= b['x'] and b['x'] + b['width'] <= grid['x'] + grid['width'] - 8, (style, '图标出了卡片', b, grid)
         assert page.evaluate('document.documentElement.scrollWidth') <= page.viewport_size['width'], (style, '页面左右晃')
+        page.click('#close-icons')
+        expect(page.locator('#settings')).to_be_visible()
     context.close()
 
 

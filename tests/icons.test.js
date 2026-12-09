@@ -32,7 +32,7 @@ function fakeApp({ current = 'default', fail = false } = {}) {
 }
 const settle = () => new Promise(resolve => setImmediate(resolve)); // 等 App 回话
 
-// 现在显示的那组图标
+// 「App 图标」那一屏上的图标
 function icons(home) {
   return [...home.one('#icon-grid').innerHTML.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].map(([, attrs, inner]) => ({
     id: /\sdata-icon="([^"]+)"/.exec(attrs)[1],
@@ -46,56 +46,110 @@ const ticked = home => icons(home).filter(icon => icon.pressed === 'true').map(i
 const tap = (home, id) => home.one('#icon-grid').fire('click', {
   target: { closest: sel => (sel === '[data-icon]' ? { dataset: { icon: id } } : null) },
 });
-const heading = home => home.marked.find(el => el.dataset.t === 'icon').textContent;
+const texts = (home, key) => home.marked.filter(el => el.dataset.t === key).map(el => el.textContent);
+const screen = home => ['home', 'settings', 'icons'].filter(id => !home.one(`#${id}`).hidden); // 现在看到的是哪一屏
+// 设置里「App 图标」那一行右边的小图标：现在用的那个；App 还没回话时不显示
+const rowLabel = home => home.marked.find(el => el.dataset.tLabel === 'icon').attributes['aria-label']; // 那一行读屏念什么
+const rowIcon = home => (home.one('#icon-value').hidden ? null : home.one('#icon-value').src);
+function openIcons(app, options) {
+  const home = openHome({ appIcon: app, ...options });
+  home.one('#open-settings').fire('click');
+  home.one('#open-icons').fire('click');
+  return home;
+}
 
-test('设置里「风格」「语言」下面是「App 图标」这一组，一开始藏着（网页版就一直藏着）', () => {
+test('设置里「风格」「语言」下面是第三行「App 图标」，在同一张卡片里；一开始藏着（网页版就一直藏着）', () => {
   const settings = /<main id="settings" hidden>([\s\S]*?)<\/main>/.exec(read('index.html'))[1];
-  assert.match(settings, /<\/ul>\s*<section class="icons" id="icons" hidden>\s*<h2 data-t="icon">App 图标<\/h2>\s*<ul class="group icon-grid" id="icon-grid"><\/ul>\s*<\/section>\s*$/);
+  const rows = /<ul class="group">([\s\S]*?)<\/ul>\s*$/.exec(settings);
+  assert.ok(rows, '设置这一屏只有一张卡片（ul.group），放在最后');
+  const third = /<li class="row" id="icon-row" hidden>([\s\S]*?)<\/li>\s*$/.exec(rows[1]);
+  assert.ok(third, '「App 图标」是卡片里最后一行');
+  // 和上面两行一样：左边名字，右边现在用的图标（脚本填）和一个「›」；整行盖着一个看不见的按钮，点哪儿都进「App 图标」那一屏
+  assert.match(third[1], /^\s*<span class="label" data-t="icon" aria-hidden="true">App 图标<\/span>\s*<img class="icon-value" id="icon-value" alt="" hidden>\s*<svg class="chevron"[^>]*aria-hidden="true">[\s\S]*?<\/svg>\s*<button type="button" class="row-tap" id="open-icons" aria-label="App 图标" data-t-label="icon"><\/button>\s*$/);
 });
 
-test('网页版（没有 appIcon 口子）：不显示「App 图标」，也不放图标', () => {
+test('「App 图标」是另一屏，一开始藏着：左上角「‹」，标题「App 图标」，下面一组图标', () => {
+  const page = /<main id="icons" hidden>([\s\S]*?)<\/main>/.exec(read('index.html'));
+  assert.ok(page, '「App 图标」那一屏是 <main id="icons" hidden>');
+  assert.match(page[1], /^\s*<button type="button" class="back" id="close-icons" aria-label="返回" data-t-label="back">\s*<svg\b[\s\S]*?<\/svg>\s*<\/button>\s*<h1 data-t="icon">App 图标<\/h1>\s*<ul class="group icon-grid" id="icon-grid"><\/ul>\s*$/);
+});
+
+test('网页版（没有 appIcon 口子）：设置里没有「App 图标」这一行，也不放图标', () => {
   const home = openHome();
-  assert.equal(home.one('#icons').hidden, true);
+  assert.equal(home.one('#icon-row').hidden, true);
   assert.equal(home.one('#icon-grid').innerHTML, '');
+  assert.deepEqual(screen(home), ['home']);
+  home.one('#open-settings').fire('click');
+  assert.deepEqual(screen(home), ['settings']);
 });
 
-test('iPhone App 里：显示「App 图标」，12 个，默认的红底「あ」在最前', () => {
-  const home = openHome({ appIcon: fakeApp() });
-  assert.equal(home.one('#icons').hidden, false);
+test('iPhone App 里：设置里有「App 图标」这一行，右边是手机上现在用的那个图标', async () => {
+  const app = fakeApp({ current: 'torii' });
+  const home = openHome({ appIcon: app });
+  assert.equal(home.one('#icon-row').hidden, false);
+  assert.equal(rowIcon(home), null); // App 还没回话
+  await settle();
+  assert.deepEqual(app.calls, [{}]); // 只问，不换
+  assert.equal(rowIcon(home), 'icons/torii.png');
+});
+
+test('点「App 图标」这一行：进「App 图标」那一屏，记一笔历史；点「‹」、从左边往右滑都回设置', () => {
+  const home = openIcons(fakeApp());
+  assert.deepEqual(screen(home), ['icons']);
+  assert.deepEqual(home.history.entries.map(e => e && { ...e }), [null, { view: 'settings' }, { view: 'icons' }]);
+  home.one('#close-icons').fire('click');
+  assert.deepEqual(screen(home), ['settings']);
+  home.one('#open-icons').fire('click');
+  home.history.back(); // iPhone 上从左边往右滑
+  assert.deepEqual(screen(home), ['settings']);
+  home.one('#close-settings').fire('click');
+  assert.deepEqual(screen(home), ['home']);
+});
+
+test('记不了历史（pushState 报错）：照样进「App 图标」，点「‹」照样回设置', () => {
+  const home = openIcons(fakeApp(), { noHistory: true });
+  assert.deepEqual(screen(home), ['icons']);
+  home.one('#close-icons').fire('click');
+  assert.deepEqual(screen(home), ['settings']);
+});
+
+test('在「App 图标」那一屏刷新：还停在那一屏；网页版没有这一屏，就回首页', () => {
+  assert.deepEqual(screen(openHome({ appIcon: fakeApp(), state: { view: 'icons' } })), ['icons']);
+  assert.deepEqual(screen(openHome({ state: { view: 'icons' } })), ['home']);
+});
+
+test('「App 图标」那一屏：12 个，默认的红底「あ」在最前，现在用的那个打勾', async () => {
+  const home = openIcons(fakeApp({ current: 'torii' }));
+  assert.deepEqual(ticked(home), []); // App 还没回话：哪个都不打勾
+  await settle();
   assert.deepEqual(icons(home).map(icon => icon.id), ICONS);
   assert.deepEqual(icons(home).map(icon => icon.src), ICONS.map(id => `icons/${id}.png`)); // App 打包时放进 web/icons/
   assert.deepEqual(icons(home).map(icon => icon.label), NAMES_ZH); // 读屏念的名字
-  assert.equal(heading(home), 'App 图标');
-});
-
-test('打开时问 App 手机上现在用的是哪个，那个打勾', async () => {
-  const app = fakeApp({ current: 'torii' });
-  const home = openHome({ appIcon: app });
-  assert.deepEqual(ticked(home), []); // App 还没回话：哪个都不打勾
-  await settle();
-  assert.deepEqual(app.calls, [{}]); // 只问，不换
-  assert.deepEqual(ticked(home), ['torii']);
   assert.deepEqual(icons(home).map(icon => icon.pressed), ICONS.map(id => String(id === 'torii')));
+  assert.deepEqual(texts(home, 'icon'), ['App 图标', 'App 图标']); // 设置里那一行的名字、这一屏的标题
 });
 
-test('点另一个：叫 App 换成它，换好了它打勾', async () => {
+test('点另一个：叫 App 换成它，换好了它打勾，设置里那一行也换成它', async () => {
   const app = fakeApp();
-  const home = openHome({ appIcon: app });
+  const home = openIcons(app);
   await settle();
   assert.deepEqual(ticked(home), ['default']);
   tap(home, 'fuji');
   assert.deepEqual(app.calls.at(-1), { set: 'fuji' });
   await settle();
   assert.deepEqual(ticked(home), ['fuji']);
+  assert.equal(rowIcon(home), 'icons/fuji.png');
+  assert.deepEqual(screen(home), ['icons']); // 换完还在这一屏
   tap(home, 'default'); // 换回默认的红底「あ」
   assert.deepEqual(app.calls.at(-1), { set: 'default' });
   await settle();
   assert.deepEqual(ticked(home), ['default']);
+  assert.equal(rowIcon(home), 'icons/default.png');
 });
 
 test('点现在用的那个：不叫 App 换（不然 iPhone 又白弹一次提示框）', async () => {
   const app = fakeApp({ current: 'shiba' });
-  const home = openHome({ appIcon: app });
+  const home = openIcons(app);
   await settle();
   tap(home, 'shiba');
   await settle();
@@ -105,18 +159,19 @@ test('点现在用的那个：不叫 App 换（不然 iPhone 又白弹一次提�
 
 test('系统不让换：还是原来那个打勾；之后还能再点', async () => {
   const app = fakeApp({ fail: true });
-  const home = openHome({ appIcon: app });
+  const home = openIcons(app);
   await settle();
   tap(home, 'fuji');
   await settle();
   assert.deepEqual(ticked(home), ['default']);
+  assert.equal(rowIcon(home), 'icons/default.png');
   tap(home, 'torii');
   assert.deepEqual(app.calls.at(-1), { set: 'torii' });
 });
 
 test('还没换完又点了别的：先不理，等这次换完（iPhone 的提示框不会一个接一个弹）', async () => {
   const app = fakeApp();
-  const home = openHome({ appIcon: app });
+  const home = openIcons(app);
   await settle();
   tap(home, 'fuji');
   tap(home, 'torii');
@@ -128,15 +183,16 @@ test('还没换完又点了别的：先不理，等这次换完（iPhone 的提�
   assert.deepEqual(ticked(home), ['torii']);
 });
 
-test('英文：标题 App Icon，读屏念英文名字；在设置里换语言，名字跟着换，打的勾不变', async () => {
-  const app = fakeApp({ current: 'sun' });
-  const home = openHome({ appIcon: app, stored: 'en' });
+test('英文：那一行和那一屏都叫 App Icon，读屏念英文名字；在设置里换语言，名字跟着换，打的勾不变', async () => {
+  const home = openHome({ appIcon: fakeApp({ current: 'sun' }), stored: 'en' });
   await settle();
-  assert.equal(heading(home), 'App Icon');
+  assert.deepEqual(texts(home, 'icon'), ['App Icon', 'App Icon']);
+  assert.equal(rowLabel(home), 'App Icon');
   assert.deepEqual(icons(home).map(icon => icon.label), NAMES_EN);
   home.one('#lang').value = 'zh';
   home.one('#lang').fire('change');
-  assert.equal(heading(home), 'App 图标');
+  assert.deepEqual(texts(home, 'icon'), ['App 图标', 'App 图标']);
+  assert.equal(rowLabel(home), 'App 图标');
   assert.deepEqual(icons(home).map(icon => icon.label), NAMES_ZH);
   assert.deepEqual(ticked(home), ['sun']);
 });

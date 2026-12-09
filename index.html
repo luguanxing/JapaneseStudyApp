@@ -8,7 +8,7 @@
      右上角的齿轮打开「设置」（同一页里的另一屏，像 iPhone 的设置），两行：
      风格：换整个 App 的样子（默认、苹果、Facebook、Twitter、Spotify、Duolingo、Instagram、Apple Music），颜色在 themes.css 里；
      语言：中文 / English。换了马上生效，点进去的功能也用这个风格、这个语言。
-     下面还有一组「App 图标」，换手机主屏幕上的图标，只有 iPhone App 里才显示（网页版换不了） -->
+     iPhone App 里还有第三行「App 图标」，点进去另一屏，换手机主屏幕上的图标（网页版换不了，没有这一行） -->
 <style>
   :root {
     color-scheme: light;
@@ -88,10 +88,16 @@
     position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0;
     -webkit-appearance: none; appearance: none; font: 17px var(--ui); cursor: pointer; /* 字小于 16px 的话，iPhone 点开时会把页面放大 */
   }
-  .row:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; } /* 用键盘选到这一行时 */
+  .row:has(select:focus-visible), .row:has(.row-tap:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; } /* 用键盘选到这一行时 */
 
-  /* 「App 图标」（只在 iPhone App 里有）：像 iPhone 设置里的分组小标题，下面一组图标，4 个一排；现在用的那个外面一圈、右下角打勾 */
-  #settings h2 { margin: 28px 16px 8px; font-size: 13px; font-weight: 400; color: var(--muted); }
+  /* 第三行「App 图标」（只在 iPhone App 里有）：右边是现在用的那个图标和「›」，整行盖着一个看不见的按钮，点了进「App 图标」那一屏 */
+  .icon-value { width: 30px; height: 30px; border-radius: 22.5%; }
+  .chevron { width: 8px; height: 14px; margin: 0 1px 0 4px; color: var(--muted); }
+  .row-tap { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+  .row-tap:focus-visible { outline: none; }
+
+  /* 「App 图标」那一屏：一组图标，4 个一排；现在用的那个外面一圈、右下角打勾 */
+  #icons h1 { margin-bottom: 20px; }
   .icon-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 12px; padding: 18px 16px; }
   .icon-grid li { display: grid; place-items: center; }
   .app-icon {
@@ -160,11 +166,20 @@
         <option value="en">English</option>
       </select>
     </li>
+    <li class="row" id="icon-row" hidden>
+      <span class="label" data-t="icon" aria-hidden="true">App 图标</span>
+      <img class="icon-value" id="icon-value" alt="" hidden>
+      <svg class="chevron" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5"/></svg>
+      <button type="button" class="row-tap" id="open-icons" aria-label="App 图标" data-t-label="icon"></button>
+    </li>
   </ul>
-  <section class="icons" id="icons" hidden>
-    <h2 data-t="icon">App 图标</h2>
-    <ul class="group icon-grid" id="icon-grid"></ul>
-  </section>
+</main>
+<main id="icons" hidden>
+  <button type="button" class="back" id="close-icons" aria-label="返回" data-t-label="back">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+  </button>
+  <h1 data-t="icon">App 图标</h1>
+  <ul class="group icon-grid" id="icon-grid"></ul>
 </main>
 <script>
 document.addEventListener('touchstart', () => {}, { passive: true }); // 有了它，iPhone 上按格子、按设置里的行时才会变淡（:active）
@@ -221,10 +236,12 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
   let changing = false; // 正在换（提示框还没关）：再点别的先不理
   function showIcons() {
     if (!appIcon) return;
+    $('icon-value').hidden = !icon; // 设置里那一行右边：现在用的那个
+    if (icon) $('icon-value').src = `icons/${icon}.png`;
     $('icon-grid').innerHTML = Object.keys(ICON_NAMES.zh).map(id => `<li><button type="button" class="app-icon" data-icon="${id}" aria-pressed="${id === icon}" aria-label="${ICON_NAMES[lang][id]}">`
       + `<img src="icons/${id}.png" alt=""><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg></button></li>`).join('');
   }
-  $('icons').hidden = !appIcon;
+  $('icon-row').hidden = !appIcon;
   if (appIcon) {
     $('icon-grid').addEventListener('click', e => {
       const button = e.target.closest('[data-icon]');
@@ -237,23 +254,30 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
     appIcon.postMessage({}).then(name => { icon = name; showIcons(); }, () => { /* 问不到就都不打勾 */ });
   }
 
-  // 设置是同一页里的另一屏。打开时在浏览器历史里记一笔：iPhone 上从左边往右滑、浏览器的后退，都回到首页
-  function inSettings() {
-    try { return !!history.state && history.state.view === 'settings'; } catch (e) { return false; }
+  // 首页、设置、「App 图标」是同一页里的三屏。进设置、进「App 图标」时在浏览器历史里记一笔：
+  // iPhone 上从左边往右滑、浏览器的后退、左上角的「‹」，都退回上一屏
+  function savedScreen() {
+    try {
+      const view = history.state && history.state.view;
+      return view === 'settings' || (view === 'icons' && appIcon) ? view : 'home';
+    } catch (e) { return 'home'; }
   }
-  function showSettings(open) {
-    $('home').hidden = open;
-    $('settings').hidden = !open;
+  function showScreen(name) {
+    ['home', 'settings', 'icons'].forEach(id => { $(id).hidden = id !== name; });
   }
-  $('open-settings').addEventListener('click', () => {
-    try { history.pushState({ view: 'settings' }, ''); } catch (e) { /* 记不了就只换屏 */ }
-    showSettings(true);
-  });
-  $('close-settings').addEventListener('click', () => {
-    if (inSettings()) history.back(); // 退回首页那一笔，下面的 popstate 换屏
-    else showSettings(false);
-  });
-  window.addEventListener('popstate', () => showSettings(inSettings()));
+  function openScreen(name) {
+    try { history.pushState({ view: name }, ''); } catch (e) { /* 记不了就只换屏 */ }
+    showScreen(name);
+  }
+  function closeScreen(name, back) {
+    if (savedScreen() === name) history.back(); // 退回上一屏那一笔，下面的 popstate 换屏
+    else showScreen(back);
+  }
+  $('open-settings').addEventListener('click', () => openScreen('settings'));
+  $('close-settings').addEventListener('click', () => closeScreen('settings', 'home'));
+  $('open-icons').addEventListener('click', () => openScreen('icons'));
+  $('close-icons').addEventListener('click', () => closeScreen('icons', 'settings'));
+  window.addEventListener('popstate', () => showScreen(savedScreen()));
 
   stylePicker.addEventListener('change', () => {
     if (stylePicker.value === 'default') delete document.documentElement.dataset.style;
@@ -268,7 +292,7 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
   });
   lang = savedLang();
   show();
-  showSettings(inSettings()); // 在设置里刷新了页面：还停在设置
+  showScreen(savedScreen()); // 在设置（或「App 图标」）里刷新了页面：还停在那一屏
 })();
 </script>
 </body>

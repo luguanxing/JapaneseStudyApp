@@ -68,8 +68,8 @@ function choose(home, id, value) {
 }
 const ZH = { title: '日语学习', gojuon: '五十音学习', settings: '设置', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果', icon: 'App 图标' };
 const EN = { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple', icon: 'App Icon' };
-const ZH_LABELS = { settings: '设置', back: '返回', style: '风格', lang: '语言' };
-const EN_LABELS = { settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language' };
+const ZH_LABELS = { settings: '设置', back: '返回', style: '风格', lang: '语言', icon: 'App 图标' };
+const EN_LABELS = { settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language', icon: 'App Icon' };
 
 const homeScreen = () => /<main id="home">([\s\S]*?)<\/main>/.exec(read('index.html'));
 const settingsScreen = () => /<main id="settings" hidden>([\s\S]*?)<\/main>/.exec(read('index.html'));
@@ -81,7 +81,7 @@ test('首页最上面一行：左边大标题「日语学习」，右边只有�
   assert.doesNotMatch(home[1], /<select|data-lang/);
 });
 
-test('设置是另一屏，一开始藏着：左上角「‹」，标题「设置」，下面两行：风格、语言', () => {
+test('设置是另一屏，一开始藏着：左上角「‹」，标题「设置」，下面两行：风格、语言（iPhone App 里还有第三行「App 图标」，见 icons.test.js）', () => {
   const settings = settingsScreen();
   assert.ok(settings, '设置那一屏是 <main id="settings" hidden>');
   assert.match(settings[1], /^\s*<button type="button" class="back" id="close-settings" aria-label="返回" data-t-label="back">/);

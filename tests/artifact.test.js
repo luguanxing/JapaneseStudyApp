@@ -36,10 +36,12 @@ test('首页跟着 claude.ai 里手动选的深浅色（data-theme），写法�
   assert.ok(home.includes(`:root[data-theme="dark"] {${dark[1]}}`), '手动选深色时用同一套颜色');
 });
 
-test('网页版五十音页：跟 gojuon.html 一样，只是 Google 字体换成普通链接', () => {
+test('网页版五十音页：跟 gojuon.html 一样，只是 Google 字体换成普通链接，AI 声音用打包的（VOICE_PACKS）', () => {
   const page = pages['gojuon.html'];
   assert.doesNotMatch(page, INLINE_HANDLER);
   assert.ok(page.includes('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap">'));
   const withoutFont = html => html.replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/, '');
-  assert.equal(withoutFont(page), withoutFont(read('gojuon.html')));
+  const app = read('gojuon.html');
+  assert.equal((app.match(/const VOICE_PACKS = false;/g) || []).length, 1);
+  assert.equal(withoutFont(page), withoutFont(app).replace('const VOICE_PACKS = false;', 'const VOICE_PACKS = true;'));
 });

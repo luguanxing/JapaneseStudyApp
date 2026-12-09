@@ -522,14 +522,21 @@
   // 读音完全相同的字共用一个音频
   const SAME_SOUND = { 'を': 'お', 'ぢ': 'じ', 'づ': 'ず' };
 
-  // 音频路径：按文字的 Unicode 编码命名（避免中日文文件名）；假名不分平片
-  function audioFile(text, kind = 'kana') {
+  // 设置里「声音」能选的 AI 声音（tools/make_voices.py 用 ElevenLabs 生成）：温和女声、标准男声、老年男声、动漫女声、小孩。
+  // 另外还有默认的 genki（GENKI 原声）
+  const VOICES = ['female', 'male', 'elder', 'anime', 'child'];
+
+  // 音频路径：按文字的 Unicode 编码命名（避免中日文文件名）；假名不分平片。
+  // voice：假名用哪种声音。GENKI 原声在 audio/kana/，AI 声音在 audio/voices/<声音>/，文件名一样
+  function audioFile(text, kind = 'kana', voice = 'genki') {
     let key = String(text);
+    let dir = `audio/${kind}`;
     if (kind === 'kana') {
       key = toHiragana(key);
       key = SAME_SOUND[key] || key;
+      if (VOICES.includes(voice)) dir = `audio/voices/${voice}`;
     }
-    return `audio/${kind}/${[...key].map(ch => ch.codePointAt(0).toString(16)).join('-')}.mp3`;
+    return `${dir}/${[...key].map(ch => ch.codePointAt(0).toString(16)).join('-')}.mp3`;
   }
 
   // 要生成的全部音频：每个假名（去掉共用的）+ 每个例词（带意思，让合成的语调更自然）
@@ -677,7 +684,7 @@
     return lang === 'en' ? TEXT.en : TEXT.zh;
   }
 
-  const api = { toKatakana, toHiragana, chart, buildPool, createQuiz, current, press, nextRound, detail, audioFile, audioList, text };
+  const api = { toKatakana, toHiragana, chart, buildPool, createQuiz, current, press, nextRound, detail, audioFile, audioList, text, VOICES };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Kana = api;
 })(typeof window !== 'undefined' ? window : globalThis);

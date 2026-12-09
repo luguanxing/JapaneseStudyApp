@@ -5,6 +5,7 @@ import functools
 import http.server
 import pathlib
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -306,7 +307,7 @@ def check_play_rate(browser, p, url):
 
 
 def check_settings(browser, p, base):
-    """首页右上角的齿轮 → 设置：两行（风格、语言）；点「‹」或往右滑（浏览器的后退）回首页。
+    """首页右上角的齿轮 → 设置：三行（风格、语言、声音）；点「‹」或往右滑（浏览器的后退）回首页。
     语言选 English：设置、首页、点进去的五十音都变英文。最窄的 iPhone（SE）上，每种风格的英文大标题和齿轮也挤得下一行"""
     context = browser.new_context(**p.devices['iPhone 13'])
     page = context.new_page()
@@ -322,12 +323,12 @@ def check_settings(browser, p, base):
     page.click('#open-settings')
     expect(home).to_be_hidden()
     expect(page.locator('#settings h1')).to_have_text('设置')
-    expect(page.locator('#settings .row:visible .label')).to_have_text(['风格', '语言'])  # 第三行「App 图标」只在 iPhone App 里有
+    expect(page.locator('#settings .row:visible .label')).to_have_text(['风格', '语言', '声音'])  # 「App 图标」只在 iPhone App 里有
     expect(page.locator('#style-value')).to_have_text('默认')
     expect(page.locator('#lang-value')).to_have_text('中文')
     page.select_option('#lang', 'en')
     expect(page.locator('#settings h1')).to_have_text('Settings')
-    expect(page.locator('#settings .row:visible .label')).to_have_text(['Style', 'Language'])
+    expect(page.locator('#settings .row:visible .label')).to_have_text(['Style', 'Language', 'Voice'])
     expect(page.locator('#lang-value')).to_have_text('English')
     page.go_back()  # iPhone 上从左边往右滑
     expect(home).to_be_visible()
@@ -389,7 +390,7 @@ def check_app_icon(browser, p, base):
     page.goto(f'{base}/index.html', wait_until='domcontentloaded')
     page.click('#open-settings')
     expect(page.locator('#icon-row')).to_be_hidden()
-    expect(page.locator('#settings .row:visible')).to_have_count(2)
+    expect(page.locator('#settings .row:visible')).to_have_count(3)  # 风格、语言、声音
     expect(page.locator('.app-icon')).to_have_count(0)
     context.close()
 
@@ -402,11 +403,13 @@ def check_app_icon(browser, p, base):
     page.goto(f'{base}/index.html', wait_until='domcontentloaded')
     page.click('#open-settings')
     rows = page.locator('#settings .group > .row')
-    expect(page.locator('#settings .group > .row:visible .label')).to_have_text(['风格', '语言', 'App 图标'])
+    expect(page.locator('#settings .group > .row:visible .label')).to_have_text(['风格', '语言', 'App 图标', '声音'])
     expect(page.locator('#settings .group')).to_have_count(1)  # 只有一张卡片
-    card, above, row = page.locator('#settings .group').bounding_box(), rows.nth(1).bounding_box(), page.locator('#icon-row').bounding_box()
+    card, above, row, below = (page.locator('#settings .group').bounding_box(), rows.nth(1).bounding_box(),
+                               page.locator('#icon-row').bounding_box(), rows.nth(3).bounding_box())
     assert abs(row['y'] - above['y'] - above['height']) < 1.5, ('紧挨着「语言」那一行', above, row)
-    assert abs(card['y'] + card['height'] - row['y'] - row['height']) < 2, ('在卡片里，是最后一行', card, row)
+    assert abs(below['y'] - row['y'] - row['height']) < 1.5, ('下面紧挨着「声音」那一行', row, below)
+    assert card['y'] <= row['y'] and row['y'] + row['height'] < card['y'] + card['height'], ('在卡片里', card, row)
     expect(page.locator('#icon-value')).to_have_attribute('src', 'icons/default.png')
     page.wait_for_function("document.querySelector('#icon-value').naturalWidth === 180")
     value = page.locator('#icon-value').bounding_box()
@@ -444,7 +447,7 @@ def check_app_icon(browser, p, base):
     page.go_back()  # iPhone 上从左边往右滑
     expect(page.locator('#settings')).to_be_visible()
     page.select_option('#lang', 'en')
-    expect(page.locator('#settings .group > .row:visible .label')).to_have_text(['Style', 'Language', 'App Icon'])
+    expect(page.locator('#settings .group > .row:visible .label')).to_have_text(['Style', 'Language', 'App Icon', 'Voice'])
     page.click('#open-icons')
     expect(page.locator('#icons h1')).to_have_text('App Icon')
     expect(page.locator('.app-icon[data-icon="torii"]')).to_have_attribute('aria-label', 'Torii')
@@ -477,6 +480,171 @@ def check_app_icon(browser, p, base):
         assert page.evaluate('document.documentElement.scrollWidth') <= page.viewport_size['width'], (style, '页面左右晃')
         page.click('#close-icons')
         expect(page.locator('#settings')).to_be_visible()
+    context.close()
+
+
+# 设置里「声音」的选项：值、中文名、英文名
+VOICES = {'genki': ('GENKI 原声', 'GENKI original'), 'female': ('温和女声', 'Gentle female'), 'male': ('标准男声', 'Standard male'),
+          'elder': ('老年男声', 'Elderly male'), 'anime': ('动漫女声', 'Anime girl'), 'child': ('小孩', 'Child')}
+
+# 记下每次 play() 的 <audio>（不拦着，照样放）
+KEEP_PLAYED = """
+window.__played = [];
+const keepPlay = HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play = function () { window.__played.push(this); return keepPlay.call(this); };
+"""
+
+# 一个元素里的字实际占多大（.label 是 flex: 1，盒子会撑到右边，字没那么宽）
+TEXT_BOX = """el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect();
+  return { x: b.x, y: b.y, width: b.width, height: b.height }; }"""
+
+# 这个网址的录音浏览器解得开吗：返回时长（秒），解不开是 -1
+AUDIO_DURATION = """src => new Promise(done => {
+  const a = new Audio();
+  a.onloadedmetadata = () => done(a.duration);
+  a.onerror = () => done(-1);
+  a.src = src;
+})"""
+
+
+def voice_audio(kana, voice):
+    """某个 AI 声音里假名的录音（独立按规则算）：和 GENKI 原声同名，放在 audio/voices/<声音>/"""
+    return kana_audio(kana).replace('audio/kana/', f'audio/voices/{voice}/')
+
+
+def last_played(page):
+    return page.evaluate('window.__played.length ? window.__played.at(-1).src : null')
+
+
+def route_web_build(context):
+    """网页版（node tools/make_artifact.js 打包到 build/artifact/）：那里有的用它（首页、五十音页、声音包），没有的用 app 里的"""
+    web = ROOT / 'build' / 'artifact'
+    def fulfill(route):
+        rel = route.request.url.split('/build/artifact/', 1)[1].split('?', 1)[0]
+        path = web / rel if (web / rel).is_file() else ROOT / rel
+        route.fulfill(path=str(path)) if path.is_file() else route.fulfill(status=404)
+    context.route(re.compile(r'.*/build/artifact/.*'), fulfill)
+
+
+def check_voice(browser, p, base):
+    """设置里的「声音」：卡片最后一行；选一种马上读一声「あ」，点进五十音以后点格子、「播放」都用这个声音的录音，录音浏览器解得开、不削波。
+    网页版每种声音一个包，放的是 data: 网址；<audio> 放不了 data: 时改用 Web Audio，照样出声（不会退成系统语音）。
+    最窄的 iPhone（SE）上、每种风格、中英文：这一行一行放得下，名字和选的声音不重叠，页面不左右晃"""
+    context = browser.new_context(**p.devices['iPhone 13'])
+    context.add_init_script(KEEP_PLAYED)
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+    page.click('#open-settings')
+    rows = page.locator('#settings .group > .row:visible')
+    expect(rows).to_have_count(3)
+    card, last, first = page.locator('#settings .group').bounding_box(), rows.nth(2).bounding_box(), rows.nth(0).bounding_box()
+    expect(rows.nth(2).locator('.label')).to_have_text('声音')
+    assert abs(card['y'] + card['height'] - last['y'] - last['height']) < 2, ('「声音」在卡片里，是最后一行', card, last)
+    assert abs(last['height'] - first['height']) < 1, ('和「风格」一样高', first, last)
+    expect(page.locator('#voice-value')).to_have_text('GENKI 原声')
+    assert page.evaluate('window.__played.length') == 0, '打开设置不该出声'
+    for voice, (zh, _) in VOICES.items():
+        page.select_option('#voice', voice)
+        expect(page.locator('#voice-value')).to_have_text(zh)
+        want = kana_audio('あ') if voice == 'genki' else voice_audio('あ', voice)
+        page.wait_for_function('n => window.__played.length === n', arg=list(VOICES).index(voice) + 1)
+        assert last_played(page).endswith(want), (voice, last_played(page))
+        assert page.evaluate(AUDIO_DURATION, want) > 0.2, (voice, '这一声「あ」的文件解不开')
+    page.select_option('#voice', 'female')
+    assert page.evaluate("localStorage.getItem('app:voice')") == 'female'
+    page.click('#close-settings')
+    page.click('a[data-page]')
+    expect(page).to_have_url(re.compile(r'gojuon\.html\?from=home&voice=female$'))
+    page.click('#chart .cell[data-kana="か"]')
+    page.wait_for_function("window.__played.length && window.__played.at(-1).src.includes('/audio/voices/female/')")
+    assert last_played(page).endswith(voice_audio('か', 'female')), last_played(page)
+    page.click('#play-all')
+    page.wait_for_function(f"window.__played.at(-1).src.endsWith('{voice_audio('あ', 'female')}')")
+    page.click('#play-all')
+    for voice in VOICES:  # 每种声音的 101 个录音浏览器都解得开；解出来不削波（采样碰到满刻度 ±1 就是破音）
+        if voice == 'genki':
+            continue
+        bad, clipped = page.evaluate("""async files => {
+          // 按录音本来的 44.1 kHz 解（不重采样）；浏览器解出来超过 ±1 的采样会截成 ±1，所以数碰到 ±1 的
+          const bad = [], clipped = [], ctx = new OfflineAudioContext(1, 1, 44100);
+          for (const f of files) {
+            const d = await new Promise(done => { const a = new Audio(); a.onloadedmetadata = () => done(a.duration); a.onerror = () => done(-1); a.src = f; });
+            if (!(d > 0.15 && d < 1.5)) { bad.push([f, d]); continue; }
+            const pcm = (await ctx.decodeAudioData(await (await fetch(f)).arrayBuffer())).getChannelData(0);
+            const full = pcm.filter(v => Math.abs(v) >= 1).length;
+            if (full) clipped.push([f, full]);
+          }
+          return [bad, clipped];
+        }""", [voice_audio(k, voice) for k in ALL_KANA])
+        assert not bad, (voice, bad)
+        assert not clipped, (voice, '削波（文件，碰到满刻度的采样数）', clipped)
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+    # 网页版：声音打成包，放的是 data: 网址
+    subprocess.run(['node', str(ROOT / 'tools' / 'make_artifact.js')], cwd=ROOT, check=True, capture_output=True)
+    context = browser.new_context(**p.devices['iPhone 13'])
+    context.add_init_script(KEEP_PLAYED)
+    route_web_build(context)
+    page = context.new_page()
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(f'{base}/build/artifact/gojuon.html?from=home&voice=child', wait_until='domcontentloaded')
+    page.wait_for_function('window.KANA_VOICES && window.KANA_VOICES.child')
+    page.click('#chart .cell[data-kana="か"]')
+    page.wait_for_function('window.__played.length > 0')
+    src = last_played(page)
+    assert src.startswith('data:audio/mpeg;base64,'), src[:60]
+    packed = page.evaluate(f"window.KANA_VOICES.child['{voice_audio('か', 'child')}']")
+    assert src == 'data:audio/mpeg;base64,' + packed
+    assert packed == __import__('base64').b64encode((ROOT / voice_audio('か', 'child')).read_bytes()).decode()
+    assert page.evaluate(AUDIO_DURATION, src) > 0.2
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+    # 网页版里 <audio> 放不了 data: 网址：改用 Web Audio 解开放，不退成系统语音
+    context = browser.new_context(**p.devices['iPhone 13'])
+    context.add_init_script(RECORD_PLAYBACK)
+    context.add_init_script("""
+window.__webAudio = [];
+const realStart = AudioBufferSourceNode.prototype.start;
+AudioBufferSourceNode.prototype.start = function (...args) { window.__webAudio.push(this.buffer.duration); return realStart.apply(this, args); };
+const refuse = HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play = function () {
+  return (this.src || '').startsWith('data:') ? Promise.reject(new DOMException('blocked', 'NotSupportedError')) : refuse.call(this);
+};
+""")
+    route_web_build(context)
+    page = context.new_page()
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(f'{base}/build/artifact/gojuon.html?voice=elder', wait_until='domcontentloaded')
+    page.wait_for_function('window.KANA_VOICES && window.KANA_VOICES.elder')
+    page.click('#chart .cell[data-kana="な"]')
+    page.wait_for_function('window.__webAudio.length > 0')
+    assert 0.2 < page.evaluate('window.__webAudio[0]') < 1.5, page.evaluate('window.__webAudio')
+    assert page.evaluate('window.__spoken') == []
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+    # 最窄的 iPhone 上：每种风格、中英文、每种声音的名字，这一行都放得下
+    context = browser.new_context(**p.devices['iPhone SE'])
+    page = context.new_page()
+    page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+    page.click('#open-settings')
+    row = page.locator('#settings .group > .row:visible').last
+    for lang in ['zh', 'en']:
+        page.select_option('#lang', lang)
+        for style in STYLES:
+            page.select_option('#style', style)
+            for voice, names in VOICES.items():
+                page.select_option('#voice', voice)
+                expect(page.locator('#voice-value')).to_have_text(names[lang == 'en'])
+                box, label, value = row.bounding_box(), row.locator('.label').evaluate(TEXT_BOX), page.locator('#voice-value').bounding_box()
+                assert box['height'] < 56 and label['height'] < 30 and value['height'] < 30, (lang, style, voice, '折成了两行', box, label, value)
+                assert label['x'] + label['width'] + 6 <= value['x'], (lang, style, voice, '名字和选的声音挤在一起', label, value)
+                assert value['x'] + value['width'] <= box['x'] + box['width'], (lang, style, voice, '选的声音出了卡片', value, box)
+            assert page.evaluate('document.documentElement.scrollWidth') <= page.viewport_size['width'], (lang, style, '页面左右晃')
     context.close()
 
 
@@ -753,6 +921,11 @@ def serve(root):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
+# 五十音表里全部 104 个平假名（清音、浊音・半浊音、拗音），检查每种 AI 声音的录音用
+ALL_KANA = (list('あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん'
+                 'がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ')
+            + [a + b for a in 'きしちにひみりぎじびぴ' for b in 'ゃゅょ'])
+
 # 平假名清音参考表（GENKI 写法），用来核对揭晓出来的读音
 BASIC = dict(t.split(':') for t in (
     'あ:a い:i う:u え:e お:o か:ka き:ki く:ku け:ke こ:ko さ:sa し:shi す:su せ:se そ:so '
@@ -944,6 +1117,7 @@ def main():
         check_play_rate(browser, p, url)
         check_settings(browser, p, url.rsplit('/', 1)[0])
         check_app_icon(browser, p, url.rsplit('/', 1)[0])
+        check_voice(browser, p, url.rsplit('/', 1)[0])
         check_strokes(browser, p, url.rsplit('/', 1)[0])
         check_quiz_detail(browser, p, url.rsplit('/', 1)[0])
         check_quiz_mark(browser, p, url.rsplit('/', 1)[0])

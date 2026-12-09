@@ -207,6 +207,23 @@ test('音频文件名：读音相同的 を・ぢ・づ 直接用 お・じ・�
   assert.equal(Kana.audioFile('ヅ'), Kana.audioFile('ず'));
 });
 
+test('设置里能选的 AI 声音：温和女声、标准男声、老年男声、动漫女声、小孩', () => {
+  assert.deepEqual(Kana.VOICES, ['female', 'male', 'elder', 'anime', 'child']);
+});
+
+test('AI 声音的音频放在 audio/voices/<声音>/，文件名和 GENKI 原声一样（を・ぢ・づ 也共用）', () => {
+  assert.equal(Kana.audioFile('あ', 'kana', 'female'), 'audio/voices/female/3042.mp3');
+  assert.equal(Kana.audioFile('キャ', 'kana', 'child'), 'audio/voices/child/304d-3083.mp3');
+  assert.equal(Kana.audioFile('を', 'kana', 'elder'), Kana.audioFile('お', 'kana', 'elder'));
+  assert.equal(Kana.audioFile('ヅ', 'kana', 'anime'), 'audio/voices/anime/305a.mp3');
+});
+
+test('声音是 genki、没写或不认识：还是 GENKI 原声；例词不分声音', () => {
+  assert.equal(Kana.audioFile('あ', 'kana', 'genki'), 'audio/kana/3042.mp3');
+  assert.equal(Kana.audioFile('あ', 'kana', 'robot'), 'audio/kana/3042.mp3');
+  assert.equal(Kana.audioFile('アイス', 'word', 'female'), 'audio/word/30a2-30a4-30b9.mp3');
+});
+
 test('要生成的音频清单：101 个假名 + 每个例词，文件名不重复', () => {
   const list = Kana.audioList();
   assert.equal(list.filter(a => a.kind === 'kana').length, 101);
@@ -223,6 +240,14 @@ const missingAudio = kind => Kana.audioList()
 
 test('101 个假名的音频都在（缺了就运行 tools/slice_genki.py）', () => {
   assert.deepEqual(missingAudio('kana'), []);
+});
+
+test('每种 AI 声音里 101 个假名的音频都在（缺了就运行 tools/make_voices.py）', () => {
+  const kana = Kana.audioList().filter(a => a.kind === 'kana').map(a => a.text);
+  for (const voice of Kana.VOICES) {
+    const missing = kana.filter(k => !fs.existsSync(path.join(__dirname, '..', Kana.audioFile(k, 'kana', voice))));
+    assert.deepEqual(missing, [], voice);
+  }
 });
 
 test('例词的音频都在（缺了就运行 tools/make_audio.py）', { todo: '等 Gemini 语音额度恢复后生成；在那之前例词用系统语音' }, () => {

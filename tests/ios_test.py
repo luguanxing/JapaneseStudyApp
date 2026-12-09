@@ -104,6 +104,13 @@ def check(ipa):
         cwd=APP, capture_output=True, text=True, check=True).stdout)
     missing = sorted({it['file'] for it in plan if it['file'].startswith('audio/kana/')} - {n[len(web):] for n in names})
     assert not missing, missing
+    # 设置里「声音」的每种 AI 声音：101 个假名一个不缺，文件名和 GENKI 原声一样
+    voices = json.loads(subprocess.run(['node', '-e', "process.stdout.write(JSON.stringify(require('./kana.js').VOICES))"],
+                                       cwd=APP, capture_output=True, text=True, check=True).stdout)
+    kana_files = {it['file'].rsplit('/', 1)[1] for it in plan if it['file'].startswith('audio/kana/')}
+    for voice in voices:
+        have = {n.rsplit('/', 1)[1] for n in names if n.startswith(f'{web}audio/voices/{voice}/') and n.endswith('.mp3')}
+        assert have == kana_files, (voice, sorted(kana_files - have), sorted(have - kana_files))
     assert not [n for n in names if n.endswith('.DS_Store')]
 
     # 每个文件都得人人能读：手机上 App 读不了 index.html，打开就是一片白（模拟器里用的是 Mac 自己的账号，看不出来）

@@ -30,8 +30,8 @@ The modules finished so far. New ones are added as my studies progress.
 
 ### 首页 Home
 
-打开 App 先看到「日语学习」首页，每个模块一个图标。右上角的齿轮打开「设置」，像 iPhone 的设置一样两行：风格、语言，点一行弹出选项。选了马上生效，点进去的模块也跟着换，选过的会记住。点左上角的「‹」或从屏幕左边往右滑，回到首页。<br>
-The app opens on a home screen with one icon per module. The gear at the top right opens Settings, laid out like the iPhone's Settings app with two rows, Style and Language; tap a row to pick from a menu. Changes apply at once, carry into every module and are remembered. Tap ‹ at the top left or swipe in from the left edge to go back.
+打开 App 先看到「日语学习」首页，每个模块一个图标。右上角的齿轮打开「设置」，像 iPhone 的设置一样一张卡片：风格、语言、声音（iPhone App 里还有 App 图标），点一行弹出选项。选了马上生效，点进去的模块也跟着换，选过的会记住。点左上角的「‹」或从屏幕左边往右滑，回到首页。<br>
+The app opens on a home screen with one icon per module. The gear at the top right opens Settings, laid out like the iPhone's Settings app in one card: Style, Language and Voice (plus App Icon in the iPhone app); tap a row to pick from a menu. Changes apply at once, carry into every module and are remembered. Tap ‹ at the top left or swipe in from the left edge to go back.
 
 - **风格 Style**：换整个 App 的样子，首页的图标也跟着换。一共八款：默认（暖色纸张）、苹果（iOS 26 的液态玻璃）、Facebook、Twitter、Spotify、Duolingo、Instagram、Apple Music。除了 Spotify 只有深色，其余都跟着手机切换浅色 / 深色。<br>
   Changes the look of the whole app, home-screen tiles included. There are eight styles: Default (warm paper), Apple (iOS 26 Liquid Glass), Facebook, Twitter, Spotify, Duolingo, Instagram and Apple Music. All but Spotify, which is dark only, follow the phone's light / dark setting.
@@ -39,12 +39,14 @@ The app opens on a home screen with one icon per module. The gear at the top rig
   Chinese or English.
 - **App 图标 App Icon**（只在 iPhone App 里，是设置里的第三行）：右边显示现在用的图标，点进去换手机主屏幕上的 App 图标。一共 12 款，点一下就换，现在用的那款打勾。每换一次，iOS 都会弹一个框说图标已更改。<br>
   (iPhone app only, the third row in Settings) Shows the icon in use; tap it to change the app's icon on the home screen. There are 12 to choose from: tap one to switch, and the one in use is ticked. iOS shows a short notice each time.
+- **声音 Voice**：假名用哪个声音读，五十音里点格子、播放、详情、随机测试都跟着换。默认是 GENKI 原声，另外有五种 AI 声音：温和女声、标准男声、老年男声、动漫女声、小孩。选好马上读一声「あ」。AI 声音用 ElevenLabs 生成（[tools/make_voices.py](tools/make_voices.py)），每个假名都让 Gemini 不看答案听写过，听错的重新生成。例词还是系统语音。<br>
+  Which voice reads the kana; tapping a cell, Play, the detail page and the quiz all follow it. The default is the GENKI recording, and there are five AI voices: gentle female, standard male, elderly male, anime girl and child. Picking one plays あ right away. The AI voices were made with ElevenLabs ([tools/make_voices.py](tools/make_voices.py)); every kana was checked by a blind Gemini transcription and remade if misheard. Example words still use the system voice.
 
 <p>
   <img src="docs/screenshots/home.png" width="540" alt="首页和设置 · Home and Settings">
 </p>
 
-左：首页 Left: Home · 右：设置（第三行 App 图标只在 iPhone App 里有）Right: Settings (the third row, App Icon, is in the iPhone app only)
+左：首页 Left: Home · 右：设置（App 图标那一行只在 iPhone App 里有）Right: Settings (the App Icon row is in the iPhone app only)
 
 <p>
   <img src="docs/screenshots/styles.png" alt="八种风格的五十音表 · The kana chart in all eight styles">
@@ -77,9 +79,9 @@ The kana from GENKI: basic, voiced and contracted sounds, 104 in all. Switch bet
 
 | 内容 | 为什么不上传 | 需要时怎么办 |
 |---|---|---|
-| `audio/`：从 GENKI 教材音频切出来的假名录音，以及本地生成的例词音频 | GENKI 录音有版权，只给自己学习用 | 用自己的 GENKI I 音频运行 `tools/slice_genki.py`（需要 ffmpeg，音频文件夹见脚本里的 `SRC`）。没有录音时，App 自动改用 iPhone 的日语系统语音 |
+| `audio/`：从 GENKI 教材音频切出来的假名录音，本地生成的例词音频，以及设置里「声音」的五种 AI 声音（`audio/voices/`） | GENKI 录音有版权，只给自己学习用；AI 声音也放在这个文件夹里，一起不上传 | 用自己的 GENKI I 音频运行 `tools/slice_genki.py`（需要 ffmpeg，音频文件夹见脚本里的 `SRC`）；AI 声音运行 `tools/make_voices.py`。没有录音时，App 自动改用 iPhone 的日语系统语音 |
 | `*.ipa` 安装包 | 构建产物，而且会把本机的 `audio/` 一起打包进去 | 运行 `ios/make_ipa.sh` 自己打 |
-| `keys.env` 等密钥文件、`.claude/settings.local.json`、Xcode 的 `xcuserdata/` | 私密或本机自己的设置 | 生成例词音频的 `tools/make_audio.py` 要用自己的 `GOOGLE_API_KEY` |
+| `keys.env` 等密钥文件、`.claude/settings.local.json`、Xcode 的 `xcuserdata/` | 私密或本机自己的设置 | 生成例词音频的 `tools/make_audio.py` 要用自己的 `GOOGLE_API_KEY`；生成 AI 声音的 `tools/make_voices.py` 要 `ELEVENLABS_API_KEY`（生成）和 `OPENROUTER_API_KEY`（Gemini 听写核对） |
 
 ## 自己运行 Run it yourself
 
@@ -100,7 +102,7 @@ python3 -m http.server 8000
 **测试**（需要 Node.js 22 以上）：
 
 ```sh
-node --test --test-skip-pattern '的音频都在'   # 没有 audio/ 时，跳过检查录音的两项
+node --test --test-skip-pattern '的音频都在'   # 没有 audio/ 时，跳过检查录音的三项
 node --test                                   # 有 audio/ 时跑全部
 python3 tests/ios_test.py                     # 打一个 IPA，检查里面的内容（需要 audio/）
 python3 tests/smoke_test.py                   # 用 WebKit 把页面点一遍（需要 pip install playwright && playwright install webkit）
@@ -114,3 +116,4 @@ python3 tests/smoke_test.py                   # 用 WebKit 把页面点一遍（
 - App 图标 App icons：除了默认的红底「あ」，其余 11 款是作者用 AI 生成的图，用 [tools/make_icons.py](tools/make_icons.py) 做成主屏幕图标
 - 风格 Styles：配色参考开源（MIT）的 DESIGN.md 合集 [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)、[Meliwat/awesome-ios-design-md](https://github.com/Meliwat/awesome-ios-design-md)，苹果的玻璃效果参考 [Liquid Glass UI](https://liquidglass.onemorethink.dev)。Apple、Apple Music、Facebook、Instagram、Twitter、Spotify、Duolingo 是各自公司的商标；这几款只是仿照它们的配色，不是官方主题，也没有用它们的字体和图标
 - 假名录音来自 GENKI I（第 3 版）教材音频，版权归 The Japan Times Publishing，不在本仓库里
+- AI 声音 AI voices：用 [ElevenLabs](https://elevenlabs.io/) 的 eleven_v3 生成，五种声音是 ElevenLabs 声音库里的 Kyoko、Kenzo、Jun、Hina、Koume；生成的录音不在本仓库里

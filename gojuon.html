@@ -555,8 +555,25 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* 无痕模式等存不了，不影响使用 */ }
   }
 
-  // ---- 读音：假名放 GENKI 原声（audio/kana），例词暂时用系统语音 ----
+  // ---- 读音：假名放 GENKI 原声（audio/kana），或者首页设置里选的 AI 声音（网址带 voice=…，audio/voices/<声音>/）；
+  //      例词暂时用系统语音 ----
   const WORD_AUDIO_READY = false; // 例词音频（audio/word）生成完以后改成 true
+  const VOICE = (v => (Kana.VOICES.includes(v) ? v : 'genki'))(new URLSearchParams(location.search).get('voice'));
+  // 网页版（tools/make_artifact.js 打包时）改成 true：网页版一个链接最多放 511 个文件，AI 声音五百多个文件放不下，
+  // 每种声音打成一个 audio/voices/<声音>.js（每个文件的 base64），打开页面时载进来
+  const VOICE_PACKS = false;
+  if (VOICE_PACKS && VOICE !== 'genki') {
+    const pack = document.createElement('script');
+    pack.src = `audio/voices/${VOICE}.js`;
+    document.head.append(pack);
+  }
+  // 一个假名的录音：App 里是一个个文件；网页版是包里的 base64，包还没载完就先放 GENKI 原声
+  function kanaAudio(kana) {
+    const file = Kana.audioFile(kana, 'kana', VOICE);
+    if (!VOICE_PACKS || VOICE === 'genki') return file;
+    const pack = window.KANA_VOICES && window.KANA_VOICES[VOICE];
+    return pack && pack[file] ? `data:audio/mpeg;base64,${pack[file]}` : Kana.audioFile(kana);
+  }
   let actx = null;    // Web Audio：<audio> 放不了时的备用
   let playing = null; // 正在放的 <audio> 或 Web Audio 节点
   let playId = 0;     // 每点一次加一，旧的回调看到号码变了就不再动作
@@ -582,9 +599,14 @@
     if (!actx) throw new Error('没有 Web Audio');
     let buffer = buffers.get(path);
     if (!buffer) {
-      const res = await fetch(path);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.arrayBuffer();
+      let data;
+      if (path.startsWith('data:')) { // 网页版的 AI 声音：base64 直接解开，不走 fetch
+        data = Uint8Array.from(atob(path.slice(path.indexOf(',') + 1)), ch => ch.charCodeAt(0)).buffer;
+      } else {
+        const res = await fetch(path);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        data = await res.arrayBuffer();
+      }
       buffer = await new Promise((ok, fail) => actx.decodeAudioData(data, ok, fail));
       buffers.set(path, buffer);
     }
@@ -616,7 +638,7 @@
   }
 
   function playKana(kana) {
-    playFile(Kana.audioFile(kana), kana);
+    playFile(kanaAudio(kana), kana);
   }
 
   function playWord(word) {
@@ -726,7 +748,7 @@
     if (!cell) return stopReading(); // 读完了
     readAt = i;
     showReading();
-    playFile(Kana.audioFile(cell.dataset.kana), cell.dataset.kana, {
+    playFile(kanaAudio(cell.dataset.kana), cell.dataset.kana, {
       el: readAudio,
       rate: settings.rate,
       done: () => { readTimer = setTimeout(() => readFrom(i + 1), READ_GAP / settings.rate); },

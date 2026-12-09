@@ -66,10 +66,12 @@ function choose(home, id, value) {
   home.one(`#${id}`).value = value;
   home.one(`#${id}`).fire('change');
 }
-const ZH = { title: '日语学习', gojuon: '五十音学习', settings: '设置', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果', icon: 'App 图标' };
-const EN = { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple', icon: 'App Icon' };
-const ZH_LABELS = { settings: '设置', back: '返回', style: '风格', lang: '语言', icon: 'App 图标' };
-const EN_LABELS = { settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language', icon: 'App Icon' };
+const ZH = { title: '日语学习', gojuon: '五十音学习', settings: '设置', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果', icon: 'App 图标',
+  voice: '声音', voiceGenki: 'GENKI 原声', voiceFemale: '温和女声', voiceMale: '标准男声', voiceElder: '老年男声', voiceAnime: '动漫女声', voiceChild: '小孩' };
+const EN = { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple', icon: 'App Icon',
+  voice: 'Voice', voiceGenki: 'GENKI original', voiceFemale: 'Gentle female', voiceMale: 'Standard male', voiceElder: 'Elderly male', voiceAnime: 'Anime girl', voiceChild: 'Child' };
+const ZH_LABELS = { settings: '设置', back: '返回', style: '风格', lang: '语言', icon: 'App 图标', voice: '声音' };
+const EN_LABELS = { settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language', icon: 'App Icon', voice: 'Voice' };
 
 const homeScreen = () => /<main id="home">([\s\S]*?)<\/main>/.exec(read('index.html'));
 const settingsScreen = () => /<main id="settings" hidden>([\s\S]*?)<\/main>/.exec(read('index.html'));
@@ -81,13 +83,13 @@ test('首页最上面一行：左边大标题「日语学习」，右边只有�
   assert.doesNotMatch(home[1], /<select|data-lang/);
 });
 
-test('设置是另一屏，一开始藏着：左上角「‹」，标题「设置」，下面两行：风格、语言（iPhone App 里还有第三行「App 图标」，见 icons.test.js）', () => {
+test('设置是另一屏，一开始藏着：左上角「‹」，标题「设置」，下面几行：风格、语言、声音（iPhone App 里语言下面还有「App 图标」，见 icons.test.js；声音见 voice.test.js）', () => {
   const settings = settingsScreen();
   assert.ok(settings, '设置那一屏是 <main id="settings" hidden>');
   assert.match(settings[1], /^\s*<button type="button" class="back" id="close-settings" aria-label="返回" data-t-label="back">/);
   assert.match(settings[1], /<h1 data-t="settings">设置<\/h1>/);
   const rows = [...settings[1].matchAll(/<li class="row">([\s\S]*?)<\/li>/g)].map(m => m[1]);
-  assert.equal(rows.length, 2);
+  assert.equal(rows.length, 3);
   // 每行：左边名字，右边现在选的（脚本填）和上下小箭头；整行盖着一个看不见的下拉框，点哪儿都弹出系统的选项菜单
   for (const [row, key, name] of [[rows[0], 'style', '风格'], [rows[1], 'lang', '语言']]) {
     assert.match(row, new RegExp(`<span class="label" data-t="${key}" aria-hidden="true">${name}</span>`));

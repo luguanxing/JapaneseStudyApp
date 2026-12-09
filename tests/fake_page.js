@@ -65,10 +65,13 @@ function fakeDocument(html) {
   };
 
   let title = '';
+  const appended = []; // 脚本往 <head> 里加的元素（网页版载声音包的 <script src="audio/voices/…js">）
   const listeners = {}; // 整个页面上的事件（按键）：document.fire('keydown', { key: ' ' }) 就是在电脑上按了一下空格
   const document = {
     documentElement: Object.assign(makeElement('html'), { scrollHeight: 2000 }),
     body: makeElement('body'),
+    head: { append: (...els) => appended.push(...els) },
+    createElement: name => makeElement(name),
     querySelector: one,
     querySelectorAll: all,
     getElementById: id => one('#' + id),
@@ -77,7 +80,7 @@ function fakeDocument(html) {
     get title() { return title; },
     set title(v) { title = String(v); written.push(['document', 'title', title]); },
   };
-  return { document, written, marked, one, screen };
+  return { document, written, marked, one, screen, appended };
 }
 
 // 按页面里的顺序跑脚本：<script src="…"> 读同目录的文件，其余是写在页面里的
@@ -95,10 +98,11 @@ function fakeStorage(store) {
   return { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
 }
 
-// 打开五十音页，什么都不点。search：网址 ? 后面那段（比如 '?from=home&lang=en'）；saved：页面存在手机里的设置
-function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) {
-  const html = fs.readFileSync(path.join(APP, 'gojuon.html'), 'utf8');
-  const { document, written, marked, one, screen } = fakeDocument(html);
+// 打开五十音页，什么都不点。search：网址 ? 后面那段（比如 '?from=home&lang=en'）；saved：页面存在手机里的设置；
+// html：换成别的页面内容（比如 tools/make_artifact.js 做的网页版）。返回的 appended 是脚本往 <head> 里加的元素，
+// run(代码) 在这个页面里跑一段代码（比如声音包载完了）
+function loadPage({ search = '', saved = { dakuten: true, youon: true }, html = fs.readFileSync(path.join(APP, 'gojuon.html'), 'utf8') } = {}) {
+  const { document, written, marked, one, screen, appended } = fakeDocument(html);
   const store = { 'gojuon:v1': JSON.stringify(saved) }; // 页面存进 localStorage 的东西
   const plays = []; // 放过的音频文件，按顺序
   const players = []; // 每次放用的 <audio>：players.at(-1).onended() 就是这个音放完了
@@ -110,7 +114,7 @@ function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) 
     play() { plays.push(this.src); players.push(this); return Promise.resolve(); }
     pause() {}
   }
-  runScripts(html, {
+  const sandbox = {
     document, Audio, URLSearchParams, setTimeout, clearTimeout, console,
     location: { search, href: `file:///app/gojuon.html${search}`, replace() {} },
     history: { length: 2, back() {} },
@@ -122,8 +126,10 @@ function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) 
     scrollTo(x, y) { scrolls.push(typeof x === 'object' ? x.top : y); },
     addEventListener(type, fn) { if (type === 'scroll') onScroll.push(fn); },
     Element: function Element() {}, // 没有 animate：笔顺直接显示写好的字
-  }, 'gojuon.html');
-  return { written, marked, one, document, store, plays, players, scrolls, moveTo };
+  };
+  runScripts(html, sandbox, 'gojuon.html');
+  const run = code => vm.runInContext(code, sandbox);
+  return { written, marked, one, document, store, plays, players, scrolls, moveTo, appended, run };
 }
 
 // 点五十音表里的东西：假的点击目标。脚本问 closest(选择器) 时，只有问到 sel 这一种才给 el
@@ -185,16 +191,24 @@ function runPage(options) {
   return { written, marked, kanaList, document };
 }
 
-// stored：上次在设置里选的语言，style：上次选的风格（都是 localStorage 里存的）；返回的 store 是脚本存进去的东西。
+// stored：上次在设置里选的语言，style：上次选的风格，voice：上次选的声音（都是 localStorage 里存的）；返回的 store 是脚本存进去的东西，
+// plays 是页面放过的音频（设置里选了声音，马上读一声「あ」）。
 // state：这一页在浏览器历史里记的东西（在设置里刷新了页面就是 { view: 'settings' }）；noHistory：记不了历史（pushState 报错）。
 // appIcon：在 iPhone App 里打开，App 给页面开的换图标的口子（window.webkit.messageHandlers.appIcon）；不给就是网页版。
 // 返回的 history 是假的浏览器历史：entries 是记过的每一笔，back() 就是 iPhone 上从左边往右滑、浏览器的后退
-function openHome({ stored, style, state = null, noHistory = false, appIcon } = {}) {
+function openHome({ stored, style, voice, state = null, noHistory = false, appIcon } = {}) {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   const { document, written, marked, one } = fakeDocument(html);
   const store = {};
   if (stored) store['app:lang'] = stored;
   if (style) store['app:style'] = style;
+  if (voice) store['app:voice'] = voice;
+  const plays = [];
+  class Audio {
+    constructor(src) { this.src = src; }
+    play() { plays.push(this.src); return Promise.resolve(); }
+    pause() {}
+  }
   const popstate = [];
   const entries = state ? [null, state] : [null]; // 在设置里刷新的话，前一笔是首页
   let at = entries.length - 1;
@@ -214,11 +228,11 @@ function openHome({ stored, style, state = null, noHistory = false, appIcon } = 
     },
   };
   runScripts(html, {
-    document, history, localStorage: fakeStorage(store),
+    document, history, Audio, localStorage: fakeStorage(store),
     addEventListener(type, fn) { if (type === 'popstate') popstate.push(fn); },
     ...(appIcon && { webkit: { messageHandlers: { appIcon } } }),
   }, 'index.html');
-  return { document, written, marked, one, store, history };
+  return { document, written, marked, one, store, history, plays };
 }
 
 module.exports = { runPage, loadPage, openHome, tapCell, tapInfo, tapQuiz };

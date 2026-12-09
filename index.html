@@ -172,6 +172,19 @@
       <svg class="chevron" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5"/></svg>
       <button type="button" class="row-tap" id="open-icons" aria-label="App 图标" data-t-label="icon"></button>
     </li>
+    <li class="row">
+      <span class="label" data-t="voice" aria-hidden="true">声音</span>
+      <span class="value" id="voice-value" aria-hidden="true"></span>
+      <svg class="updown" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6 5 3l3 3M2 10l3 3 3-3"/></svg>
+      <select id="voice" aria-label="声音" data-t-label="voice">
+        <option value="genki" data-t="voiceGenki">GENKI 原声</option>
+        <option value="female" data-t="voiceFemale">温和女声</option>
+        <option value="male" data-t="voiceMale">标准男声</option>
+        <option value="elder" data-t="voiceElder">老年男声</option>
+        <option value="anime" data-t="voiceAnime">动漫女声</option>
+        <option value="child" data-t="voiceChild">小孩</option>
+      </select>
+    </li>
   </ul>
 </main>
 <main id="icons" hidden>
@@ -186,11 +199,14 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
 
 // 设置里的「风格」：整页马上换（html 标签上的 data-style），点进去的功能网址带上 style=…，也用这个风格。
 // 设置里的「语言」：首页、设置的字跟着换；点进去的功能网址带上 lang=en，也用英文。
+// 设置里的「声音」：假名读音用 GENKI 原声还是哪种 AI 声音；点进去的功能网址带上 voice=…。
 // 选过的都记在手机里，下次打开还是它
 (function () {
   const TEXT = {
-    zh: { title: '日语学习', gojuon: '五十音学习', settings: '设置', back: '返回', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果', icon: 'App 图标' },
-    en: { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple', icon: 'App Icon' },
+    zh: { title: '日语学习', gojuon: '五十音学习', settings: '设置', back: '返回', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果', icon: 'App 图标',
+      voice: '声音', voiceGenki: 'GENKI 原声', voiceFemale: '温和女声', voiceMale: '标准男声', voiceElder: '老年男声', voiceAnime: '动漫女声', voiceChild: '小孩' },
+    en: { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple', icon: 'App Icon',
+      voice: 'Voice', voiceGenki: 'GENKI original', voiceFemale: 'Gentle female', voiceMale: 'Standard male', voiceElder: 'Elderly male', voiceAnime: 'Anime girl', voiceChild: 'Child' },
   };
   // 「App 图标」里能换的图标，按这个顺序排（名字只给读屏念）。default 是 Info.plist 里的主图标（红底「あ」），
   // 其余每个都要在 ios/JapaneseStudy/Info.plist 的 CFBundleAlternateIcons 里登记，图在 ios/JapaneseStudy/icons/（tools/make_icons.py 做的）
@@ -200,15 +216,25 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
   };
   const BRANDS = { facebook: 'Facebook', twitter: 'Twitter', spotify: 'Spotify', duolingo: 'Duolingo', instagram: 'Instagram', applemusic: 'Apple Music' }; // 这几个名字不翻译
   const LANGS = { zh: '中文', en: 'English' }; // 语言名总用它自己的写法
+  // 「声音」能选的：genki 是 GENKI 原声，其余是 tools/make_voices.py 用 ElevenLabs 做的 AI 声音（和 kana.js 里的 VOICES 一样）
+  const VOICES = ['genki', 'female', 'male', 'elder', 'anime', 'child'];
   const KEY = 'app:lang';
   const STYLE_KEY = 'app:style';
+  const VOICE_KEY = 'app:voice';
   const $ = id => document.getElementById(id);
   const stylePicker = $('style');
   const langPicker = $('lang');
+  const voicePicker = $('voice');
   let lang = 'zh';
+  let voice = 'genki';
+  let sample = null; // 选了声音读一声「あ」用的 <audio>，一直用同一个
   function savedLang() {
     try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'zh'; } catch (e) { return 'zh'; }
   }
+  function savedVoice() {
+    try { const v = localStorage.getItem(VOICE_KEY); return VOICES.includes(v) ? v : 'genki'; } catch (e) { return 'genki'; }
+  }
+  const voiceName = v => TEXT[lang][`voice${v[0].toUpperCase()}${v.slice(1)}`];
   const currentStyle = () => document.documentElement.dataset.style || 'default'; // 页面最前面的脚本已经按上次选的换好了
   const styleName = style => BRANDS[style] || TEXT[lang][style === 'apple' ? 'styleApple' : 'styleDefault'];
   function show() {
@@ -219,10 +245,12 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
     const style = currentStyle();
     stylePicker.value = style;
     langPicker.value = lang;
+    voicePicker.value = voice;
     $('style-value').textContent = styleName(style);
     $('lang-value').textContent = LANGS[lang];
+    $('voice-value').textContent = voiceName(voice);
     document.querySelectorAll('a[data-page]').forEach(a => {
-      a.setAttribute('href', `${a.dataset.page}?from=home${lang === 'en' ? '&lang=en' : ''}${style === 'default' ? '' : `&style=${style}`}`);
+      a.setAttribute('href', `${a.dataset.page}?from=home${lang === 'en' ? '&lang=en' : ''}${style === 'default' ? '' : `&style=${style}`}${voice === 'genki' ? '' : `&voice=${voice}`}`);
     });
     showIcons();
   }
@@ -290,7 +318,17 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
     try { localStorage.setItem(KEY, lang); } catch (e) { /* 存不了就只管这一次 */ }
     show();
   });
+  voicePicker.addEventListener('change', () => {
+    voice = VOICES.includes(voicePicker.value) ? voicePicker.value : 'genki';
+    try { localStorage.setItem(VOICE_KEY, voice); } catch (e) { /* 存不了就只管这一次 */ }
+    show();
+    // 马上用这个声音读一声「あ」，听听是什么样（就是五十音页里「あ」用的那个文件）
+    if (!sample) sample = new Audio();
+    sample.src = voice === 'genki' ? 'audio/kana/3042.mp3' : `audio/voices/${voice}/3042.mp3`;
+    sample.play().catch(() => { /* 放不出来就算了 */ });
+  });
   lang = savedLang();
+  voice = savedVoice();
   show();
   showScreen(savedScreen()); // 在设置（或「App 图标」）里刷新了页面：还停在那一屏
 })();

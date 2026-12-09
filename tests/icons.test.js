@@ -62,8 +62,9 @@ test('设置里「风格」「语言」下面是第三行「App 图标」，在�
   const settings = /<main id="settings" hidden>([\s\S]*?)<\/main>/.exec(read('index.html'))[1];
   const rows = /<ul class="group">([\s\S]*?)<\/ul>\s*$/.exec(settings);
   assert.ok(rows, '设置这一屏只有一张卡片（ul.group），放在最后');
-  const third = /<li class="row" id="icon-row" hidden>([\s\S]*?)<\/li>\s*$/.exec(rows[1]);
-  assert.ok(third, '「App 图标」是卡片里最后一行');
+  const lis = [...rows[1].matchAll(/<li\b[^>]*>/g)].map(m => m[0]);
+  assert.equal(lis[2], '<li class="row" id="icon-row" hidden>', '「App 图标」是卡片里第三行（第四行是「声音」，见 voice.test.js）');
+  const third = /<li class="row" id="icon-row" hidden>([\s\S]*?)<\/li>/.exec(rows[1]);
   // 和上面两行一样：左边名字，右边现在用的图标（脚本填）和一个「›」；整行盖着一个看不见的按钮，点哪儿都进「App 图标」那一屏
   assert.match(third[1], /^\s*<span class="label" data-t="icon" aria-hidden="true">App 图标<\/span>\s*<img class="icon-value" id="icon-value" alt="" hidden>\s*<svg class="chevron"[^>]*aria-hidden="true">[\s\S]*?<\/svg>\s*<button type="button" class="row-tap" id="open-icons" aria-label="App 图标" data-t-label="icon"><\/button>\s*$/);
 });

@@ -243,7 +243,7 @@
   .card {
     position: relative;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    --top: 44px; --size: clamp(112px, 34vw, 168px); /* 上面的留白、大字的大小 */
+    --top: 44px; --size: clamp(112px, 34vw, 168px); --ans: 122px; /* 上面的留白、大字的大小、揭晓后答案区的高（见「过标记内容」） */
     min-height: 320px; min-height: clamp(280px, 48svh, 460px);
     padding: var(--top) 16px 20px;
     border: 1px solid var(--line); border-radius: 24px; background: var(--card); box-shadow: var(--shadow);
@@ -283,21 +283,21 @@
   .primary {
     display: block; width: 100%; margin-top: 14px; padding: 16px;
     border: 0; border-radius: 16px; background: var(--accent); color: var(--accent-ink);
-    font-size: 18px; font-weight: 600;
+    font-size: 18px; font-weight: 600; line-height: 24px; /* 一共 56px 高，中文英文一样 */
   }
   .primary:active { transform: scale(.98); }
-  /* 一轮做完时，「再来一轮」上面的「过标记内容」；没有标记就变灰、点不了。
-     它占 56px：字卡的下沿往上收，让出地方，「再来一轮」不往下挪（屏幕矮、收不了那么多时才挪一点）；
-     大字也留在原来的高度：平时是居中的，这时改成从上往下排，上面留出居中时的空（190px = 答案区、留白、边框） */
-  .primary.review {
-    height: 46px; padding-block: 0; border: 1px solid var(--accent);
-    background: var(--accent-soft); color: var(--ink); box-shadow: none; font-size: 16px;
-  }
-  .primary.review:disabled { border-color: transparent; background: var(--line); color: var(--muted); transform: none; cursor: default; }
-  .primary.review:not([hidden]) + .primary { margin-top: 10px; }
+  /* 一轮做完时，「再来一轮」上面的「过标记内容」：和「再来一轮」一样的按钮、一样大，中间空 16px，免得点错；没有标记就变灰、点不了。
+     它连同空隙占 72px：字卡的下沿往上收这么多，「再来一轮」不挪（屏幕矮、收不了那么多时才往下挪一点）。
+     字卡里改成从上往下排：大字上面留出平时居中时的空（190px = 答案区、留白、边框）；地方不够就少留一点，大字往上让。
+     --ans 是揭晓后答案区的高（读音、小字、三个按钮），小字有两行（ぢ・づ・を）时高一些；34px = 答案区上面的 20 + 下面的 12 + 边框 */
+  .primary.review:disabled { background: var(--line); color: var(--muted); box-shadow: none; transform: none; cursor: default; }
+  .primary.review:not([hidden]) + .primary { margin-top: 16px; }
+  .card:has(.sub > div + div) { --ans: 143px; }
   .card:has(+ .review:not([hidden])) {
-    justify-content: flex-start; min-height: calc(clamp(280px, 48svh, 460px) - 56px); padding-bottom: 14px;
-    padding-top: calc(var(--top) + max(0px, clamp(280px, 48svh, 460px) - var(--top) - var(--size) - 190px) / 2);
+    justify-content: flex-start; min-height: calc(clamp(280px, 48svh, 460px) - 72px); padding-bottom: 12px;
+    padding-top: max(var(--top), min(
+      calc(var(--top) + max(0px, clamp(280px, 48svh, 460px) - var(--top) - var(--size) - 190px) / 2),
+      calc(clamp(280px, 48svh, 460px) - 72px - var(--size) - var(--ans) - 34px)));
   }
   .card:has(+ .review:not([hidden])) .answer-box { height: auto; }
 

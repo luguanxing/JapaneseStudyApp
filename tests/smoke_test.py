@@ -566,6 +566,10 @@ def check_quiz_detail(browser, p, base):
 
 
 # 最后一道题以外，一直按「显示读音」「下一个」，停在最后一道题（读音还没显示）
+# 按钮长什么样：底色（Instagram 是渐变）、字的颜色和大小、圆角、阴影、边框
+BUTTON_LOOK = """s => { const c = getComputedStyle(document.querySelector(s));
+    return { bg: c.backgroundColor, image: c.backgroundImage, ink: c.color, size: c.fontSize, weight: c.fontWeight,
+             radius: c.borderTopLeftRadius, shadow: c.boxShadow, border: c.borderTopWidth + ' ' + c.borderBottomWidth }; }"""
 TO_LAST_CARD = """() => {
   const at = () => document.querySelector('#quiz-progress').textContent.match(/\\d+/g).map(Number);
   while (at()[0] < at()[1]) document.querySelector('#quiz-btn').click();
@@ -604,7 +608,8 @@ def check_quiz_mark(browser, p, base):
     page.click('#quiz-btn')
     expect(mark).to_have_attribute('aria-pressed', 'false')
 
-    # 一轮做完：「过标记内容」出来，在字卡和「再来一轮」中间；大字、「再来一轮」都不挪
+    # 一轮做完：「过标记内容」出来，在字卡和「再来一轮」中间，和「再来一轮」一样的按钮、一样大，中间空 16px 以上免得点错；
+    # 「再来一轮」不挪（一直点它的手指不会点到别的），大字最多挪一点点
     page.evaluate(TO_LAST_CARD)
     before = {s: page.locator(s).bounding_box() for s in ('#quiz-kana', '#quiz-btn')}
     page.click('#quiz-btn')
@@ -614,8 +619,13 @@ def check_quiz_mark(browser, p, base):
     expect(review).to_be_enabled()
     card, rv, main = (page.locator(s).bounding_box() for s in ('#quiz-card', '#quiz-review', '#quiz-btn'))
     assert card['y'] + card['height'] < rv['y'] and rv['y'] + rv['height'] < main['y'], ('按钮在字卡和「再来一轮」中间', card, rv, main)
-    for sel, box in before.items():
-        assert abs(page.locator(sel).bounding_box()['y'] - box['y']) <= 1, (sel, '挪了', box, page.locator(sel).bounding_box())
+    assert main['y'] - rv['y'] - rv['height'] >= 16, ('两个按钮中间要空 16px 以上', rv, main)
+    assert abs(rv['height'] - main['height']) < 0.5 and abs(rv['width'] - main['width']) < 0.5, ('一样大', rv, main)
+    assert page.evaluate(BUTTON_LOOK, '#quiz-review') == page.evaluate(BUTTON_LOOK, '#quiz-btn'), '和「再来一轮」一样的样子'
+    assert abs(page.locator('#quiz-btn').bounding_box()['y'] - before['#quiz-btn']['y']) <= 1, ('「再来一轮」挪了', before['#quiz-btn'], main)
+    # 大字往上让一点地方；小字有两行（ぢ・づ・を）时让得多些
+    moved = before['#quiz-kana']['y'] - page.locator('#quiz-kana').bounding_box()['y']
+    assert 0 <= moved <= (30 if page.locator('#quiz-sub > div').count() > 1 else 6), ('大字挪多了', moved)
 
     review.click()
     expect(progress).to_have_text('1 / 1 · 第 2 轮')
@@ -623,14 +633,39 @@ def check_quiz_mark(browser, p, base):
     expect(review).to_be_hidden()
     page.click('#quiz-btn')
     expect(mark).to_have_attribute('aria-pressed', 'true')
+    expect(review).to_be_visible()  # 复习的这一轮也做完了：「过标记内容」还在，能接着复习
+    expect(review).to_be_enabled()
     mark.click()  # 记住了，取消
     expect(btn).to_have_text('这一轮做完了 · 再来一轮')
     expect(review).to_be_disabled()  # 一个标记都没了：灰的
+    grey = page.evaluate(BUTTON_LOOK, '#quiz-review')
+    assert grey['bg'] != page.evaluate(BUTTON_LOOK, '#quiz-btn')['bg'] and grey['shadow'] == 'none', ('没标记时是灰的', grey)
     review.click(force=True)
     expect(progress).to_have_text('1 / 1 · 第 2 轮')
     page.click('#quiz-btn')
     expect(progress).to_have_text(re.compile(r'^1 / 46 · 第 3 轮'))
     assert not errors, f'页面报错：{errors}'
+    context.close()
+
+    # 每种风格：没标记时「过标记内容」是灰的；在最后这道题上点「标记复习」，它就和「再来一轮」是一样的按钮
+    context = browser.new_context(**{**p.devices['iPhone 13'], 'viewport': {'width': 430, 'height': 932}})
+    context.add_init_script("localStorage.removeItem('gojuon:v1')")  # 每种风格都从没有标记开始
+    page = context.new_page()
+    for style in STYLES:
+        page.goto(f'{base}/gojuon.html{"" if style == "default" else f"?style={style}"}', wait_until='domcontentloaded')
+        page.click('[data-tab="quiz"]')
+        page.evaluate(TO_LAST_CARD)
+        page.click('#quiz-btn')
+        expect(page.locator('#quiz-review')).to_be_disabled()
+        grey = page.evaluate(BUTTON_LOOK, '#quiz-review')
+        assert grey['bg'] != page.evaluate(BUTTON_LOOK, '#quiz-btn')['bg'] and grey['shadow'] == 'none', (style, '没标记时是灰的', grey)
+        page.click('#quiz-mark')
+        expect(page.locator('#quiz-review')).to_be_enabled()
+        page.mouse.move(0, 0)
+        rv, main = page.locator('#quiz-review').bounding_box(), page.locator('#quiz-btn').bounding_box()
+        assert abs(rv['height'] - main['height']) < 0.5, (style, '不一样高', rv, main)
+        assert main['y'] - rv['y'] - rv['height'] >= 16, (style, '中间空得不够', rv, main)
+        assert page.evaluate(BUTTON_LOOK, '#quiz-review') == page.evaluate(BUTTON_LOOK, '#quiz-btn'), (style, '样子不一样')
     context.close()
 
 

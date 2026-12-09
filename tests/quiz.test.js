@@ -135,9 +135,14 @@ test('一轮做完点「过标记内容」：下一轮只有标记过的字；�
   assert.equal(page.one('#quiz-btn').textContent, T.showAnswer);
   assert.equal(page.one('#quiz-progress').textContent, '1 / 3 · 第 2 轮');
   assert.deepEqual(finishRound(page, ['ぬ']).sort(), ['し', 'ぬ', 'も']);
+  // 复习的这一轮做完：「过标记内容」还在，能接着再过一遍
+  assert.equal(page.one('#quiz-review').hidden, false);
+  assert.equal(page.one('#quiz-review').disabled, false);
 
   page.one('#quiz-review').fire('click');
   assert.deepEqual(finishRound(page).sort(), ['し', 'も']);
+  assert.equal(page.one('#quiz-review').hidden, false); // 再过完一遍，还在
+  assert.equal(page.one('#quiz-review').disabled, false);
 
   page.one('#quiz-btn').fire('click'); // 再来一轮
   assert.equal(page.one('#quiz-progress').textContent, '1 / 46 · 第 4 轮');

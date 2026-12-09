@@ -10,6 +10,28 @@
 		4A5300000000000000000030 /* JapaneseStudyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000020 /* JapaneseStudyApp.swift */; };
 		4A5300000000000000000031 /* AppIcon60x60@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000022 /* AppIcon60x60@2x.png */; };
 		4A5300000000000000000032 /* AppIcon60x60@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000023 /* AppIcon60x60@3x.png */; };
+		4A5300000000000000000200 /* Icon-book@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000100 /* Icon-book@2x.png */; };
+		4A5300000000000000000201 /* Icon-book@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000101 /* Icon-book@3x.png */; };
+		4A5300000000000000000202 /* Icon-fuji@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000102 /* Icon-fuji@2x.png */; };
+		4A5300000000000000000203 /* Icon-fuji@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000103 /* Icon-fuji@3x.png */; };
+		4A5300000000000000000204 /* Icon-tanuki@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000104 /* Icon-tanuki@2x.png */; };
+		4A5300000000000000000205 /* Icon-tanuki@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000105 /* Icon-tanuki@3x.png */; };
+		4A5300000000000000000206 /* Icon-samurai@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000106 /* Icon-samurai@2x.png */; };
+		4A5300000000000000000207 /* Icon-samurai@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000107 /* Icon-samurai@3x.png */; };
+		4A5300000000000000000208 /* Icon-shiba@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000108 /* Icon-shiba@2x.png */; };
+		4A5300000000000000000209 /* Icon-shiba@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000109 /* Icon-shiba@3x.png */; };
+		4A530000000000000000020A /* Icon-redpanda@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A530000000000000000010A /* Icon-redpanda@2x.png */; };
+		4A530000000000000000020B /* Icon-redpanda@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A530000000000000000010B /* Icon-redpanda@3x.png */; };
+		4A530000000000000000020C /* Icon-festival@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A530000000000000000010C /* Icon-festival@2x.png */; };
+		4A530000000000000000020D /* Icon-festival@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A530000000000000000010D /* Icon-festival@3x.png */; };
+		4A530000000000000000020E /* Icon-kabuto@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A530000000000000000010E /* Icon-kabuto@2x.png */; };
+		4A530000000000000000020F /* Icon-kabuto@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A530000000000000000010F /* Icon-kabuto@3x.png */; };
+		4A5300000000000000000210 /* Icon-torii@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000110 /* Icon-torii@2x.png */; };
+		4A5300000000000000000211 /* Icon-torii@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000111 /* Icon-torii@3x.png */; };
+		4A5300000000000000000212 /* Icon-sun@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000112 /* Icon-sun@2x.png */; };
+		4A5300000000000000000213 /* Icon-sun@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000113 /* Icon-sun@3x.png */; };
+		4A5300000000000000000214 /* Icon-fan@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000114 /* Icon-fan@2x.png */; };
+		4A5300000000000000000215 /* Icon-fan@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4A5300000000000000000115 /* Icon-fan@3x.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -21,6 +43,28 @@
 		4A5300000000000000000024 /* fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = fonts; sourceTree = "<group>"; };
 		4A5300000000000000000025 /* copy_web.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = copy_web.sh; sourceTree = "<group>"; };
 		4A5300000000000000000026 /* make_ipa.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = make_ipa.sh; sourceTree = "<group>"; };
+		4A5300000000000000000100 /* Icon-book@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-book@2x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000101 /* Icon-book@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-book@3x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000102 /* Icon-fuji@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-fuji@2x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000103 /* Icon-fuji@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-fuji@3x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000104 /* Icon-tanuki@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-tanuki@2x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000105 /* Icon-tanuki@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-tanuki@3x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000106 /* Icon-samurai@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-samurai@2x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000107 /* Icon-samurai@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-samurai@3x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000108 /* Icon-shiba@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-shiba@2x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000109 /* Icon-shiba@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-shiba@3x.png"; sourceTree = "<group>"; };
+		4A530000000000000000010A /* Icon-redpanda@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-redpanda@2x.png"; sourceTree = "<group>"; };
+		4A530000000000000000010B /* Icon-redpanda@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-redpanda@3x.png"; sourceTree = "<group>"; };
+		4A530000000000000000010C /* Icon-festival@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-festival@2x.png"; sourceTree = "<group>"; };
+		4A530000000000000000010D /* Icon-festival@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-festival@3x.png"; sourceTree = "<group>"; };
+		4A530000000000000000010E /* Icon-kabuto@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-kabuto@2x.png"; sourceTree = "<group>"; };
+		4A530000000000000000010F /* Icon-kabuto@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-kabuto@3x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000110 /* Icon-torii@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-torii@2x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000111 /* Icon-torii@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-torii@3x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000112 /* Icon-sun@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-sun@2x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000113 /* Icon-sun@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-sun@3x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000114 /* Icon-fan@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-fan@2x.png"; sourceTree = "<group>"; };
+		4A5300000000000000000115 /* Icon-fan@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Icon-fan@3x.png"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -60,8 +104,38 @@
 				4A5300000000000000000022 /* AppIcon60x60@2x.png */,
 				4A5300000000000000000023 /* AppIcon60x60@3x.png */,
 				4A5300000000000000000024 /* fonts */,
+				4A5300000000000000000005 /* icons */,
 			);
 			path = JapaneseStudy;
+			sourceTree = "<group>";
+		};
+		4A5300000000000000000005 /* icons */ = {
+			isa = PBXGroup;
+			children = (
+				4A5300000000000000000100 /* Icon-book@2x.png */,
+				4A5300000000000000000101 /* Icon-book@3x.png */,
+				4A5300000000000000000102 /* Icon-fuji@2x.png */,
+				4A5300000000000000000103 /* Icon-fuji@3x.png */,
+				4A5300000000000000000104 /* Icon-tanuki@2x.png */,
+				4A5300000000000000000105 /* Icon-tanuki@3x.png */,
+				4A5300000000000000000106 /* Icon-samurai@2x.png */,
+				4A5300000000000000000107 /* Icon-samurai@3x.png */,
+				4A5300000000000000000108 /* Icon-shiba@2x.png */,
+				4A5300000000000000000109 /* Icon-shiba@3x.png */,
+				4A530000000000000000010A /* Icon-redpanda@2x.png */,
+				4A530000000000000000010B /* Icon-redpanda@3x.png */,
+				4A530000000000000000010C /* Icon-festival@2x.png */,
+				4A530000000000000000010D /* Icon-festival@3x.png */,
+				4A530000000000000000010E /* Icon-kabuto@2x.png */,
+				4A530000000000000000010F /* Icon-kabuto@3x.png */,
+				4A5300000000000000000110 /* Icon-torii@2x.png */,
+				4A5300000000000000000111 /* Icon-torii@3x.png */,
+				4A5300000000000000000112 /* Icon-sun@2x.png */,
+				4A5300000000000000000113 /* Icon-sun@3x.png */,
+				4A5300000000000000000114 /* Icon-fan@2x.png */,
+				4A5300000000000000000115 /* Icon-fan@3x.png */,
+			);
+			path = icons;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -126,6 +200,28 @@
 			files = (
 				4A5300000000000000000031 /* AppIcon60x60@2x.png in Resources */,
 				4A5300000000000000000032 /* AppIcon60x60@3x.png in Resources */,
+				4A5300000000000000000200 /* Icon-book@2x.png in Resources */,
+				4A5300000000000000000201 /* Icon-book@3x.png in Resources */,
+				4A5300000000000000000202 /* Icon-fuji@2x.png in Resources */,
+				4A5300000000000000000203 /* Icon-fuji@3x.png in Resources */,
+				4A5300000000000000000204 /* Icon-tanuki@2x.png in Resources */,
+				4A5300000000000000000205 /* Icon-tanuki@3x.png in Resources */,
+				4A5300000000000000000206 /* Icon-samurai@2x.png in Resources */,
+				4A5300000000000000000207 /* Icon-samurai@3x.png in Resources */,
+				4A5300000000000000000208 /* Icon-shiba@2x.png in Resources */,
+				4A5300000000000000000209 /* Icon-shiba@3x.png in Resources */,
+				4A530000000000000000020A /* Icon-redpanda@2x.png in Resources */,
+				4A530000000000000000020B /* Icon-redpanda@3x.png in Resources */,
+				4A530000000000000000020C /* Icon-festival@2x.png in Resources */,
+				4A530000000000000000020D /* Icon-festival@3x.png in Resources */,
+				4A530000000000000000020E /* Icon-kabuto@2x.png in Resources */,
+				4A530000000000000000020F /* Icon-kabuto@3x.png in Resources */,
+				4A5300000000000000000210 /* Icon-torii@2x.png in Resources */,
+				4A5300000000000000000211 /* Icon-torii@3x.png in Resources */,
+				4A5300000000000000000212 /* Icon-sun@2x.png in Resources */,
+				4A5300000000000000000213 /* Icon-sun@3x.png in Resources */,
+				4A5300000000000000000214 /* Icon-fan@2x.png in Resources */,
+				4A5300000000000000000215 /* Icon-fan@3x.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

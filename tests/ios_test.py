@@ -3,11 +3,13 @@
     python3 tests/ios_test.py      # 要装 Xcode；大约一分钟
 
 看的是：主屏幕上叫「日语学习」、有图标、只竖屏；打开先是首页（index.html），「五十音学习」（gojuon.html）是里面第一个功能；
-网页、笔顺数据、GENKI 原声一个不少；字体换成 App 里带的 Klee One（手机没网也是教科书字体），网页其余内容原样不动。
+网页、笔顺数据、GENKI 原声一个不少；字体换成 App 里带的 Klee One（手机没网也是教科书字体），网页其余内容原样不动；
+设置里「App 图标」能换的每个图标都登记了、图都在。
 """
 import json
 import pathlib
 import plistlib
+import re
 import struct
 import subprocess
 import tempfile
@@ -28,6 +30,12 @@ def png_size(data):
             return struct.unpack('>II', data[pos + 8:pos + 16])
         pos += 12 + length
     raise AssertionError('不是 PNG')
+
+
+def icon_names():
+    """设置里「App 图标」那一组的名字，按首页（index.html）里 ICON_NAMES 的顺序；default 是主图标"""
+    block = re.search(r"zh: \{ default: [^}]*\}", (APP / 'index.html').read_text()).group(0)
+    return re.findall(r"(\w+): '", block)
 
 
 def without(text, marks):
@@ -55,6 +63,21 @@ def check(ipa):
     assert icons == ['AppIcon60x60'], icons
     for scale, px in (('@2x', 120), ('@3x', 180)):
         assert png_size(ipa.read(f'{app}AppIcon60x60{scale}.png')) == (px, px), scale
+
+    # 设置里能换的图标：Info.plist 登记的和首页那组一样（default 是上面的主图标），每个的 @2x、@3x 都在 App 最外层（系统只在那儿找）；
+    # 首页那组小图在 web/icons/ 里一个不少，App 外壳给页面开了换图标的口子
+    icons = icon_names()
+    assert icons[0] == 'default' and len(icons) == len(set(icons)), icons
+    alternates = info['CFBundleIcons']['CFBundleAlternateIcons']
+    assert sorted(alternates) == sorted(icons[1:]), (sorted(alternates), icons)
+    for name, entry in alternates.items():
+        assert entry['CFBundleIconFiles'] == [f'Icon-{name}'], (name, entry)
+        for scale, px in (('@2x', 120), ('@3x', 180)):
+            assert png_size(ipa.read(f'{app}Icon-{name}{scale}.png')) == (px, px), (name, scale)
+    assert ipa.read(app + 'web/icons/default.png') == (APP / 'ios' / 'JapaneseStudy' / 'AppIcon60x60@3x.png').read_bytes()
+    for name in icons[1:]:
+        assert ipa.read(f'{app}web/icons/{name}.png') == (APP / 'ios' / 'JapaneseStudy' / 'icons' / f'Icon-{name}@3x.png').read_bytes(), name
+    assert 'contentWorld: .page, name: "appIcon")' in SWIFT.read_text()
 
     # 打开先是首页；五十音页里从屏幕左边往右滑能退回首页
     web = app + 'web/'

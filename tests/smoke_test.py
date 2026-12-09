@@ -359,6 +359,92 @@ def check_settings(browser, p, base):
     context.close()
 
 
+# 假装在 iPhone App 里：App 给页面开的换图标口子（window.webkit.messageHandlers.appIcon），过一会儿才回话，像真的 App
+FAKE_APP_ICON = """
+window.__iconCalls = [];
+window.webkit = { messageHandlers: { appIcon: { postMessage(message) {
+  window.__iconCalls.push(JSON.stringify(message));
+  if (message.set) window.__icon = message.set;
+  return new Promise(resolve => setTimeout(() => resolve(window.__icon || 'default'), 50));
+} } } };
+"""
+APP_ICONS = ['default', 'book', 'fuji', 'tanuki', 'samurai', 'shiba', 'redpanda', 'festival', 'kabuto', 'torii', 'sun', 'fan']
+
+
+def route_app_icons(context):
+    """App 打包时才把图标的小图拷进 web/icons/（ios/copy_web.sh）；这里照样从 ios/JapaneseStudy 里拿"""
+    def fulfill(route):
+        name = route.request.url.rsplit('/', 1)[1][:-len('.png')]
+        src = ROOT / 'ios' / 'JapaneseStudy' / ('AppIcon60x60@3x.png' if name == 'default' else f'icons/Icon-{name}@3x.png')
+        route.fulfill(status=200, content_type='image/png', body=src.read_bytes()) if src.exists() else route.fulfill(status=404)
+    context.route('**/icons/*.png', fulfill)
+
+
+def check_app_icon(browser, p, base):
+    """设置里的「App 图标」：网页版没有这一组；iPhone App 里有 12 个图标，4 个一排，现在用的那个打勾，点别的就叫 App 换。
+    最窄的 iPhone（SE）上、每种风格、英文，图标都在卡片里，页面不会左右晃"""
+    context = browser.new_context(**p.devices['iPhone 13'])
+    page = context.new_page()
+    page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+    page.click('#open-settings')
+    expect(page.locator('#icons')).to_be_hidden()
+    expect(page.locator('.app-icon')).to_have_count(0)
+    context.close()
+
+    context = browser.new_context(**p.devices['iPhone 13'])
+    context.add_init_script(FAKE_APP_ICON)
+    route_app_icons(context)
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+    page.click('#open-settings')
+    expect(page.locator('#icons h2')).to_have_text('App 图标')
+    icons = page.locator('.app-icon')
+    expect(icons).to_have_count(len(APP_ICONS))
+    assert [icons.nth(i).get_attribute('data-icon') for i in range(len(APP_ICONS))] == APP_ICONS
+    expect(page.locator('.app-icon[aria-pressed="true"]')).to_have_attribute('data-icon', 'default')
+    page.wait_for_function("[...document.querySelectorAll('.app-icon img')].every(img => img.complete && img.naturalWidth === 180)")
+    boxes = [icons.nth(i).bounding_box() for i in range(len(APP_ICONS))]
+    rows = sorted({round(b['y']) for b in boxes})
+    assert len(rows) == 3 and all(sum(round(b['y']) == y for b in boxes) == 4 for y in rows), ('要 4 个一排、3 排', boxes)
+    assert all(56 <= b['width'] <= 64 and abs(b['width'] - b['height']) < 1 for b in boxes), boxes
+    # 只有打勾的那个有勾
+    expect(page.locator('.tick:visible')).to_have_count(1)
+    expect(page.locator('.app-icon[data-icon="default"] .tick')).to_be_visible()
+
+    page.click('.app-icon[data-icon="torii"]')
+    expect(page.locator('.app-icon[aria-pressed="true"]')).to_have_attribute('data-icon', 'torii')
+    expect(page.locator('.app-icon[data-icon="torii"] .tick')).to_be_visible()
+    assert page.evaluate('window.__iconCalls') == ['{}', '{"set":"torii"}'], page.evaluate('window.__iconCalls')
+    page.click('.app-icon[data-icon="torii"]')  # 点现在用的那个：不叫 App
+    page.wait_for_timeout(200)
+    assert page.evaluate('window.__iconCalls') == ['{}', '{"set":"torii"}'], page.evaluate('window.__iconCalls')
+    page.select_option('#lang', 'en')
+    expect(page.locator('#icons h2')).to_have_text('App Icon')
+    expect(page.locator('.app-icon[data-icon="torii"]')).to_have_attribute('aria-label', 'Torii')
+    expect(page.locator('.app-icon[aria-pressed="true"]')).to_have_attribute('data-icon', 'torii')
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+    context = browser.new_context(**p.devices['iPhone SE'])
+    context.add_init_script(FAKE_APP_ICON)
+    route_app_icons(context)
+    page = context.new_page()
+    page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+    page.click('#open-settings')
+    for style in STYLES:
+        page.select_option('#style', style)
+        expect(page.locator('.app-icon[aria-pressed="true"]')).to_have_count(1)
+        group = page.locator('#icon-grid').bounding_box()
+        for i in range(len(APP_ICONS)):
+            b = page.locator('.app-icon').nth(i).bounding_box()
+            assert b['width'] >= 48, (style, b)
+            assert group['x'] + 8 <= b['x'] and b['x'] + b['width'] <= group['x'] + group['width'] - 8, (style, '图标出了卡片', b, group)
+        assert page.evaluate('document.documentElement.scrollWidth') <= page.viewport_size['width'], (style, '页面左右晃')
+    context.close()
+
+
 def check_strokes(browser, p, base):
     """详情页的笔顺：平假名、片假名两组同时写（每组第一笔都没有延迟），格子在卡片里居中；
     卡片右上角的「重放」点了两组一起从头再写。读音那一行只有一个按钮：喇叭加罗马音"""
@@ -787,6 +873,7 @@ def main():
         check_play_all(browser, p, url)
         check_play_rate(browser, p, url)
         check_settings(browser, p, url.rsplit('/', 1)[0])
+        check_app_icon(browser, p, url.rsplit('/', 1)[0])
         check_strokes(browser, p, url.rsplit('/', 1)[0])
         check_quiz_detail(browser, p, url.rsplit('/', 1)[0])
         check_quiz_mark(browser, p, url.rsplit('/', 1)[0])

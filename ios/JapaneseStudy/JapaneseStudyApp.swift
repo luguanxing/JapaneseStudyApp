@@ -25,6 +25,7 @@ struct WebPage: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.mediaTypesRequiringUserActionForPlayback = [] // 「播放」读完一个自动接着读下一个
+        config.userContentController.addScriptMessageHandler(AppIconBridge(), contentWorld: .page, name: "appIcon")
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
@@ -69,6 +70,29 @@ struct WebPage: UIViewRepresentable {
 
         private func openInSafari(_ url: URL) {
             if url.scheme == "http" || url.scheme == "https" { UIApplication.shared.open(url) }
+        }
+    }
+}
+
+/// 设置里的「App 图标」：网页叫这里换主屏幕上的图标。网页里是 window.webkit.messageHandlers.appIcon：
+///   postMessage({})              → 手机上现在用的哪个
+///   postMessage({ set: "torii" }) → 换成它，换好了回答现在用的哪个；换不了就报错
+/// 名字是 Info.plist 里 CFBundleAlternateIcons 登记的；"default" 是主图标（红底「あ」）。
+/// 换的时候系统会弹一个框说图标换了，这是 iOS 定的
+final class AppIconBridge: NSObject, WKScriptMessageHandlerWithReply {
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping (Any?, String?) -> Void) {
+        let app = UIApplication.shared
+        let current = { app.alternateIconName ?? "default" }
+        guard let body = message.body as? [String: Any], let wanted = body["set"] as? String,
+              wanted != current() else {
+            return replyHandler(current(), nil)
+        }
+        guard app.supportsAlternateIcons else { return replyHandler(nil, "这台手机不能换图标") }
+        app.setAlternateIconName(wanted == "default" ? nil : wanted) { error in
+            DispatchQueue.main.async {
+                if let error = error { replyHandler(nil, error.localizedDescription) } else { replyHandler(current(), nil) }
+            }
         }
     }
 }

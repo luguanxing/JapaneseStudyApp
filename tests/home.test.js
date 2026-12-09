@@ -66,8 +66,8 @@ function choose(home, id, value) {
   home.one(`#${id}`).value = value;
   home.one(`#${id}`).fire('change');
 }
-const ZH = { title: '日语学习', gojuon: '五十音学习', settings: '设置', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果' };
-const EN = { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple' };
+const ZH = { title: '日语学习', gojuon: '五十音学习', settings: '设置', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果', icon: 'App 图标' };
+const EN = { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple', icon: 'App Icon' };
 const ZH_LABELS = { settings: '设置', back: '返回', style: '风格', lang: '语言' };
 const EN_LABELS = { settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language' };
 

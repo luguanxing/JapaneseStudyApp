@@ -37,12 +37,14 @@ The app opens on a home screen with one icon per module. The gear at the top rig
   Changes the look of the whole app, home-screen tiles included. There are eight styles: Default (warm paper), Apple (iOS 26 Liquid Glass), Facebook, Twitter, Spotify, Duolingo, Instagram and Apple Music. All but Spotify, which is dark only, follow the phone's light / dark setting.
 - **语言 Language**：中文或 English。<br>
   Chinese or English.
+- **App 图标 App Icon**（只在 iPhone App 里）：换手机主屏幕上的 App 图标，一共 12 款，点一下就换，现在用的那款打勾。每换一次，iOS 都会弹一个框说图标已更改。<br>
+  (iPhone app only) Changes the app's icon on the home screen: 12 to choose from, tap one to switch, and the one in use is ticked. iOS shows a short notice each time.
 
 <p>
   <img src="docs/screenshots/home.png" width="540" alt="首页和设置 · Home and Settings">
 </p>
 
-左：首页 Left: Home · 右：设置 Right: Settings
+左：首页 Left: Home · 右：设置（App 图标那一组只在 iPhone App 里有）Right: Settings (the App Icon group is in the iPhone app only)
 
 <p>
   <img src="docs/screenshots/styles.png" alt="八种风格的五十音表 · The kana chart in all eight styles">
@@ -109,5 +111,6 @@ python3 tests/smoke_test.py                   # 用 WebKit 把页面点一遍（
 - 代码 Code：[Apache License 2.0](LICENSE)
 - 笔顺数据 [strokes.js](strokes.js) 由 [KanjiVG](https://kanjivg.tagaini.net/) 生成，沿用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - App 内置字体 Klee One：[SIL Open Font License 1.1](ios/JapaneseStudy/fonts/OFL.txt)
+- App 图标 App icons：除了默认的红底「あ」，其余 11 款是作者用 AI 生成的图，用 [tools/make_icons.py](tools/make_icons.py) 做成主屏幕图标
 - 风格 Styles：配色参考开源（MIT）的 DESIGN.md 合集 [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)、[Meliwat/awesome-ios-design-md](https://github.com/Meliwat/awesome-ios-design-md)，苹果的玻璃效果参考 [Liquid Glass UI](https://liquidglass.onemorethink.dev)。Apple、Apple Music、Facebook、Instagram、Twitter、Spotify、Duolingo 是各自公司的商标；这几款只是仿照它们的配色，不是官方主题，也没有用它们的字体和图标
 - 假名录音来自 GENKI I（第 3 版）教材音频，版权归 The Japan Times Publishing，不在本仓库里

@@ -187,8 +187,9 @@ function runPage(options) {
 
 // stored：上次在设置里选的语言，style：上次选的风格（都是 localStorage 里存的）；返回的 store 是脚本存进去的东西。
 // state：这一页在浏览器历史里记的东西（在设置里刷新了页面就是 { view: 'settings' }）；noHistory：记不了历史（pushState 报错）。
+// appIcon：在 iPhone App 里打开，App 给页面开的换图标的口子（window.webkit.messageHandlers.appIcon）；不给就是网页版。
 // 返回的 history 是假的浏览器历史：entries 是记过的每一笔，back() 就是 iPhone 上从左边往右滑、浏览器的后退
-function openHome({ stored, style, state = null, noHistory = false } = {}) {
+function openHome({ stored, style, state = null, noHistory = false, appIcon } = {}) {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   const { document, written, marked, one } = fakeDocument(html);
   const store = {};
@@ -215,6 +216,7 @@ function openHome({ stored, style, state = null, noHistory = false } = {}) {
   runScripts(html, {
     document, history, localStorage: fakeStorage(store),
     addEventListener(type, fn) { if (type === 'popstate') popstate.push(fn); },
+    ...(appIcon && { webkit: { messageHandlers: { appIcon } } }),
   }, 'index.html');
   return { document, written, marked, one, store, history };
 }

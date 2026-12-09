@@ -7,7 +7,8 @@
 <!-- 「日语学习」打开先看到的首页（网页版、iPhone App 都是这一页）：一个功能一个格子，像手机桌面。现在只有「五十音学习」，以后学到新内容就在这里加格子。
      右上角的齿轮打开「设置」（同一页里的另一屏，像 iPhone 的设置），两行：
      风格：换整个 App 的样子（默认、苹果、Facebook、Twitter、Spotify、Duolingo、Instagram、Apple Music），颜色在 themes.css 里；
-     语言：中文 / English。换了马上生效，点进去的功能也用这个风格、这个语言 -->
+     语言：中文 / English。换了马上生效，点进去的功能也用这个风格、这个语言。
+     下面还有一组「App 图标」，换手机主屏幕上的图标，只有 iPhone App 里才显示（网页版换不了） -->
 <style>
   :root {
     color-scheme: light;
@@ -88,6 +89,23 @@
     -webkit-appearance: none; appearance: none; font: 17px var(--ui); cursor: pointer; /* 字小于 16px 的话，iPhone 点开时会把页面放大 */
   }
   .row:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; } /* 用键盘选到这一行时 */
+
+  /* 「App 图标」（只在 iPhone App 里有）：像 iPhone 设置里的分组小标题，下面一组图标，4 个一排；现在用的那个外面一圈、右下角打勾 */
+  #settings h2 { margin: 28px 16px 8px; font-size: 13px; font-weight: 400; color: var(--muted); }
+  .icon-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 12px; padding: 18px 16px; }
+  .icon-grid li { display: grid; place-items: center; }
+  .app-icon {
+    position: relative; width: min(100%, 64px); aspect-ratio: 1; padding: 0; border: 0; border-radius: 22.5%;
+    background: none; cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none;
+  }
+  .app-icon img { display: block; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+  .app-icon:active { opacity: .6; }
+  .app-icon[aria-pressed="true"], .app-icon:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; }
+  .tick { display: none; }
+  [aria-pressed="true"] .tick {
+    display: block; position: absolute; right: -8px; bottom: -8px; width: 22px; height: 22px; padding: 4px;
+    border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--card);
+  }
 </style>
 <link rel="stylesheet" href="themes.css">
 <script>
@@ -143,6 +161,10 @@
       </select>
     </li>
   </ul>
+  <section class="icons" id="icons" hidden>
+    <h2 data-t="icon">App 图标</h2>
+    <ul class="group icon-grid" id="icon-grid"></ul>
+  </section>
 </main>
 <script>
 document.addEventListener('touchstart', () => {}, { passive: true }); // 有了它，iPhone 上按格子、按设置里的行时才会变淡（:active）
@@ -152,8 +174,14 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
 // 选过的都记在手机里，下次打开还是它
 (function () {
   const TEXT = {
-    zh: { title: '日语学习', gojuon: '五十音学习', settings: '设置', back: '返回', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果' },
-    en: { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple' },
+    zh: { title: '日语学习', gojuon: '五十音学习', settings: '设置', back: '返回', style: '风格', lang: '语言', styleDefault: '默认', styleApple: '苹果', icon: 'App 图标' },
+    en: { title: 'Japanese Study', gojuon: 'Kana', settings: 'Settings', back: 'Back', style: 'Style', lang: 'Language', styleDefault: 'Default', styleApple: 'Apple', icon: 'App Icon' },
+  };
+  // 「App 图标」里能换的图标，按这个顺序排（名字只给读屏念）。default 是 Info.plist 里的主图标（红底「あ」），
+  // 其余每个都要在 ios/JapaneseStudy/Info.plist 的 CFBundleAlternateIcons 里登记，图在 ios/JapaneseStudy/icons/（tools/make_icons.py 做的）
+  const ICON_NAMES = {
+    zh: { default: '默认', book: '课本', fuji: '富士山', tanuki: '狸猫', samurai: '武士狸猫', shiba: '柴犬', redpanda: '小熊猫', festival: '夏日祭', kabuto: '头盔', torii: '鸟居', sun: '太阳', fan: '扇子' },
+    en: { default: 'Default', book: 'Book', fuji: 'Mt. Fuji', tanuki: 'Tanuki', samurai: 'Samurai tanuki', shiba: 'Shiba', redpanda: 'Red panda', festival: 'Festival', kabuto: 'Helmet', torii: 'Torii', sun: 'Sun', fan: 'Fan' },
   };
   const BRANDS = { facebook: 'Facebook', twitter: 'Twitter', spotify: 'Spotify', duolingo: 'Duolingo', instagram: 'Instagram', applemusic: 'Apple Music' }; // 这几个名字不翻译
   const LANGS = { zh: '中文', en: 'English' }; // 语言名总用它自己的写法
@@ -181,6 +209,32 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
     document.querySelectorAll('a[data-page]').forEach(a => {
       a.setAttribute('href', `${a.dataset.page}?from=home${lang === 'en' ? '&lang=en' : ''}${style === 'default' ? '' : `&style=${style}`}`);
     });
+    showIcons();
+  }
+
+  // 设置里的「App 图标」：换 iPhone 主屏幕上的图标。只有 iPhone App 换得了：App 给页面开了一个叫 appIcon 的口子
+  //（见 ios/JapaneseStudy/JapaneseStudyApp.swift），网页版没有，这一组就一直藏着。
+  // postMessage({}) 问手机上现在用的哪个，postMessage({ set: 名字 }) 叫它换；两个都回答现在用的是哪个。
+  // 换的时候 iPhone 会弹一个框说图标换了，这是系统定的，去不掉
+  const appIcon = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.appIcon;
+  let icon = null; // 手机上现在用的哪个；App 回话之前不知道，哪个都不打勾
+  let changing = false; // 正在换（提示框还没关）：再点别的先不理
+  function showIcons() {
+    if (!appIcon) return;
+    $('icon-grid').innerHTML = Object.keys(ICON_NAMES.zh).map(id => `<li><button type="button" class="app-icon" data-icon="${id}" aria-pressed="${id === icon}" aria-label="${ICON_NAMES[lang][id]}">`
+      + `<img src="icons/${id}.png" alt=""><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg></button></li>`).join('');
+  }
+  $('icons').hidden = !appIcon;
+  if (appIcon) {
+    $('icon-grid').addEventListener('click', e => {
+      const button = e.target.closest('[data-icon]');
+      if (!button || changing || button.dataset.icon === icon) return;
+      changing = true;
+      appIcon.postMessage({ set: button.dataset.icon })
+        .then(name => { icon = name; }, () => { /* 系统不让换：还是原来那个 */ })
+        .then(() => { changing = false; showIcons(); });
+    });
+    appIcon.postMessage({}).then(name => { icon = name; showIcons(); }, () => { /* 问不到就都不打勾 */ });
   }
 
   // 设置是同一页里的另一屏。打开时在浏览器历史里记一笔：iPhone 上从左边往右滑、浏览器的后退，都回到首页

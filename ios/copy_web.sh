@@ -1,7 +1,8 @@
 #!/bin/sh
 # Xcode 构建 App 时自动运行（Build Phases 里的「Copy web page」）：
 # 把上一层 app/ 里的网页拷进 App 的 web/ 文件夹，手机上不联网也能用。
-# 只拷网页用得到的：index.html（首页）、gojuon.html（五十音）、themes.css（风格）、kana.js、strokes.js、audio/；Google 字体换成 App 里带的 Klee One。
+# 只拷网页用得到的：index.html（首页）、gojuon.html（五十音）、themes.css（风格）、kana.js、strokes.js、audio/、设置里换图标用的小图；
+# Google 字体换成 App 里带的 Klee One。
 set -eu
 umask 022
 SRC="$SRCROOT/.."
@@ -15,6 +16,14 @@ if [ -d "$SRC/audio" ]; then
 fi
 find "$DST" -name .DS_Store -delete
 cp "$SRCROOT/JapaneseStudy/fonts/KleeOne-SemiBold.ttf" "$SRCROOT/JapaneseStudy/fonts/OFL.txt" "$DST/fonts/"
+
+# 设置里「App 图标」那一组的小图：每个图标的 180 像素那张，默认的就是主图标
+mkdir "$DST/icons"
+cp "$SRCROOT/JapaneseStudy/AppIcon60x60@3x.png" "$DST/icons/default.png"
+for icon in "$SRCROOT"/JapaneseStudy/icons/Icon-*@3x.png; do
+  name="$(basename "$icon" @3x.png)"
+  cp "$icon" "$DST/icons/${name#Icon-}.png"
+done
 sed -e '/rel="preconnect"/d' \
     -e 's#<link rel="stylesheet" href="https://fonts.googleapis.com/[^>]*>#<style>@font-face { font-family: "Klee One"; font-weight: 600; src: url("fonts/KleeOne-SemiBold.ttf"); }</style>#' \
     "$SRC/gojuon.html" > "$DST/gojuon.html"

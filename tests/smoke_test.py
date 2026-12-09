@@ -112,6 +112,12 @@ READING_LOOK = """() => {
            soft: resolve('backgroundColor', 'var(--accent-soft)'), accent: resolve('color', 'var(--accent)') };
 }"""
 
+# 正在读的那格离屏幕正中间多远（像素）
+READING_OFF_CENTER = """() => {
+  const r = document.querySelector('#chart .cell.reading').getBoundingClientRect();
+  return Math.abs(r.top + r.height / 2 - innerHeight / 2);
+}"""
+
 
 def reading(page):
     """正在读（高亮）的格子。"""
@@ -174,15 +180,21 @@ def check_play_all(browser, p, url):
     finish_clip(page)
     assert played(page)[-1] == kana_audio('ウ') and reading(page) == ['ウ'], (played(page), reading(page))
 
-    # 读的时候拖到最下面看别处：页面停在拖到的地方，一直读到 ル（ら行）也不会被拉回正在读的那格
-    page.evaluate("scrollTo({ top: document.body.scrollHeight, behavior: 'instant' })")
-    bottom = page.evaluate('scrollY')
-    assert bottom > 0, bottom
+    # 页面跟着滚：读到 ル（ら行），那一格在屏幕中间
     for _ in range(38):
         finish_clip(page)
     assert reading(page) == ['ル'], reading(page)
-    page.wait_for_timeout(800)  # 以前是平滑滚动过去的，多等一会儿再看
-    assert page.evaluate('scrollY') == bottom, ('页面被拉回读到的那格了', page.evaluate('scrollY'), bottom)
+    page.wait_for_timeout(800)  # 等平滑滚动停下来
+    assert page.evaluate(READING_OFF_CENTER) <= 2, ('页面没跟过去', page.evaluate(READING_OFF_CENTER))
+
+    # 用户自己一拖就不再跟：拖回最上面，接着读到 ン，页面停在拖到的地方
+    page.evaluate("scrollTo({ top: 0, behavior: 'instant' })")
+    page.wait_for_timeout(100)  # 等页面收到 scroll 事件
+    for _ in range(5):
+        finish_clip(page)
+    assert reading(page) == ['ン'], reading(page)
+    page.wait_for_timeout(800)
+    assert page.evaluate('scrollY') == 0, ('页面被拉回读到的那格了', page.evaluate('scrollY'))
 
     # 再点一下「停止」：高亮没了，按钮变回「播放」，不再往下读
     btn.click()
@@ -220,6 +232,8 @@ def check_play_all(browser, p, url):
     for _ in range(len(order) - 1):
         finish_clip(page)
     assert reading(page) == [order[-1]], reading(page)
+    page.wait_for_timeout(800)  # 上次拖过，这次重新点的「播放」：页面又跟着滚，一直跟到最底下
+    assert page.evaluate('document.documentElement.scrollHeight - innerHeight - scrollY') <= 2
     finish_clip(page)
     assert played(page) == [kana_audio(k) for k in order]
     assert reading(page) == []

@@ -664,11 +664,31 @@
   const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
   const STOP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg>';
 
-  // 只把读到的那格点亮，页面不跟着滚：读的时候拖着看别处，不会被拉回来
+  // 页面跟着读到的格子滚，让它在屏幕中间。用户自己一拖（手指、滚轮、拖动条都算）就不再跟，免得把人拉回来；
+  // 下次点「播放」再跟
+  let following = false;
+  let goal = 0; // 页面自己要滚到哪儿
+  let left = 0; // 离那儿还差多少。自己滚只会越来越近，变远了就是用户拖的
+  function follow(cell) {
+    const { top, height } = cell.getBoundingClientRect();
+    const bottom = document.documentElement.scrollHeight - window.innerHeight;
+    goal = Math.round(Math.max(0, Math.min(window.scrollY + top + (height - window.innerHeight) / 2, bottom)));
+    left = Math.abs(window.scrollY - goal);
+    window.scrollTo({ top: goal, behavior: 'smooth' });
+  }
+  window.addEventListener('scroll', () => {
+    const now = Math.abs(window.scrollY - goal);
+    if (now > left + 2) following = false; // 差一两个像素是取整，不算
+    left = Math.min(left, now);
+  }, { passive: true });
+
   function showReading() {
     $$('#chart .cell.reading').forEach(c => c.classList.remove('reading'));
     const cell = $$('#chart .cell[data-kana]')[readAt];
-    if (cell) cell.classList.add('reading');
+    if (cell) {
+      cell.classList.add('reading');
+      if (following) follow(cell);
+    }
     $('#play-all').innerHTML = cell ? `${STOP_ICON}${T.stop}` : `${PLAY_ICON}${T.play}`;
     $('#play-all').classList.toggle('on', !!cell);
   }
@@ -690,7 +710,11 @@
     stopAudio();
     showReading();
   }
-  $('#play-all').addEventListener('click', () => (readAt >= 0 ? stopReading() : readFrom(0)));
+  $('#play-all').addEventListener('click', () => {
+    if (readAt >= 0) return stopReading();
+    following = true;
+    readFrom(0);
+  });
 
   // 倍速：声音和两个字之间的停顿一起变快；读的时候换也马上生效
   const rateSel = $('#play-rate');

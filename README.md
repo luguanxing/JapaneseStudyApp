@@ -56,8 +56,8 @@ The app opens on a home screen with one icon per module. The gear at the top rig
 GENKI 教材里的五十音：清音、浊音・半浊音、拗音，一共 104 个假名。右上角切换平假名 / 片假名 / 全部（两种一起）。<br>
 The kana from GENKI: basic, voiced and contracted sounds, 104 in all. Switch between hiragana, katakana and All (both together) at the top right.
 
-- **五十音表 Chart**：点格子听 GENKI 原声；「播放」按顺序把整张表读一遍，可选 1x / 1.5x / 2x。「排列方式」选「清浊对照」时，每排清音下面紧跟它的浊音、半浊音，同一组一种颜色。读音相同的 じ・ぢ（ji）、ず・づ（zu）各用一种颜色标出来。标题旁的 ⓘ 说明这一类音是什么。选「全部」时每格平假名、片假名并排。<br>
-  Tap a kana to hear the GENKI recording. Play reads the whole chart in order at 1x, 1.5x or 2x. The Paired layout puts each voiced row under its basic row and gives each group its own color. The same-sounding pairs じ/ぢ (ji) and ず/づ (zu) each have a color of their own. The ⓘ next to each heading explains that group of sounds. With All selected, each cell shows the hiragana and katakana side by side.
+- **五十音表 Chart**：点格子听 GENKI 原声；「播放」按顺序把整张表读一遍，可选 1x / 1.5x / 2x；页面跟着读到的字滚，自己一拖就不再跟。「排列方式」选「清浊对照」时，每排清音下面紧跟它的浊音、半浊音，同一组一种颜色。读音相同的 じ・ぢ（ji）、ず・づ（zu）各用一种颜色标出来。标题旁的 ⓘ 说明这一类音是什么。选「全部」时每格平假名、片假名并排。<br>
+  Tap a kana to hear the GENKI recording. Play reads the whole chart in order at 1x, 1.5x or 2x; the page follows along until you scroll it yourself. The Paired layout puts each voiced row under its basic row and gives each group its own color. The same-sounding pairs じ/ぢ (ji) and ず/づ (zu) each have a color of their own. The ⓘ next to each heading explains that group of sounds. With All selected, each cell shows the hiragana and katakana side by side.
 - **随机测试 Quiz**：打乱顺序一个个出题，先自己想怎么读，再点「显示读音」看罗马音、听发音；想多了解这个字，点「听发音」右边的「看详情」。可以选加上浊音・半浊音、拗音；一轮做完再来一轮。选「全部」时平假名、片假名混在一起出题。<br>
   Shuffled flashcards: think of the reading first, then tap Show answer to see the romaji and hear it; Details, next to Listen, opens that kana's details. Diacritics and contracted sounds are optional, and a new round starts when one ends. With All selected, hiragana and katakana are mixed together.
 - **详情 Details**：选「全部」时点格子右上角的 ⓘ，或者在随机测试里点「看详情」，看这个字的笔顺动画（平假名、片假名同时写，点「重放」再写一遍）、字源（来自哪个汉字）、记法（像哪个汉字、像什么东西，联想着记字形和读音）、发音提示（和汉语拼音对比）、长得像容易搞混的字和例词。<br>

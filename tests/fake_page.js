@@ -12,7 +12,7 @@ const camel = key => key.replace(/-(\w)/g, (_, c) => c.toUpperCase());
 
 function fakeDocument(html) {
   const written = []; // [哪个元素, 写了什么（html / text / 属性名）, 内容]
-  const scrolls = []; // 脚本自己滚页面的每一下：[哪个元素 / window.scrollTo, 参数]
+  const screen = { y: 0 }; // 页面滚到哪儿了。假的屏幕高 800，页面高 2000
 
   function makeElement(name, dataset = {}) {
     let inner = '';
@@ -31,8 +31,7 @@ function fakeDocument(html) {
       addEventListener(type, fn) { (el.listeners[type] = el.listeners[type] || []).push(fn); },
       fire(type, event = {}) { (el.listeners[type] || []).forEach(fn => fn({ target: el, ...event })); },
       querySelector: () => null, querySelectorAll: () => [], closest: () => null,
-      blur() {}, focus() {}, scrollIntoView(opts) { scrolls.push([name, opts]); },
-      getAnimations: () => [], animate: () => ({ cancel() {} }),
+      blur() {}, focus() {}, getAnimations: () => [], animate: () => ({ cancel() {} }),
     };
     return el;
   }
@@ -56,8 +55,11 @@ function fakeDocument(html) {
   const all = sel => {
     const attr = /^(?:\w+)?\[data-([\w-]+)\]$/.exec(sel);
     if (attr) return marked.filter(el => camel(attr[1]) in el.dataset);
-    if (sel === '#chart .cell[data-kana]') { // 五十音表的格子：从脚本画出来的表里找
-      return [...one('#chart').innerHTML.matchAll(/data-kana="([^"]+)"/g)].map(([, kana]) => makeElement(`cell ${kana}`, { kana }));
+    if (sel === '#chart .cell[data-kana]') { // 五十音表的格子：从脚本画出来的表里找。当成每 5 个一排，每排高 70，第一排离页面顶上 200
+      return [...one('#chart').innerHTML.matchAll(/data-kana="([^"]+)"/g)].map(([, kana], i) => Object.assign(
+        makeElement(`cell ${kana}`, { kana }),
+        { getBoundingClientRect: () => ({ top: 200 + 70 * Math.floor(i / 5) - screen.y, height: 70 }) },
+      ));
     }
     return [];
   };
@@ -65,7 +67,7 @@ function fakeDocument(html) {
   let title = '';
   const listeners = {}; // 整个页面上的事件（按键）：document.fire('keydown', { key: ' ' }) 就是在电脑上按了一下空格
   const document = {
-    documentElement: makeElement('html'),
+    documentElement: Object.assign(makeElement('html'), { scrollHeight: 2000 }),
     body: makeElement('body'),
     querySelector: one,
     querySelectorAll: all,
@@ -75,7 +77,7 @@ function fakeDocument(html) {
     get title() { return title; },
     set title(v) { title = String(v); written.push(['document', 'title', title]); },
   };
-  return { document, written, marked, one, scrolls };
+  return { document, written, marked, one, screen };
 }
 
 // 按页面里的顺序跑脚本：<script src="…"> 读同目录的文件，其余是写在页面里的
@@ -96,10 +98,14 @@ function fakeStorage(store) {
 // 打开五十音页，什么都不点。search：网址 ? 后面那段（比如 '?from=home&lang=en'）；saved：页面存在手机里的设置
 function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) {
   const html = fs.readFileSync(path.join(APP, 'gojuon.html'), 'utf8');
-  const { document, written, marked, one, scrolls } = fakeDocument(html);
+  const { document, written, marked, one, screen } = fakeDocument(html);
   const store = { 'gojuon:v1': JSON.stringify(saved) }; // 页面存进 localStorage 的东西
   const plays = []; // 放过的音频文件，按顺序
   const players = []; // 每次放用的 <audio>：players.at(-1).onended() 就是这个音放完了
+  const scrolls = []; // 脚本每次让页面滚到哪儿。平滑滚动要一会儿才到，所以只记下来，真正滚到哪儿由 moveTo 来定
+  const onScroll = [];
+  // 页面滚到了 y（自动滚动走到那儿，或者用户拖到那儿），告诉脚本
+  const moveTo = y => { screen.y = y; onScroll.forEach(fn => fn({})); };
   class Audio {
     play() { plays.push(this.src); players.push(this); return Promise.resolve(); }
     pause() {}
@@ -111,10 +117,13 @@ function loadPage({ search = '', saved = { dakuten: true, youon: true } } = {}) 
     localStorage: fakeStorage(store),
     matchMedia: () => ({ matches: false }),
     getComputedStyle: () => ({ getPropertyValue: () => '' }),
-    scrollTo(...args) { scrolls.push(['window.scrollTo', args]); },
+    innerHeight: 800,
+    get scrollY() { return screen.y; },
+    scrollTo(x, y) { scrolls.push(typeof x === 'object' ? x.top : y); },
+    addEventListener(type, fn) { if (type === 'scroll') onScroll.push(fn); },
     Element: function Element() {}, // 没有 animate：笔顺直接显示写好的字
   }, 'gojuon.html');
-  return { written, marked, one, document, store, plays, players, scrolls };
+  return { written, marked, one, document, store, plays, players, scrolls, moveTo };
 }
 
 // 点五十音表里的东西：假的点击目标。脚本问 closest(选择器) 时，只有问到 sel 这一种才给 el

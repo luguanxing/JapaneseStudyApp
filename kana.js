@@ -186,18 +186,22 @@
       quiz.revealed = true;
       return quiz;
     }
+    if (quiz.index === quiz.deck.length - 1) return nextRound(quiz);
     quiz.revealed = false;
-    if (quiz.index < quiz.deck.length - 1) {
-      quiz.index++;
-      return quiz;
-    }
+    quiz.index++;
+    return quiz;
+  }
+
+  // 重新打乱，开始新一轮。cards：这一轮出哪些字，不写就是全部（「过标记内容」只出标记过的）
+  function nextRound(quiz, cards = quiz.pool) {
     const last = current(quiz);
-    quiz.deck = shuffle(quiz.pool);
+    quiz.deck = shuffle(cards);
     // 别让新一轮一上来就是刚看过的那个字
     if (quiz.deck.length > 1 && quiz.deck[0] === last) {
       [quiz.deck[0], quiz.deck[1]] = [quiz.deck[1], quiz.deck[0]];
     }
     quiz.index = 0;
+    quiz.revealed = false;
     quiz.round++;
     return quiz;
   }
@@ -567,6 +571,8 @@
       placeholder: '想一想，它怎么读？',
       listen: '听发音',
       showDetail: '看详情', // 随机测试揭晓后，「听发音」右边的按钮
+      mark: '标记复习', // 「看详情」右边的按钮：点一下按下去，再点恢复
+      reviewMarked: '过标记内容', // 一轮做完时，「再来一轮」上面的按钮
       replay: '重放',
       showAnswer: '显示读音',
       next: '下一个',
@@ -625,6 +631,8 @@
       placeholder: 'How do you read it?',
       listen: 'Listen',
       showDetail: 'Details',
+      mark: 'Mark',
+      reviewMarked: 'Review marked',
       replay: 'Replay',
       showAnswer: 'Show answer',
       next: 'Next',
@@ -669,7 +677,7 @@
     return lang === 'en' ? TEXT.en : TEXT.zh;
   }
 
-  const api = { toKatakana, toHiragana, chart, buildPool, createQuiz, current, press, detail, audioFile, audioList, text };
+  const api = { toKatakana, toHiragana, chart, buildPool, createQuiz, current, press, nextRound, detail, audioFile, audioList, text };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Kana = api;
 })(typeof window !== 'undefined' ? window : globalThis);

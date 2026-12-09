@@ -111,6 +111,22 @@ test('新一轮的第一个字不会和上一轮最后一个字相同', () => {
   }
 });
 
+test('新一轮可以只出其中几个字；做完再按，又是全部', () => {
+  const quiz = Kana.createQuiz(Kana.buildPool({ script: 'hira' }));
+  const few = quiz.pool.slice(0, 2);
+  for (let i = 0; i < 20; i++) { // 洗牌是随机的，多试几次
+    const last = Kana.current(quiz);
+    Kana.nextRound(quiz, few);
+    assert.deepEqual(quiz.deck.map(c => c.kana).sort(), ['あ', 'い']);
+    assert.deepEqual([quiz.index, quiz.revealed, quiz.round], [0, false, i + 2]);
+    assert.notEqual(Kana.current(quiz), last, '一上来不是刚看过的那个字');
+    quiz.index = 1;
+  }
+  quiz.revealed = true;
+  Kana.press(quiz);
+  assert.equal(quiz.deck.length, 46);
+});
+
 // ---- 详情：字源、发音、例词 ----
 
 // 字源参考表：照通行的「平仮名・片仮名の字源」表手抄（ン 的来源有争议，这里取「尓」一说）

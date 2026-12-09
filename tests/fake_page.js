@@ -1,6 +1,6 @@
 // 在 Node 里跑网页的脚本（测试用）：没有浏览器，就给它一个刚好够用的假页面，
 // 记下脚本往页面上写的每一段字（innerHTML / textContent / 属性），给测试检查。
-//   runPage()  五十音页（gojuon.html）：五十音表、播放、随机测试（平假名、片假名、全部各做一整轮，再点一次「看详情」）、
+//   runPage()  五十音页（gojuon.html）：五十音表、播放、随机测试（平假名、片假名、全部各做一整轮，再点一次「看详情」「标记复习」）、
 //              「全部」里每格右上角的 ⓘ（104 个字的详情全打开一遍）都点一遍
 //   openHome() 首页（index.html）
 const fs = require('node:fs');
@@ -164,10 +164,11 @@ function runPage(options) {
     pick('script', script).fire('click');
     for (let i = 0; i < 2 * total + 2; i++) one('#quiz-btn').fire('click');
   }
-  // 「全部」停在第 2 轮第 2 题（还没揭晓）：显示读音，点「听发音」右边的「看详情」，再关掉
+  // 「全部」停在第 2 轮第 2 题（还没揭晓）：显示读音，点「听发音」右边的「看详情」，再关掉；再点「标记复习」
   one('#quiz-btn').fire('click');
   tapQuiz(one, '#quiz-detail');
   one('#detail-close').fire('click');
+  tapQuiz(one, '#quiz-mark');
 
   // 底部两个 tab
   for (const tab of ['quiz', 'chart']) pick('tab', tab).fire('click');

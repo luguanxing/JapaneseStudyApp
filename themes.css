@@ -503,7 +503,8 @@
 :where([data-style="duolingo"]) .seg { background: none; padding: 0; gap: 6px; }
 :where([data-style="duolingo"]) .seg button { border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 12px; background: var(--card); color: var(--ink); font-weight: 700; }
 :where([data-style="duolingo"]) .seg button[aria-pressed="true"] { border-color: var(--sel-line); background: var(--sel-bg); color: var(--ink); box-shadow: none; font-weight: 800; }
-/* 主按钮：绿色大方块，底下深绿台阶，按下去压平 */
+/* 主按钮：绿色大方块，底下深绿台阶，按下去压平；它上面的「过标记内容」和别的按钮一样，底下一道同色的台阶 */
+:where([data-style="duolingo"]) .primary.review { border-width: 2px 2px 4px; }
 :where([data-style="duolingo"]) .primary { border-radius: 16px; box-shadow: 0 4px 0 var(--fill-ledge); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 :where([data-style="duolingo"]) .primary:active { transform: translateY(4px); box-shadow: none; }
 :where([data-style="duolingo"]) .seal { border-radius: 10px; box-shadow: 0 3px 0 var(--fill-ledge); }

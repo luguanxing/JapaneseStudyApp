@@ -243,15 +243,15 @@
   .card {
     position: relative;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
+    --top: 44px; --size: clamp(112px, 34vw, 168px); /* 上面的留白、大字的大小 */
     min-height: 320px; min-height: clamp(280px, 48svh, 460px);
-    padding: 44px 16px 20px;
+    padding: var(--top) 16px 20px;
     border: 1px solid var(--line); border-radius: 24px; background: var(--card); box-shadow: var(--shadow);
     cursor: pointer; -webkit-user-select: none; user-select: none;
   }
   .progress { position: absolute; top: 14px; left: 18px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   /* 字和答案区都是固定高度：换字、显示读音时卡片不变高，按钮不会跳 */
   .big {
-    --size: clamp(112px, 34vw, 168px);
     display: flex; align-items: center; justify-content: center;
     height: var(--size); font-size: var(--size); line-height: 1;
     font-family: var(--kana); font-weight: 600;
@@ -267,7 +267,17 @@
     border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 14px;
   }
   .speak svg { width: 18px; height: 18px; }
-  .answer-actions { display: flex; gap: 10px; } /* 随机测试揭晓后：「听发音」「看详情」并排 */
+  /* 随机测试揭晓后：「听发音」「看详情」「标记复习」并排。窄的手机上留白小一点，再窄就不要图标，三个总在一行 */
+  .answer-actions { display: flex; gap: 10px; }
+  .answer-actions .speak { white-space: nowrap; }
+  @media (max-width: 420px) {
+    .answer-actions { gap: 6px; }
+    .answer-actions .speak { padding-inline: 10px; }
+  }
+  @media (max-width: 374px) { .answer-actions svg { display: none; } }
+  /* 标记了：一直是按下去的样子（和上面勾上的「加浊音」一样），书签涂满 */
+  .answer-actions .mark[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .mark[aria-pressed="true"] svg { color: var(--accent); fill: currentColor; }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
   .primary {
@@ -276,6 +286,20 @@
     font-size: 18px; font-weight: 600;
   }
   .primary:active { transform: scale(.98); }
+  /* 一轮做完时，「再来一轮」上面的「过标记内容」；没有标记就变灰、点不了。
+     它占 56px：字卡的下沿往上收，让出地方，「再来一轮」不往下挪（屏幕矮、收不了那么多时才挪一点）；
+     大字也留在原来的高度：平时是居中的，这时改成从上往下排，上面留出居中时的空（190px = 答案区、留白、边框） */
+  .primary.review {
+    height: 46px; padding-block: 0; border: 1px solid var(--accent);
+    background: var(--accent-soft); color: var(--ink); box-shadow: none; font-size: 16px;
+  }
+  .primary.review:disabled { border-color: transparent; background: var(--line); color: var(--muted); transform: none; cursor: default; }
+  .primary.review:not([hidden]) + .primary { margin-top: 10px; }
+  .card:has(+ .review:not([hidden])) {
+    justify-content: flex-start; min-height: calc(clamp(280px, 48svh, 460px) - 56px); padding-bottom: 14px;
+    padding-top: calc(var(--top) + max(0px, clamp(280px, 48svh, 460px) - var(--top) - var(--size) - 190px) / 2);
+  }
+  .card:has(+ .review:not([hidden])) .answer-box { height: auto; }
 
   /* 底部切换栏 */
   .tabbar {
@@ -380,8 +404,7 @@
 
   /* 矮屏手机（如 iPhone SE）：字小一点，让按钮不被底栏挡住 */
   @media (max-height: 620px) {
-    .big { --size: 96px; }
-    .card { padding-top: 36px; }
+    .card { --top: 36px; --size: 96px; }
     .opts { margin: 10px 0; }
   }
 
@@ -447,10 +470,15 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></svg>
               <span data-t="showDetail">看详情</span>
             </button>
+            <button type="button" class="speak mark" id="quiz-mark" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4h11v16L12 16l-5.5 4z"/></svg>
+              <span data-t="mark">标记复习</span>
+            </button>
           </div>
         </div>
       </div>
     </div>
+    <button type="button" class="primary review" id="quiz-review" data-t="reviewMarked" hidden>过标记内容</button>
     <button type="button" class="primary" id="quiz-btn" data-t="showAnswer">显示读音</button>
   </section>
 </main>
@@ -518,6 +546,7 @@
     tab: saved.tab === 'quiz' ? 'quiz' : 'chart', // 以前有「详情」tab，存过它的也回到五十音表
     rate: RATES.includes(saved.rate) ? saved.rate : 1,
     layout: saved.layout === 'paired' ? 'paired' : 'default', // 五十音表的排法：默认 / 清浊对照
+    marked: Array.isArray(saved.marked) ? saved.marked : [], // 随机测试里点了「标记复习」的字（平假名、片假名分开记）
   };
   function loadSettings() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
@@ -756,6 +785,13 @@
     $('#quiz-placeholder').hidden = quiz.revealed;
     const isLast = quiz.index === total - 1;
     $('#quiz-btn').textContent = !quiz.revealed ? T.showAnswer : isLast ? T.roundDone : T.next;
+    $('#quiz-mark').setAttribute('aria-pressed', String(settings.marked.includes(card.kana)));
+    $('#quiz-review').hidden = !(quiz.revealed && isLast); // 一轮做完才出来
+    $('#quiz-review').disabled = !markedCards().length;
+  }
+  // 标记过的字，只算现在的出题范围里的（做平假名时不出片假名）
+  function markedCards() {
+    return quiz.pool.filter(card => settings.marked.includes(card.kana));
   }
   // 揭晓时的小字：第一行是另一种写法（「全部」时平假名、片假名的题都有，看这个字是哪种）；ぢ・づ・を 多一行提醒
   function noteFor(card) {
@@ -776,12 +812,26 @@
   }
   $('#quiz-btn').addEventListener('click', pressQuiz);
   $('#quiz-card').addEventListener('click', e => {
-    if (e.target.closest('#quiz-speak, #quiz-detail')) return; // 字卡里的两个按钮各管各的，不算点字卡
+    if (e.target.closest('.answer-actions')) return; // 字卡里那排按钮各管各的，不算点字卡
     pressQuiz();
   });
   $('#quiz-speak').addEventListener('click', () => playKana(Kana.current(quiz).kana));
   // 「看详情」：打开这道题的字的详情（和「全部」里格子右上角的 ⓘ 是同一个详情页），关掉回来还是这道题
   $('#quiz-detail').addEventListener('click', () => openDetail(Kana.current(quiz).kana));
+  // 「标记复习」：点一下按下去，再点一下恢复；记在手机里，下次这个字出来还是按下去的
+  $('#quiz-mark').addEventListener('click', () => {
+    const { kana } = Kana.current(quiz);
+    const { marked } = settings;
+    settings.marked = marked.includes(kana) ? marked.filter(k => k !== kana) : [...marked, kana];
+    saveSettings();
+    renderQuiz();
+    $('#quiz-mark').blur(); // 电脑上接着按空格是「下一个」，不是又点它一下
+  });
+  // 一轮做完点「过标记内容」：换成标记过的字再来一轮
+  $('#quiz-review').addEventListener('click', () => {
+    Kana.nextRound(quiz, markedCards());
+    renderQuiz();
+  });
 
   for (const key of ['dakuten', 'youon']) {
     const box = $(`#opt-${key}`);

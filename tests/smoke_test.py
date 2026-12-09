@@ -428,15 +428,87 @@ def check_quiz_detail(browser, p, base):
     expect(page.locator('#quiz-progress')).to_have_text(progress)
     expect(page.locator('#quiz-romaji')).to_be_visible()
 
+    # 「听发音」「看详情」「标记复习」三个一行、在字卡里居中：最窄的 320 宽、中英文、八种风格都放得下
     page.set_viewport_size({'width': 320, 'height': 640})
-    for style in STYLES:
-        page.goto(f'{base}/gojuon.html?lang=en&style={style}', wait_until='domcontentloaded')
-        page.click('#quiz-btn')
-        expect(detail).to_have_text('Details')
-        card, speak, box = (page.locator(s).bounding_box() for s in ('#quiz-card', '#quiz-speak', '#quiz-detail'))
-        assert abs(speak['y'] - box['y']) < 1 and box['x'] >= speak['x'] + speak['width'], (style, '同一行、「看详情」在右边', speak, box)
-        left, right = speak['x'] - card['x'], card['x'] + card['width'] - box['x'] - box['width']
-        assert abs(left - right) < 2 and left >= 16, (style, '在字卡里居中', left, right)
+    for lang, label in (('zh', '看详情'), ('en', 'Details')):
+        for style in STYLES:
+            page.goto(f'{base}/gojuon.html?lang={lang}&style={style}', wait_until='domcontentloaded')
+            page.click('#quiz-btn')
+            expect(detail).to_have_text(label)
+            card, speak, box, mark = (page.locator(s).bounding_box() for s in ('#quiz-card', '#quiz-speak', '#quiz-detail', '#quiz-mark'))
+            for a, b in ((speak, box), (box, mark)):
+                assert abs(a['y'] - b['y']) < 1 and b['x'] >= a['x'] + a['width'], (lang, style, '同一行、按顺序', a, b)
+            left, right = speak['x'] - card['x'], card['x'] + card['width'] - mark['x'] - mark['width']
+            assert abs(left - right) < 2 and left >= 16, (lang, style, '在字卡里居中', left, right)
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+
+# 最后一道题以外，一直按「显示读音」「下一个」，停在最后一道题（读音还没显示）
+TO_LAST_CARD = """() => {
+  const at = () => document.querySelector('#quiz-progress').textContent.match(/\\d+/g).map(Number);
+  while (at()[0] < at()[1]) document.querySelector('#quiz-btn').click();
+}"""
+
+
+def check_quiz_mark(browser, p, base):
+    """随机测试的「标记复习」：点一下按下去（和勾上的选项一个颜色），再点一下恢复，点完按空格还是「下一个」；
+    一轮做完，「再来一轮」上面出来「过标记内容」：大字、「再来一轮」都不挪，按钮在字卡和「再来一轮」中间；
+    没标记时是灰的点不了；点它，下一轮只出标记过的字"""
+    context = browser.new_context(**{**p.devices['iPhone 13'], 'viewport': {'width': 430, 'height': 932}})  # 大屏 iPhone
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(f'{base}/gojuon.html', wait_until='domcontentloaded')
+    page.click('[data-tab="quiz"]')
+    mark, review, btn, progress = (page.locator(s) for s in ('#quiz-mark', '#quiz-review', '#quiz-btn', '#quiz-progress'))
+    page.click('#quiz-btn')
+    expect(mark).to_have_text('标记复习')
+    expect(mark).to_have_attribute('aria-pressed', 'false')
+    expect(review).to_be_hidden()
+    first = page.locator('#quiz-kana').inner_text()
+
+    mark.click()
+    expect(mark).to_have_attribute('aria-pressed', 'true')
+    look = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('#quiz-mark'));
+        const d = document.createElement('div'); d.style.color = 'var(--accent)'; document.body.append(d);
+        const accent = getComputedStyle(d).color; d.remove(); return { border: s.borderTopColor, accent }; }""")
+    assert look['border'] == look['accent'], ('按下去是强调色的边', look)
+    mark.click()
+    expect(mark).to_have_attribute('aria-pressed', 'false')
+    mark.click()
+    expect(page.locator('#quiz-kana')).to_have_text(first)  # 点它不算点字卡
+    page.keyboard.press(' ')  # 点完按空格：下一个，不是又点了一下「标记复习」
+    expect(progress).to_have_text(re.compile(r'^2 / 46'))
+    page.click('#quiz-btn')
+    expect(mark).to_have_attribute('aria-pressed', 'false')
+
+    # 一轮做完：「过标记内容」出来，在字卡和「再来一轮」中间；大字、「再来一轮」都不挪
+    page.evaluate(TO_LAST_CARD)
+    before = {s: page.locator(s).bounding_box() for s in ('#quiz-kana', '#quiz-btn')}
+    page.click('#quiz-btn')
+    expect(btn).to_have_text('这一轮做完了 · 再来一轮')
+    expect(review).to_be_visible()
+    expect(review).to_have_text('过标记内容')
+    expect(review).to_be_enabled()
+    card, rv, main = (page.locator(s).bounding_box() for s in ('#quiz-card', '#quiz-review', '#quiz-btn'))
+    assert card['y'] + card['height'] < rv['y'] and rv['y'] + rv['height'] < main['y'], ('按钮在字卡和「再来一轮」中间', card, rv, main)
+    for sel, box in before.items():
+        assert abs(page.locator(sel).bounding_box()['y'] - box['y']) <= 1, (sel, '挪了', box, page.locator(sel).bounding_box())
+
+    review.click()
+    expect(progress).to_have_text('1 / 1 · 第 2 轮')
+    expect(page.locator('#quiz-kana')).to_have_text(first)
+    expect(review).to_be_hidden()
+    page.click('#quiz-btn')
+    expect(mark).to_have_attribute('aria-pressed', 'true')
+    mark.click()  # 记住了，取消
+    expect(btn).to_have_text('这一轮做完了 · 再来一轮')
+    expect(review).to_be_disabled()  # 一个标记都没了：灰的
+    review.click(force=True)
+    expect(progress).to_have_text('1 / 1 · 第 2 轮')
+    page.click('#quiz-btn')
+    expect(progress).to_have_text(re.compile(r'^1 / 46 · 第 3 轮'))
     assert not errors, f'页面报错：{errors}'
     context.close()
 
@@ -717,6 +789,7 @@ def main():
         check_settings(browser, p, url.rsplit('/', 1)[0])
         check_strokes(browser, p, url.rsplit('/', 1)[0])
         check_quiz_detail(browser, p, url.rsplit('/', 1)[0])
+        check_quiz_mark(browser, p, url.rsplit('/', 1)[0])
         check_icons(browser, p, url.rsplit('/', 1)[0])
         check_styles(browser, p, url.rsplit('/', 1)[0])
         browser.close()

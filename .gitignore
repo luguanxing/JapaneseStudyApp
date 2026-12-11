@@ -3,6 +3,8 @@
 /audio/
 # 安装包：构建产物，而且会把本机的 audio/ 一起打包进去
 *.ipa
+# 只在本地用的功能（首页的格子由 local/apps.js 登记）：不上传
+/local/
 
 # 密钥与签名文件
 keys.env

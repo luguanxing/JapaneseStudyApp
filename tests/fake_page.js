@@ -13,6 +13,7 @@ const camel = key => key.replace(/-(\w)/g, (_, c) => c.toUpperCase());
 function fakeDocument(html) {
   const written = []; // [哪个元素, 写了什么（html / text / 属性名）, 内容]
   const screen = { y: 0 }; // 页面滚到哪儿了。假的屏幕高 800，页面高 2000
+  const marked = []; // 页面里带 data-* 属性的元素（写死在页面里的，加上脚本用 insertAdjacentHTML 插进去的）
 
   function makeElement(name, dataset = {}) {
     let inner = '';
@@ -32,20 +33,26 @@ function fakeDocument(html) {
       fire(type, event = {}) { (el.listeners[type] || []).forEach(fn => fn({ target: el, ...event })); },
       querySelector: () => null, querySelectorAll: () => [], closest: () => null,
       blur() {}, focus() {}, getAnimations: () => [], animate: () => ({ cancel() {} }),
+      insertedHTML: [], // insertAdjacentHTML 插进来的每一段
+      insertAdjacentHTML(where, part) { el.insertedHTML.push(String(part)); written.push([name, where, String(part)]); marked.push(...markedIn(part)); },
     };
     return el;
   }
 
-  // 写在页面里、带 data-* 属性的元素（data-tab、data-t……），按 [data-xxx] 查得到；属性原样放在 attributes 里
+  // 一段 html 里带 data-* 属性的元素，按 [data-xxx] 查得到；属性原样放在 attributes 里
+  function markedIn(part) {
+    return [...String(part).matchAll(/<\w+\b[^>]*\sdata-[\w-]+="[^"]*"[^>]*>/g)].map(([tag]) => {
+      const dataset = {};
+      for (const [, key, value] of tag.matchAll(/\sdata-([\w-]+)="([^"]*)"/g)) dataset[camel(key)] = value;
+      const el = makeElement(`[${Object.entries(dataset).map(([k, v]) => `${k}=${v}`).join(' ')}]`, dataset);
+      for (const [, key, value] of tag.matchAll(/\s([\w-]+)="([^"]*)"/g)) el.attributes[key] = value;
+      return el;
+    });
+  }
+
+  // 写在页面里、带 data-* 属性的元素（data-tab、data-t……）
   const start = html.indexOf('<body');
-  const body = html.slice(start, html.indexOf('<script', start)); // <head> 里也可能有脚本（换风格的），从 <body> 后面找
-  const marked = [...body.matchAll(/<\w+\b[^>]*\sdata-[\w-]+="[^"]*"[^>]*>/g)].map(([tag]) => {
-    const dataset = {};
-    for (const [, key, value] of tag.matchAll(/\sdata-([\w-]+)="([^"]*)"/g)) dataset[camel(key)] = value;
-    const el = makeElement(`[${Object.entries(dataset).map(([k, v]) => `${k}=${v}`).join(' ')}]`, dataset);
-    for (const [, key, value] of tag.matchAll(/\s([\w-]+)="([^"]*)"/g)) el.attributes[key] = value;
-    return el;
-  });
+  marked.push(...markedIn(html.slice(start, html.indexOf('<script', start)))); // <head> 里也可能有脚本（换风格的），从 <body> 后面找
 
   const elements = new Map();
   const one = sel => {
@@ -83,14 +90,17 @@ function fakeDocument(html) {
   return { document, written, marked, one, screen, appended };
 }
 
-// 按页面里的顺序跑脚本：<script src="…"> 读同目录的文件，其余是写在页面里的
-function runScripts(html, sandbox, filename) {
+// 按页面里的顺序跑脚本：<script src="…"> 读同目录的文件，其余是写在页面里的。
+// sources：指定某个 src 的内容（null 是没有这个文件）；文件不存在的和浏览器一样跳过（比如只在本地的 local/apps.js）
+function runScripts(html, sandbox, filename, sources = {}) {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   // 洗牌用固定的随机数，每次跑出来的题目顺序一样，前后两次可以逐条比较
   vm.runInContext('Math.random = (() => { let s = 42; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();', sandbox);
   for (const [, src, code] of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)) {
-    vm.runInContext(src ? fs.readFileSync(path.join(APP, src), 'utf8') : code, sandbox, { filename: src || filename });
+    const file = src && path.join(APP, src);
+    const source = !src ? code : src in sources ? sources[src] : fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+    if (source !== null) vm.runInContext(source, sandbox, { filename: src || filename });
   }
 }
 
@@ -195,8 +205,9 @@ function runPage(options) {
 // plays 是页面放过的音频（设置里选了声音，马上读一声「あ」）。
 // state：这一页在浏览器历史里记的东西（在设置里刷新了页面就是 { view: 'settings' }）；noHistory：记不了历史（pushState 报错）。
 // appIcon：在 iPhone App 里打开，App 给页面开的换图标的口子（window.webkit.messageHandlers.appIcon）；不给就是网页版。
+// localApps：只在本地的 local/apps.js 登记的功能（window.LOCAL_APPS）；不给就当没有这个文件（不管本机有没有）。
 // 返回的 history 是假的浏览器历史：entries 是记过的每一笔，back() 就是 iPhone 上从左边往右滑、浏览器的后退
-function openHome({ stored, style, voice, state = null, noHistory = false, appIcon } = {}) {
+function openHome({ stored, style, voice, state = null, noHistory = false, appIcon, localApps } = {}) {
   const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
   const { document, written, marked, one } = fakeDocument(html);
   const store = {};
@@ -231,7 +242,7 @@ function openHome({ stored, style, voice, state = null, noHistory = false, appIc
     document, history, Audio, localStorage: fakeStorage(store),
     addEventListener(type, fn) { if (type === 'popstate') popstate.push(fn); },
     ...(appIcon && { webkit: { messageHandlers: { appIcon } } }),
-  }, 'index.html');
+  }, 'index.html', { 'local/apps.js': localApps ? `window.LOCAL_APPS = ${JSON.stringify(localApps)};` : null });
   return { document, written, marked, one, store, history, plays };
 }
 

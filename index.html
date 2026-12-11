@@ -8,7 +8,8 @@
      右上角的齿轮打开「设置」（同一页里的另一屏，像 iPhone 的设置），两行：
      风格：换整个 App 的样子（默认、苹果、Facebook、Twitter、Spotify、Duolingo、Instagram、Apple Music），颜色在 themes.css 里；
      语言：中文 / English。换了马上生效，点进去的功能也用这个风格、这个语言。
-     iPhone App 里还有第三行「App 图标」，点进去另一屏，换手机主屏幕上的图标（网页版换不了，没有这一行） -->
+     iPhone App 里还有第三行「App 图标」，点进去另一屏，换手机主屏幕上的图标（网页版换不了，没有这一行）。
+     只在本地用的功能放在 local/（不上传 GitHub），local/apps.js 登记的格子加在五十音后面；没有这个文件就只有五十音 -->
 <style>
   :root {
     color-scheme: light;
@@ -194,6 +195,7 @@
   <h1 data-t="icon">App 图标</h1>
   <ul class="group icon-grid" id="icon-grid"></ul>
 </main>
+<script src="local/apps.js"></script>
 <script>
 document.addEventListener('touchstart', () => {}, { passive: true }); // 有了它，iPhone 上按格子、按设置里的行时才会变淡（:active）
 
@@ -235,6 +237,14 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
     try { const v = localStorage.getItem(VOICE_KEY); return VOICES.includes(v) ? v : 'genki'; } catch (e) { return 'genki'; }
   }
   const voiceName = v => TEXT[lang][`voice${v[0].toUpperCase()}${v.slice(1)}`];
+  // 只在本地用的功能：local/apps.js 登记的 window.LOCAL_APPS = [{ page, icon, name: { zh, en }（或者一个字符串） }]，格子加在五十音后面
+  const LOCAL = (Array.isArray(window.LOCAL_APPS) ? window.LOCAL_APPS : []).filter(app => app && app.page && app.icon && app.name);
+  const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  const localName = app => (typeof app.name === 'string' ? app.name : app.name[lang] || app.name.zh || '');
+  if (LOCAL.length) {
+    document.querySelector('.apps').insertAdjacentHTML('beforeend', LOCAL.map((app, i) => `<li><a class="app" href="${esc(app.page)}" data-page="${esc(app.page)}">`
+      + `<span class="icon" lang="ja" aria-hidden="true">${esc(app.icon)}</span><span class="name" data-local-name="${i}"></span></a></li>`).join(''));
+  }
   const currentStyle = () => document.documentElement.dataset.style || 'default'; // 页面最前面的脚本已经按上次选的换好了
   const styleName = style => BRANDS[style] || TEXT[lang][style === 'apple' ? 'styleApple' : 'styleDefault'];
   function show() {
@@ -242,6 +252,7 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
     document.title = TEXT[lang].title;
     document.querySelectorAll('[data-t]').forEach(el => { el.textContent = TEXT[lang][el.dataset.t]; });
     document.querySelectorAll('[data-t-label]').forEach(el => el.setAttribute('aria-label', TEXT[lang][el.dataset.tLabel]));
+    document.querySelectorAll('[data-local-name]').forEach(el => { el.textContent = localName(LOCAL[el.dataset.localName]); });
     const style = currentStyle();
     stylePicker.value = style;
     langPicker.value = lang;

@@ -5,7 +5,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { buildArtifact } = require('../tools/make_artifact.js');
+const os = require('node:os');
+const { buildArtifact, localFiles } = require('../tools/make_artifact.js');
 
 const APP = path.join(__dirname, '..');
 const read = name => fs.readFileSync(path.join(APP, name), 'utf8');
@@ -15,7 +16,7 @@ const INLINE_HANDLER = /\son[a-z]+="/; // 网页版不让跑写在标签上的 o
 test('主页面就是首页：去掉自己的 doctype/html/head/body（发布时会套上），标题放最前面，样式、内容、脚本原样都在', () => {
   const main = pages['index.html'];
   assert.doesNotMatch(main, /<!doctype|<\/?html\b|<\/?head>|<\/?body\b|<meta charset|<meta name="viewport"/i);
-  assert.match(main, /^<title>日语学习<\/title>\n<meta name="claude:viewport-fit-sides" content="cover">\n/);
+  assert.match(main, /^<title>日语学习<\/title>\n<meta name="claude:search" content="[^"<>]+">\n<meta name="claude:viewport-fit-sides" content="cover">\n/);
   const home = read('index.html');
   for (const block of [/<style>[\s\S]*?<\/style>/g, /<main\b[\s\S]*?<\/main>/g, /<script>[\s\S]*?<\/script>/g]) {
     const found = [...home.matchAll(block)].map(m => m[0]);
@@ -23,6 +24,13 @@ test('主页面就是首页：去掉自己的 doctype/html/head/body（发布时
     for (const part of found) assert.ok(main.includes(part), `${block}：${part.slice(0, 60)}`);
   }
   assert.doesNotMatch(main, INLINE_HANDLER);
+});
+
+test('网页版首页：标题后面一句话说明这一页（claude.ai 搜索用），不超过 600 个字', () => {
+  const search = /<meta name="claude:search" content="([^"]+)">/.exec(pages['index.html'])[1];
+  assert.ok(search.length < 600, search.length);
+  assert.match(search, /五十音/);
+  assert.match(search, /设置/);
 });
 
 test('网页版首页：外壳已经按刘海、底部横条留了上下白，首页自己不再留一遍', () => {
@@ -44,4 +52,47 @@ test('网页版五十音页：跟 gojuon.html 一样，只是 Google 字体换�
   const app = read('gojuon.html');
   assert.equal((app.match(/const VOICE_PACKS = false;/g) || []).length, 1);
   assert.equal(withoutFont(page), withoutFont(app).replace('const VOICE_PACKS = false;', 'const VOICE_PACKS = true;'));
+});
+
+// 只在本地用的功能（app/local/，不上传 GitHub）：网页版也带上
+function tempApp(files) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'local-'));
+  for (const [rel, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), text);
+  }
+  return dir;
+}
+
+test('只在本地的功能（local/）：网页、脚本、音频都发布，网页里的 Google 字体换成普通链接；工具、测试、说明文档不发', () => {
+  const font = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap"';
+  const dir = tempApp({
+    'local/apps.js': 'window.LOCAL_APPS = [];',
+    'local/book.html': `${font} media="print" onload="this.media='all'">\n<p>本</p>`,
+    'local/book/ch1.js': 'x',
+    'local/book/audio/3042.mp3': 'mp3',
+    'local/book/tools/make.py': 'py',
+    'local/book/design.md': 'md',
+    'local/tests/book.test.js': 't',
+    'local/.DS_Store': '',
+    'gojuon.html': 'not local',
+  });
+  try {
+    const files = localFiles(dir);
+    assert.deepEqual(Object.keys(files).sort(), ['local/apps.js', 'local/book.html', 'local/book/audio/3042.mp3', 'local/book/ch1.js']);
+    assert.equal(String(files['local/book.html']), `${font}>\n<p>本</p>`);
+    assert.doesNotMatch(String(files['local/book.html']), INLINE_HANDLER);
+    assert.deepEqual(files['local/book/audio/3042.mp3'], Buffer.from('mp3'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('没有 local/（比如从 GitHub 下载的）：什么都不加', () => {
+  const dir = tempApp({ 'index.html': '' });
+  try {
+    assert.deepEqual(localFiles(dir), {});
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -81,6 +81,7 @@ The kana from GENKI: basic, voiced and contracted sounds, 104 in all. Switch bet
 |---|---|---|
 | `audio/`：从 GENKI 教材音频切出来的假名录音，本地生成的例词音频，以及设置里「声音」的五种 AI 声音（`audio/voices/`） | GENKI 录音有版权，只给自己学习用；AI 声音也放在这个文件夹里，一起不上传 | 用自己的 GENKI I 音频运行 `tools/slice_genki.py`（需要 ffmpeg，音频文件夹见脚本里的 `SRC`）；AI 声音运行 `tools/make_voices.py`。没有录音时，App 自动改用 iPhone 的日语系统语音 |
 | `*.ipa` 安装包 | 构建产物，而且会把本机的 `audio/` 一起打包进去 | 运行 `ios/make_ipa.sh` 自己打 |
+| `local/`：只在本机用的功能 | 自己用的，不公开 | 不需要：没有这个文件夹时首页只有五十音。首页会把 `local/apps.js` 登记的功能加成格子，App 和网页版打包时也会带上 `local/` |
 | `keys.env` 等密钥文件、`.claude/settings.local.json`、Xcode 的 `xcuserdata/` | 私密或本机自己的设置 | 生成例词音频的 `tools/make_audio.py` 要用自己的 `GOOGLE_API_KEY`；生成 AI 声音的 `tools/make_voices.py` 要 `ELEVENLABS_API_KEY`（生成）和 `OPENROUTER_API_KEY`（Gemini 听写核对） |
 
 ## 自己运行 Run it yourself

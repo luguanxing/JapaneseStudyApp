@@ -7,8 +7,9 @@ const vm = require('node:vm');
 
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 
-test('首页（index.html）：现在只有一个格子「五十音学习」，点进去是五十音页（gojuon.html）', () => {
-  const links = [...read('index.html').matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
+test('首页（index.html）：写死的格子只有「五十音学习」，点进去是五十音页（gojuon.html）（只在本地的功能另外加，见 local_apps.test.js）', () => {
+  const apps = /<ul class="apps">([\s\S]*?)<\/ul>/.exec(read('index.html'))[1];
+  const links = [...apps.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
   assert.equal(links.length, 1);
   const [, attrs, inner] = links[0];
   assert.match(attrs, /\bhref="gojuon\.html\?from=home"/);

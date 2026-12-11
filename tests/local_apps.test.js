@@ -55,3 +55,13 @@ test('名字只给一种写法（字符串）：中英文都用它；登记得�
   assert.deepEqual(tiles(home).map(el => el.dataset.page), ['gojuon.html', 'local/a.html']);
   assert.equal(home.marked.find(el => el.dataset.localName === '0').textContent, 'Notes');
 });
+
+test('登记了图片（image）的：格子里放这张图（铺满、圆角跟着格子），不放字', () => {
+  const home = openHome({ localApps: [{ page: 'local/book.html', image: 'local/book/cover.png', name: '课本' }] });
+  assert.deepEqual(tiles(home).map(el => el.dataset.page), ['gojuon.html', 'local/book.html']);
+  const html = home.one('.apps').insertedHTML.join('');
+  assert.match(html, /<span class="icon icon-img" aria-hidden="true"><img src="local\/book\/cover\.png" alt=""><\/span>/);
+  const css = /<style>([\s\S]*?)<\/style>/.exec(read('index.html'))[1];
+  assert.match(css, /\.icon\.icon-img \{[^}]*overflow: hidden;[^}]*\}/);
+  assert.match(css, /\.icon-img img \{[^}]*object-fit: cover;[^}]*\}/);
+});

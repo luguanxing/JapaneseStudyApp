@@ -73,6 +73,9 @@
     font-family: "Hiragino Sans", "PingFang SC", sans-serif; font-size: 48px; font-weight: 600; line-height: 1;
   }
   .app:active .icon { opacity: .6; } /* 按下去变淡一点 */
+  /* 本地功能登记了图片的：图片铺满格子，圆角跟着格子（不跟风格换颜色） */
+  .icon.icon-img { overflow: hidden; background: none; }
+  .icon-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .name { font-size: 14px; white-space: nowrap; }
 
   /* 设置：像 iPhone 的设置，一组圆角的行。每行左边名字，右边现在选的和上下小箭头；
@@ -237,13 +240,16 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // 有了�
     try { const v = localStorage.getItem(VOICE_KEY); return VOICES.includes(v) ? v : 'genki'; } catch (e) { return 'genki'; }
   }
   const voiceName = v => TEXT[lang][`voice${v[0].toUpperCase()}${v.slice(1)}`];
-  // 只在本地用的功能：local/apps.js 登记的 window.LOCAL_APPS = [{ page, icon, name: { zh, en }（或者一个字符串） }]，格子加在五十音后面
-  const LOCAL = (Array.isArray(window.LOCAL_APPS) ? window.LOCAL_APPS : []).filter(app => app && app.page && app.icon && app.name);
+  // 只在本地用的功能：local/apps.js 登记的 window.LOCAL_APPS = [{ page, icon（一个字）或 image（图片）, name: { zh, en }（或者一个字符串） }]，
+  // 格子加在五十音后面
+  const LOCAL = (Array.isArray(window.LOCAL_APPS) ? window.LOCAL_APPS : []).filter(app => app && app.page && (app.icon || app.image) && app.name);
   const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const localName = app => (typeof app.name === 'string' ? app.name : app.name[lang] || app.name.zh || '');
   if (LOCAL.length) {
     document.querySelector('.apps').insertAdjacentHTML('beforeend', LOCAL.map((app, i) => `<li><a class="app" href="${esc(app.page)}" data-page="${esc(app.page)}">`
-      + `<span class="icon" lang="ja" aria-hidden="true">${esc(app.icon)}</span><span class="name" data-local-name="${i}"></span></a></li>`).join(''));
+      + (app.image ? `<span class="icon icon-img" aria-hidden="true"><img src="${esc(app.image)}" alt=""></span>`
+        : `<span class="icon" lang="ja" aria-hidden="true">${esc(app.icon)}</span>`)
+      + `<span class="name" data-local-name="${i}"></span></a></li>`).join(''));
   }
   const currentStyle = () => document.documentElement.dataset.style || 'default'; // 页面最前面的脚本已经按上次选的换好了
   const styleName = style => BRANDS[style] || TEXT[lang][style === 'apple' ? 'styleApple' : 'styleDefault'];

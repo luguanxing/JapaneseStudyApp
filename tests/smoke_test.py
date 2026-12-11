@@ -3,6 +3,7 @@
 """
 import functools
 import http.server
+import json
 import pathlib
 import re
 import subprocess
@@ -358,6 +359,48 @@ def check_settings(browser, p, base):
         lines = page.evaluate("(h => h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight === 'normal' ? getComputedStyle(h).fontSize : getComputedStyle(h).lineHeight))(document.querySelector('#home h1'))")
         assert lines < 1.6, f'{style}：iPhone SE 上「Japanese Study」折成了两行'
     context.close()
+
+
+# 首页上假的「本地功能」格子：测排法用，不管这台电脑的 local/ 里登记了什么
+def route_local_apps(context, count):
+    apps = [{'page': f'test-{i}.html', 'icon': '一二三四五六七八'[i], 'name': f'Test {i + 1}'} for i in range(count)]
+    body = 'window.LOCAL_APPS = ' + json.dumps(apps, ensure_ascii=False) + ';'
+    context.route('**/local/apps.js', lambda route: route.fulfill(content_type='text/javascript; charset=utf-8', body=body))
+
+
+def check_home_grid(browser, p, base):
+    """首页的格子像 iPhone 桌面：一排四个（最窄的 SE 一排三个），位置固定，格子少也不会散开；
+    最左边那个离屏幕边的空和格子之间的空一样大，一排放满时最右边那个离右边也一样。
+    大屏 iPhone、iPhone 13、SE 都这样，英文名字不挤在一起，页面不左右晃"""
+    screens = (('iPhone 13', {'width': 430, 'height': 932}, 4), ('iPhone 13', None, 4), ('iPhone SE', None, 3))
+    for device, viewport, per_row in screens:
+        for extra in (1, per_row + 1):  # 一共两个格子（现在这样）；一共一排多，折到第二排
+            context = browser.new_context(**{**p.devices[device], **({'viewport': viewport} if viewport else {})})
+            route_local_apps(context, extra)
+            context.add_init_script("localStorage.setItem('app:lang', 'en')")
+            page = context.new_page()
+            page.goto(f'{base}/index.html', wait_until='domcontentloaded')
+            expect(page.locator('#home .icon')).to_have_count(1 + extra)
+            width = page.viewport_size['width']
+            where = (device, width, f'{1 + extra} 个格子')
+            icons = page.evaluate('[...document.querySelectorAll("#home .icon")].map(e => e.getBoundingClientRect().toJSON())')
+            names = page.evaluate(f'[...document.querySelectorAll("#home .name")].map({TEXT_BOX})')
+            left = icons[0]['x']
+            gap = icons[1]['x'] - icons[0]['x'] - icons[0]['width']
+            assert left >= 20, (where, '最左边的格子离屏幕边太近', left)
+            assert abs(gap - left) <= 2, (where, '格子之间的空要和两边一样大', left, gap)
+            if len(icons) > per_row:
+                row = [b for b in icons if abs(b['y'] - icons[0]['y']) < 1]
+                assert len(row) == per_row, (where, f'一排要放 {per_row} 个', len(row))
+                right = width - row[-1]['x'] - row[-1]['width']
+                assert abs(right - left) <= 2, (where, '最右边那个离右边也一样远', left, right)
+                second = icons[per_row]
+                assert abs(second['x'] - left) < 1 and second['y'] > icons[0]['y'], (where, '第二排从最左边开始', second)
+            for a, b in zip(names, names[1:]):
+                if abs(a['y'] - b['y']) < 1:
+                    assert a['x'] + a['width'] + 4 <= b['x'], (where, '名字挤在一起', a, b)
+            assert page.evaluate('document.documentElement.scrollWidth') <= width, (where, '页面左右晃')
+            context.close()
 
 
 # 假装在 iPhone App 里：App 给页面开的换图标口子（window.webkit.messageHandlers.appIcon），过一会儿才回话，像真的 App
@@ -1116,6 +1159,7 @@ def main():
         check_play_all(browser, p, url)
         check_play_rate(browser, p, url)
         check_settings(browser, p, url.rsplit('/', 1)[0])
+        check_home_grid(browser, p, url.rsplit('/', 1)[0])
         check_app_icon(browser, p, url.rsplit('/', 1)[0])
         check_voice(browser, p, url.rsplit('/', 1)[0])
         check_strokes(browser, p, url.rsplit('/', 1)[0])

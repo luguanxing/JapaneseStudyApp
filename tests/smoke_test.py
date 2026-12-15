@@ -39,11 +39,18 @@ def hiragana(kana):
     return ''.join(chr(ord(c) - 0x60) if 0x30A1 <= ord(c) <= 0x30F6 else c for c in kana)
 
 
+# 五十音表最后「促音・长音」那块的 20 个词（平假名 16 个、片假名 4 个）
+LENGTH_WORDS = ('きて きって おと おっと かこ かっこ いえ いいえ ゆき ゆうき とり とおり ここ こうこう おかあさん とけい '
+                'ビル ビール ベッド コーヒー').split()
+
+
 def kana_audio(kana):
-    """假名对应的音频文件（独立按规则算，不用页面的代码）：片假名按平假名算，を・ぢ・づ 用 お・じ・ず 的。"""
+    """表上一格对应的音频文件（独立按规则算，不用页面的代码）：片假名按平假名算，を・ぢ・づ 用 お・じ・ず 的。
+    GENKI 原声没录过的（ヴ 和促音・长音的词）用温和女声的录音。"""
     hira = hiragana(kana)
     hira = {'を': 'お', 'ぢ': 'じ', 'づ': 'ず'}.get(hira, hira)
-    return 'audio/kana/' + '-'.join(f'{ord(c):x}' for c in hira) + '.mp3'
+    folder = 'audio/voices/female/' if kana in LENGTH_WORDS or hira == 'ゔ' else 'audio/kana/'
+    return folder + '-'.join(f'{ord(c):x}' for c in hira) + '.mp3'
 
 
 def plays_after_click(page, selector, wait=300):
@@ -225,10 +232,11 @@ def check_play_all(browser, p, url):
     finish_clip(page)
     assert len(played(page)) == n, played(page)[n:]
 
-    # 平假名从头读到尾：表里 104 个字按顺序每个读一遍，读完按钮变回「播放」
+    # 平假名从头读到尾：表里 104 个字、再接促音・长音的 16 个词，按顺序每个读一遍，读完按钮变回「播放」
     page.click('[data-script="hira"]')
     order = page.eval_on_selector_all('#chart .cell[data-kana]', 'cs => cs.map(c => c.dataset.kana)')
-    assert len(order) == 104
+    assert len(order) == 120
+    assert order[-16:] == LENGTH_WORDS[:16], order[-16:]
     page.evaluate('window.__plays = []')
     btn.click()
     for _ in range(len(order) - 1):
@@ -776,6 +784,84 @@ def check_quiz_detail(browser, p, base):
     context.close()
 
 
+# 一格里的字、罗马字、意思（.k .r .m）有没有出格子：返回出了格子的那几个
+OUT_OF_CELL = """sel => [...document.querySelectorAll(sel)].flatMap(cell => {
+  const box = cell.getBoundingClientRect();
+  return [...cell.querySelectorAll('.k, .r, .m')].filter(part => {
+    const r = document.createRange(); r.selectNodeContents(part); const b = r.getBoundingClientRect();
+    return b.left < box.left - 0.5 || b.right > box.right + 0.5 || b.top < box.top - 0.5 || b.bottom > box.bottom + 0.5;
+  }).map(part => `${cell.dataset.kana} .${part.className}`);
+})"""
+
+
+# 一个元素里的东西有没有左右溢出（溢出了，页面就会左右晃）
+SPILLS = "sel => (e => e.scrollWidth > e.clientWidth + 1)(document.querySelector(sel))"
+
+
+def check_special_readings(browser, p, base):
+    """五十音表最后的两块：外来音（只有片假名，「全部」里也是）、促音・长音（一格一个词）；随机测试的两个新勾选项和词卡。
+    最窄的 iPhone（320 宽）、中英文、八种风格：这两块格子里的字、罗马字、意思都在格子里，勾选项排成一行、「显示读音」不被底栏挡住，
+    词卡里最长的词（おかあさん）在字卡里，表和随机测试里都没有东西左右溢出。
+    （英文的 Facebook、Twitter、Duolingo 风格，320 宽时页头本来就宽出几像素，这里不管页头）"""
+    context = browser.new_context(**p.devices['iPhone 13'])
+    context.add_init_script(KEEP_PLAYED)
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(f'{base}/gojuon.html', wait_until='domcontentloaded')
+    expect(page.locator('#chart h2')).to_have_count(4)  # 平假名：三块假名 + 促音・长音，没有外来音
+    page.click('.seg [data-script="kata"]')
+    titles = page.locator('#chart h2').all_inner_texts()
+    assert titles[-2:] == ['外来音', '促音・长音'], titles
+    page.click('#chart .cell[data-kana="ファ"]')
+    page.wait_for_function('window.__played.length > 0')
+    assert last_played(page).endswith('/audio/kana/3075-3041.mp3'), last_played(page)  # GENKI 原声
+
+    # 随机测试：勾「加促音・长音」，翻到一张有加粗的词卡，揭晓：罗马字里有粗体，没有「看详情」
+    page.click('[data-tab="quiz"]')
+    page.check('#opt-length')
+    expect(page.locator('#quiz-progress')).to_have_text(re.compile(r'^1 / 50'))
+    kana = page.locator('#quiz-kana')
+    for _ in range(60):
+        if kana.inner_text() in ('ビール', 'ベッド', 'コーヒー'):
+            break
+        page.click('#quiz-btn')
+        page.click('#quiz-btn')
+    assert kana.inner_text() in ('ビール', 'ベッド', 'コーヒー'), kana.inner_text()
+    page.click('#quiz-btn')
+    expect(page.locator('#quiz-romaji b').first).to_be_visible()
+    expect(page.locator('#quiz-detail')).to_be_hidden()
+    page.uncheck('#opt-length')
+    page.click('[data-tab="chart"]')
+
+    # 320 宽时英文有几种风格的页头本来就宽出几像素，按位置点会点到底栏上：直接发 click 给按钮
+    page.set_viewport_size({'width': 320, 'height': 640})
+    for lang in ('zh', 'en'):
+        for style in STYLES:
+            page.goto(f'{base}/gojuon.html?lang={lang}&style={style}', wait_until='domcontentloaded')
+            for script in ('kata', 'all'):
+                page.locator(f'.seg [data-script="{script}"]').dispatch_event('click')
+                out = page.evaluate(f'({OUT_OF_CELL})("#chart .grid.cols-4 .cell, #chart .cell.word")')
+                assert not out, (lang, style, script, '出了格子', out)
+                assert not page.evaluate(f'({SPILLS})("#chart")'), (lang, style, script, '表左右溢出')
+            page.locator('[data-tab="quiz"]').dispatch_event('click')
+            # 勾选项排成一行（窄屏左右滑着看），「显示读音」不被底栏挡住
+            rows = page.evaluate("new Set([...document.querySelectorAll('.opts .chip')].filter(c => c.offsetParent).map(c => Math.round(c.getBoundingClientRect().top))).size")
+            assert rows == 1, (lang, style, '勾选项换行了', rows)
+            btn, bar = page.locator('#quiz-btn').bounding_box(), page.locator('.tabbar').bounding_box()
+            assert btn['y'] + btn['height'] <= bar['y'], (lang, style, '「显示读音」被底栏挡住', btn, bar)
+            # 词卡用最长的词（おかあさん）量：字在字卡里
+            page.evaluate("""() => { const big = document.querySelector('#quiz-kana');
+              big.classList.remove('long'); big.classList.add('word'); big.textContent = 'おかあさん'; }""")
+            card = page.locator('#quiz-card').bounding_box()
+            word = page.evaluate(f'({TEXT_BOX})(document.querySelector("#quiz-kana"))')
+            assert card['x'] + 8 <= word['x'] and word['x'] + word['width'] <= card['x'] + card['width'] - 8, (lang, style, '词卡放不下', card, word)
+            assert not page.evaluate(f'({SPILLS})("#view-quiz")'), (lang, style, '随机测试左右溢出')
+            page.locator('[data-tab="chart"]').dispatch_event('click')
+    assert not errors, f'页面报错：{errors}'
+    context.close()
+
+
 # 最后一道题以外，一直按「显示读音」「下一个」，停在最后一道题（读音还没显示）
 # 按钮长什么样：底色（Instagram 是渐变）、字的颜色和大小、圆角、阴影、边框
 BUTTON_LOOK = """s => { const c = getComputedStyle(document.querySelector(s));
@@ -926,7 +1012,7 @@ def check_styles(browser, p, base):
     page.click('a[data-page]')
     expect(page).to_have_url(re.compile(r'gojuon\.html\?from=home&style=spotify$'))
     expect(html).to_have_attribute('data-style', 'spotify')
-    expect(page.locator('#chart .cell[data-kana]')).to_have_count(104)
+    expect(page.locator('#chart .cell[data-kana]:not(.word)')).to_have_count(104)
     page.go_back()
     expect(html).to_have_attribute('data-style', 'spotify')
 
@@ -989,8 +1075,9 @@ def main():
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url, wait_until='domcontentloaded')
 
-        # 五十音表：清音 46 + 浊音・半浊音 25 + 拗音 33
-        expect(page.locator('#chart .cell[data-kana]')).to_have_count(104)
+        # 五十音表：清音 46 + 浊音・半浊音 25 + 拗音 33，后面接促音・长音的 16 个词
+        expect(page.locator('#chart .cell[data-kana]:not(.word)')).to_have_count(104)
+        expect(page.locator('#chart .cell.word')).to_have_count(16)
         expect(page.locator('#chart .cell[data-kana="し"]')).to_contain_text('shi')
         expect(page.locator('#chart .cell[data-kana="ん"]')).to_contain_text('n')
 
@@ -1041,10 +1128,10 @@ def main():
         expect(page.locator('[data-tab]')).to_have_count(2)
         page.click('[data-tab="chart"]')
         page.click('.seg [data-script="all"]')
-        cells = page.locator('#chart .cell[data-kana]')
-        expect(cells).to_have_count(104)
+        cells = page.locator('#chart .cell[data-kana]:not(.word)')
+        expect(cells).to_have_count(118)  # 104 个假名 + 14 个外来音（促音・长音的词另算）
         expect(page.locator('#chart .cell[data-kana="あ"]')).to_contain_text('ア')
-        expect(page.locator('#chart .cell-info')).to_have_count(104)
+        expect(page.locator('#chart .cell-info')).to_have_count(118)
 
         # 点格子本身只发音，不打开详情
         sheet = page.locator('#detail')
@@ -1164,6 +1251,7 @@ def main():
         check_voice(browser, p, url.rsplit('/', 1)[0])
         check_strokes(browser, p, url.rsplit('/', 1)[0])
         check_quiz_detail(browser, p, url.rsplit('/', 1)[0])
+        check_special_readings(browser, p, url.rsplit('/', 1)[0])
         check_quiz_mark(browser, p, url.rsplit('/', 1)[0])
         check_icons(browser, p, url.rsplit('/', 1)[0])
         check_styles(browser, p, url.rsplit('/', 1)[0])

@@ -246,6 +246,14 @@
   }
   .chip input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
   .chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  /* 窄屏的手机：勾选项小一点、排成一行左右滑着看，不换行。四个选项换行要占两三排，
+     会把字卡和「显示读音」挤到底栏下面（iPhone SE 这么大的屏幕） */
+  @media (max-width: 420px) {
+    .opts { flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 10px 0; scrollbar-width: none; }
+    .opts::-webkit-scrollbar { display: none; }
+    .chip { flex: none; gap: 5px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+    .chip input { width: 15px; height: 15px; }
+  }
 
   .card {
     position: relative;

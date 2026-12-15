@@ -274,6 +274,8 @@
   }
   .big.long { font-size: calc(var(--size) * .72); letter-spacing: -.1em; }
   .big.length-word { font-size: min(calc(var(--size) * .42), 15vw); letter-spacing: 0; } /* 促音・长音的词，最长 5 个字（おかあさん） */
+  /* 揭晓后的读音本来就是粗体：促音・长音多出来的音加下划线标出来 */
+  #quiz-romaji b { font-weight: inherit; text-decoration: underline; text-decoration-thickness: .1em; text-underline-offset: .14em; }
   .answer-box { display: flex; flex-direction: column; align-items: center; height: 148px; margin-top: 20px; text-align: center; }
   .placeholder { margin-top: 16px; font-size: 15px; color: var(--muted); }
   .answer { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: rise .22s ease-out; }

@@ -835,6 +835,11 @@ def check_special_readings(browser, p, base):
     assert kana.inner_text() in ('ビール', 'ベッド', 'コーヒー'), kana.inner_text()
     page.click('#quiz-btn')
     expect(page.locator('#quiz-romaji b').first).to_be_visible()
+    # 揭晓后的读音本来就是粗体：多出来的音要另外标出来，看得出和别的字母不一样
+    look = page.evaluate("""() => { const r = getComputedStyle(document.querySelector('#quiz-romaji')), b = getComputedStyle(document.querySelector('#quiz-romaji b'));
+      return [Number(r.fontWeight), Number(b.fontWeight), r.textDecorationLine, b.textDecorationLine, r.color, b.color]; }""")
+    distinct = abs(look[0] - look[1]) >= 300 or look[2] != look[3] or look[4] != look[5]  # 粗一档（800 → 900）看不出来
+    assert distinct, ('揭晓后看不出多出来的音', look)
     expect(page.locator('#quiz-detail')).to_be_hidden()
     page.uncheck('#opt-length')
     page.click('[data-tab="chart"]')

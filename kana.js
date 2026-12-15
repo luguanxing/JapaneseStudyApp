@@ -638,6 +638,10 @@
   // 另外还有默认的 genki（GENKI 原声）
   const VOICES = ['female', 'male', 'elder', 'anime', 'child'];
 
+  // GENKI 原声有没有这个字的录音：表里的假名和外来音都有（外来音另有一轨），ヴ 和促音・长音的词没有
+  const hasGenki = hira => !!INDEX[hira] && hira !== 'ゔ';
+  const GENKI_STAND_IN = 'female'; // 选「GENKI 原声」时，GENKI 没录过的用温和女声
+
   // 音频路径：按文字的 Unicode 编码命名（避免中日文文件名）；假名不分平片。
   // voice：假名用哪种声音。GENKI 原声在 audio/kana/，AI 声音在 audio/voices/<声音>/，文件名一样
   function audioFile(text, kind = 'kana', voice = 'genki') {
@@ -647,6 +651,7 @@
       key = toHiragana(key);
       key = SAME_SOUND[key] || key;
       if (VOICES.includes(voice)) dir = `audio/voices/${voice}`;
+      else if (!hasGenki(key)) dir = `audio/voices/${GENKI_STAND_IN}`;
     }
     return `${dir}/${[...key].map(ch => ch.codePointAt(0).toString(16)).join('-')}.mp3`;
   }
@@ -654,15 +659,26 @@
   // 要生成的全部音频：每个假名（去掉共用的）+ 每个例词（带意思，让合成的语调更自然）
   function audioList() {
     const list = [];
+    // 表上每一格的读音（kind 'kana'，跟着设置里的声音）：group 是哪一块，genki 是 GENKI 原声有没有录
     for (const hira of Object.keys(INDEX)) {
-      if (INDEX[hira].group === 'foreign') continue; // 外来音的录音见下一步（任务 2）
-      if (!SAME_SOUND[hira]) list.push({ kind: 'kana', text: hira, romaji: INDEX[hira].romaji, file: audioFile(hira) });
+      if (SAME_SOUND[hira]) continue;
+      const { romaji, group } = INDEX[hira];
+      const text = group === 'foreign' ? toKatakana(hira) : hira; // 外来音按片假名念
+      list.push({ kind: 'kana', text, romaji, group, genki: hasGenki(hira), file: audioFile(text) });
+    }
+    for (const script of ['hira', 'kata']) {
+      for (const c of LENGTH[script].flat().map(token => wordCell(token, false))) {
+        list.push({ kind: 'kana', text: c.kana, romaji: c.romaji, group: 'length', genki: false, file: audioFile(c.kana) });
+      }
     }
     for (const hira of Object.keys(INFO)) {
       for (const w of detail(hira).words) {
         const meaning = [w.kanji, w.english, w.meaning].filter(Boolean).join(', ');
         list.push({ kind: 'word', text: w.kana, meaning, file: audioFile(w.kana, 'word') });
       }
+    }
+    for (const hira of Object.keys(FOREIGN_INFO)) { // 外来音详情里的例词
+      for (const w of detail(hira).words) list.push({ kind: 'word', text: w.kana, meaning: `${w.english}, ${w.meaning}`, file: audioFile(w.kana, 'word') });
     }
     return list;
   }

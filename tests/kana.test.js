@@ -309,12 +309,29 @@ test('声音是 genki、没写或不认识：还是 GENKI 原声；例词不分�
   assert.equal(Kana.audioFile('アイス', 'word', 'female'), 'audio/word/30a2-30a4-30b9.mp3');
 });
 
-test('要生成的音频清单：101 个假名 + 每个例词，文件名不重复', () => {
+test('没有 GENKI 原声的（ヴ 和促音・长音的词）用温和女声的录音；外来音其余 13 个用 GENKI 原声；选了 AI 声音就都用它', () => {
+  assert.equal(Kana.audioFile('ヴ'), 'audio/voices/female/3094.mp3');
+  assert.equal(Kana.audioFile('きって'), 'audio/voices/female/304d-3063-3066.mp3');
+  assert.equal(Kana.audioFile('コーヒー'), 'audio/voices/female/3053-30fc-3072-30fc.mp3');
+  assert.equal(Kana.audioFile('ファ'), 'audio/kana/3075-3041.mp3');
+  assert.equal(Kana.audioFile('ファ', 'kana', 'male'), 'audio/voices/male/3075-3041.mp3');
+  assert.equal(Kana.audioFile('きって', 'kana', 'child'), 'audio/voices/child/304d-3063-3066.mp3');
+  assert.equal(Kana.audioFile('あ'), 'audio/kana/3042.mp3'); // 原来的不变
+});
+
+test('要生成的音频清单：101 个假名 + 14 个外来音 + 20 个词，再加每个例词；文件名不重复；有 GENKI 原声的 114 个', () => {
   const list = Kana.audioList();
-  assert.equal(list.filter(a => a.kind === 'kana').length, 101);
+  const kana = list.filter(a => a.kind === 'kana');
+  const byGroup = Object.fromEntries(['basic', 'dakuten', 'youon', 'foreign', 'length'].map(g => [g, kana.filter(a => a.group === g).length]));
+  assert.deepEqual(byGroup, { basic: 45, dakuten: 23, youon: 33, foreign: 14, length: 20 }); // を・ぢ・づ 和 お・じ・ず 共用
+  assert.equal(kana.length, 135);
+  assert.equal(kana.filter(a => a.genki).length, 114);
+  assert.deepEqual(kana.filter(a => !a.genki).map(a => a.text).slice(0, 3), ['ヴ', 'きて', 'きって']);
+  assert.equal(kana.find(a => a.text === 'ファ').file, 'audio/kana/3075-3041.mp3'); // 外来音按片假名念
   assert.equal(new Set(list.map(a => a.file)).size, list.length);
   const words = new Set(list.filter(a => a.kind === 'word').map(a => a.text));
-  for (const c of Kana.buildPool({ script: 'hira' })) {
+  const detailed = [...Kana.buildPool({ script: 'hira' }), ...Kana.buildPool({ script: 'kata', foreign: true }).filter(c => c.kataOnly)];
+  for (const c of detailed) {
     for (const w of Kana.detail(c.kana).words) assert.ok(words.has(w.kana), `缺例词 ${w.kana}`);
   }
 });
@@ -323,14 +340,31 @@ const missingAudio = kind => Kana.audioList()
   .filter(a => a.kind === kind && !fs.existsSync(path.join(__dirname, '..', a.file)))
   .map(a => a.text);
 
-test('101 个假名的音频都在（缺了就运行 tools/slice_genki.py）', () => {
-  assert.deepEqual(missingAudio('kana'), []);
+test('GENKI 原声：有原声的 114 个音频都在（缺了就运行 tools/slice_genki.py）', () => {
+  const genki = Kana.audioList().filter(a => a.kind === 'kana' && a.genki);
+  assert.equal(genki.length, 114);
+  assert.deepEqual(genki.filter(a => !fs.existsSync(path.join(__dirname, '..', a.file))).map(a => a.text), []);
 });
 
-test('每种 AI 声音里 101 个假名的音频都在（缺了就运行 tools/make_voices.py）', () => {
-  const kana = Kana.audioList().filter(a => a.kind === 'kana').map(a => a.text);
+// 每种 AI 声音缺哪些：keep 挑出要查的条目
+const BASE_GROUPS = new Set(['basic', 'dakuten', 'youon']);
+function missingInVoice(voice, keep) {
+  const items = Kana.audioList().filter(a => a.kind === 'kana' && keep(a));
+  return { count: items.length, missing: items.map(a => a.text).filter(t => !fs.existsSync(path.join(__dirname, '..', Kana.audioFile(t, 'kana', voice)))) };
+}
+
+test('每种 AI 声音里 101 个基本假名的音频都在（缺了就运行 tools/make_voices.py）', () => {
   for (const voice of Kana.VOICES) {
-    const missing = kana.filter(k => !fs.existsSync(path.join(__dirname, '..', Kana.audioFile(k, 'kana', voice))));
+    const { count, missing } = missingInVoice(voice, a => BASE_GROUPS.has(a.group));
+    assert.equal(count, 101, voice);
+    assert.deepEqual(missing, [], voice);
+  }
+});
+
+test('每种 AI 声音里外来音和促音・长音的词也都在', { todo: '等用户看过界面后用 tools/make_voices.py 录' }, () => {
+  for (const voice of Kana.VOICES) {
+    const { count, missing } = missingInVoice(voice, a => !BASE_GROUPS.has(a.group));
+    assert.equal(count, 34, voice);
     assert.deepEqual(missing, [], voice);
   }
 });

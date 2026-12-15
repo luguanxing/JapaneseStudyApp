@@ -2,7 +2,8 @@
 """把 GENKI I 课本「日本語の文字」那几轨原声切成一个假名一个 mp3，存到 audio/kana/。
 
 用法（在 app 目录下运行）：python3 tools/slice_genki.py
-来源：GENKI I Textbook / 00 Japanese Writing System / JWS_01（清音 46）、JWS_02（浊音・半浊音 25）、JWS_03（拗音 33）。
+来源：GENKI I Textbook / 00 Japanese Writing System / JWS_01（清音 46）、JWS_02（浊音・半浊音 25）、JWS_03（拗音 33）、
+JWS_13（外来音 13 个：每个组合念完接一个例词，例词跳过不存）。
 每轨开头有报题，先跳过；剩下的按停顿切开，段数必须和课本表格对得上，对不上就停下不写。
 朗读顺序就是课本表格的顺序（2026-11-16 用 Gemini 逐段听写核对过）。拗音先念左边的表（きゃ…りょ），再念右边（ぎゃ じゃ びゃ ぴゃ）。
 GENKI 原声有版权，只给自己学习用。
@@ -17,10 +18,13 @@ APP = Path(__file__).resolve().parent.parent
 SRC = Path.home() / 'Documents/日语/genki/Audio/GENKI I Textbook/00 Japanese Writing System'
 
 YOUON = 'きゃ きゅ きょ しゃ しゅ しょ ちゃ ちゅ ちょ にゃ にゅ にょ ひゃ ひゅ ひょ みゃ みゅ みょ りゃ りゅ りょ ぎゃ ぎゅ ぎょ じゃ じゅ じょ びゃ びゅ びょ ぴゃ ぴゅ ぴょ'
-TRACKS = [  # (文件, 开头报题的段数, 念的顺序)
+# 外来音：组合（平假名做键，和 kana.js 一样）后面跟一段课本例词（None = 这段不存）
+FOREIGN = 'うぃ うぇ うぉ しぇ じぇ ちぇ ふぁ ふぃ ふぇ ふぉ てぃ でぃ でゅ'
+TRACKS = [  # (文件, 开头报题的段数, 念的顺序；None 是要跳过的段)
     ('JWS_01.mp3', 5, list('あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん')),
     ('JWS_02.mp3', 2, list('がぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽ')),
     ('JWS_03.mp3', 2, YOUON.split()),
+    ('JWS_13.mp3', 2, [k for combo in FOREIGN.split() for k in (combo, None)]),
 ]
 
 
@@ -56,7 +60,7 @@ def cut(src, start, end, out):
 
 
 def main():
-    kana = [k for _, _, order in TRACKS for k in order]
+    kana = [k for _, _, order in TRACKS for k in order if k]
     files = json.loads(subprocess.run(
         ['node', '-e', f"const K=require('./kana.js'); process.stdout.write(JSON.stringify({json.dumps(kana, ensure_ascii=False)}.map(k => K.audioFile(k))))"],
         cwd=APP, capture_output=True, text=True, check=True).stdout)
@@ -69,6 +73,8 @@ def main():
         if len(segs) != len(order):
             sys.exit(f'{name}：切出 {len(segs)} 段，课本表格是 {len(order)} 个，对不上，没有写任何文件')
         for i, (k, (s, e)) in enumerate(zip(order, segs)):
+            if k is None:  # 课本例词，不存
+                continue
             # 前后多留一点，但不碰到相邻那一段
             lo = (segs[i - 1][1] + s) / 2 if i else max(0.0, s - 0.3)
             hi = (e + segs[i + 1][0]) / 2 if i + 1 < len(segs) else min(total, e + 0.4)

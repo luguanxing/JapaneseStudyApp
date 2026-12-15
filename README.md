@@ -39,8 +39,8 @@ The app opens on a home screen with one icon per module. The gear at the top rig
   Chinese or English.
 - **App 图标 App Icon**（只在 iPhone App 里，是设置里的第三行）：右边显示现在用的图标，点进去换手机主屏幕上的 App 图标。一共 12 款，点一下就换，现在用的那款打勾。每换一次，iOS 都会弹一个框说图标已更改。<br>
   (iPhone app only, the third row in Settings) Shows the icon in use; tap it to change the app's icon on the home screen. There are 12 to choose from: tap one to switch, and the one in use is ticked. iOS shows a short notice each time.
-- **声音 Voice**：假名用哪个声音读，五十音里点格子、播放、详情、随机测试都跟着换。默认是 GENKI 原声，另外有五种 AI 声音：温和女声、标准男声、老年男声、动漫女声、小孩。选好马上读一声「あ」。AI 声音用 ElevenLabs 生成（[tools/make_voices.py](tools/make_voices.py)），每个假名都让 Gemini 不看答案听写过，听错的重新生成。例词还是系统语音。<br>
-  Which voice reads the kana; tapping a cell, Play, the detail page and the quiz all follow it. The default is the GENKI recording, and there are five AI voices: gentle female, standard male, elderly male, anime girl and child. Picking one plays あ right away. The AI voices were made with ElevenLabs ([tools/make_voices.py](tools/make_voices.py)); every kana was checked by a blind Gemini transcription and remade if misheard. Example words still use the system voice.
+- **声音 Voice**：假名用哪个声音读，五十音里点格子、播放、详情、随机测试都跟着换。默认是 GENKI 原声，另外有五种 AI 声音：温和女声、标准男声、老年男声、动漫女声、小孩。选好马上读一声「あ」。AI 声音用 ElevenLabs 生成（[tools/make_voices.py](tools/make_voices.py)），每个假名都让 Gemini 不看答案听写过，听错的重新生成。例词还是系统语音。外来音和促音、长音的词还没录 AI 声音，暂时也用系统语音；选 GENKI 原声时，外来音里有 13 个是 GENKI 原声。<br>
+  Which voice reads the kana; tapping a cell, Play, the detail page and the quiz all follow it. The default is the GENKI recording, and there are five AI voices: gentle female, standard male, elderly male, anime girl and child. Picking one plays あ right away. The AI voices were made with ElevenLabs ([tools/make_voices.py](tools/make_voices.py)); every kana was checked by a blind Gemini transcription and remade if misheard. Example words still use the system voice. The foreign sounds and the small っ / long-vowel words have no AI recordings yet, so the system voice reads them for now; with the GENKI voice, 13 of the foreign sounds use the GENKI recording.
 
 <p>
   <img src="docs/screenshots/home.png" width="540" alt="首页和设置 · Home and Settings">
@@ -57,21 +57,21 @@ The app opens on a home screen with one icon per module. The gear at the top rig
 
 ### 五十音 Kana
 
-GENKI 教材里的五十音：清音、浊音・半浊音、拗音，一共 104 个假名。右上角切换平假名 / 片假名 / 全部（两种一起）。<br>
-The kana from GENKI: basic, voiced and contracted sounds, 104 in all. Switch between hiragana, katakana and All (both together) at the top right.
+GENKI 教材里的五十音：清音、浊音・半浊音、拗音，一共 104 个假名；后面还有片假名的外来音，和练促音、长音的词。右上角切换平假名 / 片假名 / 全部（两种一起）。<br>
+The kana from GENKI: basic, voiced and contracted sounds, 104 in all, followed by the katakana foreign sounds and words for practicing small っ and long vowels. Switch between hiragana, katakana and All (both together) at the top right.
 
-- **五十音表 Chart**：点格子听 GENKI 原声；「播放」按顺序把整张表读一遍，可选 1x / 1.5x / 2x；页面跟着读到的字滚，自己一拖就不再跟。「排列方式」选「清浊对照」时，每排清音下面紧跟它的浊音、半浊音，同一组一种颜色。读音相同的 じ・ぢ（ji）、ず・づ（zu）各用一种颜色标出来。标题旁的 ⓘ 说明这一类音是什么。选「全部」时每格平假名、片假名并排。<br>
-  Tap a kana to hear the GENKI recording. Play reads the whole chart in order at 1x, 1.5x or 2x; the page follows along until you scroll it yourself. The Paired layout puts each voiced row under its basic row and gives each group its own color. The same-sounding pairs じ/ぢ (ji) and ず/づ (zu) each have a color of their own. The ⓘ next to each heading explains that group of sounds. With All selected, each cell shows the hiragana and katakana side by side.
-- **随机测试 Quiz**：打乱顺序一个个出题，先自己想怎么读，再点「显示读音」看罗马音、听发音；想多了解这个字，点「听发音」右边的「看详情」；没记住的点「标记复习」。可以选加上浊音・半浊音、拗音；一轮做完再来一轮，或者点「过标记内容」只过一遍标记过的字。选「全部」时平假名、片假名混在一起出题。<br>
-  Shuffled flashcards: think of the reading first, then tap Show answer to see the romaji and hear it; Details, next to Listen, opens that kana's details, and Mark flags the ones to go over again. Diacritics and contracted sounds are optional. When a round ends, start a new one, or tap Review marked for a round of just the marked kana. With All selected, hiragana and katakana are mixed together.
-- **详情 Details**：选「全部」时点格子右上角的 ⓘ，或者在随机测试里点「看详情」，看这个字的笔顺动画（平假名、片假名同时写，点「重放」再写一遍）、字源（来自哪个汉字）、记法（像哪个汉字、像什么东西，联想着记字形和读音）、发音提示（和汉语拼音对比）、长得像容易搞混的字和例词。<br>
-  The ⓘ in a cell's corner (with All selected) or Details in the quiz opens that kana's details: stroke-order animation (hiragana and katakana drawn side by side at once; Replay draws them again), the kanji it came from, memory tricks (what it looks like and how that links to its sound), pronunciation tips, look-alikes and example words.
+- **五十音表 Chart**：点格子听 GENKI 原声；「播放」按顺序把整张表读一遍，可选 1x / 1.5x / 2x；页面跟着读到的字滚，自己一拖就不再跟。「排列方式」选「清浊对照」时，每排清音下面紧跟它的浊音、半浊音，同一组一种颜色。读音相同的 じ・ぢ（ji）、ず・づ（zu）各用一种颜色标出来。标题旁的 ⓘ 说明这一类音是什么。选「全部」时每格平假名、片假名并排。表的最后有三块：外来音（ファ、ティ 这类，14 个，只在片假名和「全部」里有）；促音、长音各一块，一格一个词，两个一排对比（きて／きって、ビル／ビール），罗马字里多出来的音加粗，下面写意思。<br>
+  Tap a kana to hear the GENKI recording. Play reads the whole chart in order at 1x, 1.5x or 2x; the page follows along until you scroll it yourself. The Paired layout puts each voiced row under its basic row and gives each group its own color. The same-sounding pairs じ/ぢ (ji) and ず/づ (zu) each have a color of their own. The ⓘ next to each heading explains that group of sounds. With All selected, each cell shows the hiragana and katakana side by side. Three blocks end the chart: the foreign sounds (ファ, ティ and the like, 14 of them, in katakana and All only), then one block each for small っ and long vowels, one word per cell in contrasting pairs (きて/きって, ビル/ビール), with the extra sound in bold and the meaning underneath.
+- **随机测试 Quiz**：打乱顺序一个个出题，先自己想怎么读，再点「显示读音」看罗马音、听发音；想多了解这个字，点「听发音」右边的「看详情」；没记住的点「标记复习」。可以选加上浊音・半浊音、拗音、外来音（出片假名时才有）、促音、长音；促音和长音出的是词，揭晓后多出来的音加下划线。一轮做完再来一轮，或者点「过标记内容」只过一遍标记过的字。选「全部」时平假名、片假名混在一起出题。<br>
+  Shuffled flashcards: think of the reading first, then tap Show answer to see the romaji and hear it; Details, next to Listen, opens that kana's details, and Mark flags the ones to go over again. Diacritics, contracted sounds, foreign sounds (when katakana is in the mix), small っ and long vowels are optional; the last two give whole words, with the extra sound underlined once revealed. When a round ends, start a new one, or tap Review marked for a round of just the marked kana. With All selected, hiragana and katakana are mixed together.
+- **详情 Details**：选「全部」时点格子右上角的 ⓘ，或者在随机测试里点「看详情」，看这个字的笔顺动画（平假名、片假名同时写，点「重放」再写一遍）、字源（来自哪个汉字）、记法（像哪个汉字、像什么东西，联想着记字形和读音）、发音提示（和汉语拼音对比）、长得像容易搞混的字和例词。外来音的详情是两个字的笔顺、发音提示和一个例词。<br>
+  The ⓘ in a cell's corner (with All selected) or Details in the quiz opens that kana's details: stroke-order animation (hiragana and katakana drawn side by side at once; Replay draws them again), the kanji it came from, memory tricks (what it looks like and how that links to its sound), pronunciation tips, look-alikes and example words. A foreign sound's details show both characters' strokes, a pronunciation tip and one example word.
 
 <p>
   <img src="docs/screenshots/kana.png" width="540" alt="五十音表和随机测试 · Kana chart and quiz">
 </p>
 
-左：五十音表（全部）Left: Chart (All) · 右：随机测试 Right: Quiz
+左：五十音表最后的外来音、促音、长音（片假名）Left: The end of the chart: foreign sounds, small っ, long vowels (katakana) · 右：随机测试，勾了加长音，揭晓后多出来的音加下划线 Right: Quiz with long vowels on; the extra sounds are underlined once revealed
 
 ## 没有上传的内容 Not in this repo
 
@@ -103,7 +103,7 @@ python3 -m http.server 8000
 **测试**（需要 Node.js 22 以上）：
 
 ```sh
-node --test --test-skip-pattern '的音频都在'   # 没有 audio/ 时，跳过检查录音的三项
+node --test --test-skip-pattern '的音频都在'   # 没有 audio/ 时，跳过检查录音的几项
 node --test                                   # 有 audio/ 时跑全部
 python3 tests/ios_test.py                     # 打一个 IPA，检查里面的内容（需要 audio/）
 python3 tests/smoke_test.py                   # 用 WebKit 把页面点一遍（需要 pip install playwright && playwright install webkit）

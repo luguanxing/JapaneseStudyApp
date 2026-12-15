@@ -373,7 +373,7 @@ const missingAudio = kind => Kana.audioList()
   .filter(a => a.kind === kind && !fs.existsSync(path.join(__dirname, '..', a.file)))
   .map(a => a.text);
 
-test('GENKI 原声：有原声的 114 个音频都在（缺了就运行 tools/slice_genki.py）', () => {
+test('GENKI 原声：有原声的 114 个假名的音频都在（缺了就运行 tools/slice_genki.py）', () => {
   const genki = Kana.audioList().filter(a => a.kind === 'kana' && a.genki);
   assert.equal(genki.length, 114);
   assert.deepEqual(genki.filter(a => !fs.existsSync(path.join(__dirname, '..', a.file))).map(a => a.text), []);
@@ -394,7 +394,7 @@ test('每种 AI 声音里 101 个基本假名的音频都在（缺了就运行 t
   }
 });
 
-test('每种 AI 声音里外来音和促音、长音的词也都在', { todo: '等用户看过界面后用 tools/make_voices.py 录' }, () => {
+test('每种 AI 声音里外来音、促音和长音的词的音频都在', { todo: '等用户看过界面后用 tools/make_voices.py 录' }, () => {
   for (const voice of Kana.VOICES) {
     const { count, missing } = missingInVoice(voice, a => !BASE_GROUPS.has(a.group));
     assert.equal(count, 36, voice);

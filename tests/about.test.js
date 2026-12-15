@@ -10,9 +10,9 @@ const count = sec => sec.rows.flat().filter(Boolean).length;
 
 // ---- 说明的内容（kana.js） ----
 test('三部分都有说明（中文、英文），里面写的个数和表里一样', () => {
-  assert.deepEqual(Kana.chart('hira').map(count), [46, 25, 33]);
+  assert.deepEqual(Kana.chart('hira').slice(0, 3).map(count), [46, 25, 33]);
   for (const lang of ['zh', 'en']) {
-    for (const sec of Kana.chart('hira', lang)) {
+    for (const sec of Kana.chart('hira', lang).slice(0, 3)) {
       assert.match(sec.about, new RegExp(`(^|\\D)${count(sec)}(\\D|$)`), `${lang} ${sec.id}: ${sec.about}`);
     }
   }
@@ -32,6 +32,16 @@ test('浊音・半浊音的说明讲到读音相同的两组：じ・ぢ 都读 
     for (const about of abouts) {
       for (const s of ['じ', 'ぢ', 'ji', 'ず', 'づ', 'zu', lang === 'en' ? 'color' : '颜色']) assert.ok(about.includes(s), `${lang}: ${s} — ${about}`);
     }
+  }
+});
+
+test('外来音讲小写的 ァィゥェォ 和 ヴ；促音・长音平假名讲 っ、えい、おう、ん，片假名讲 ッ 和 ー，「全部」两样都讲', () => {
+  for (const lang of ['zh', 'en']) {
+    const about = (script, id) => Kana.chart(script, lang).find(sec => sec.id === id).about;
+    for (const s of ['ァ', 'ィ', 'ゥ', 'ェ', 'ォ', 'ヴ']) assert.ok(about('kata', 'foreign').includes(s), `${lang}: ${s}`);
+    for (const s of ['っ', 'えい', 'おう', 'ん']) assert.ok(about('hira', 'length').includes(s), `${lang} hira: ${s}`);
+    for (const s of ['ッ', 'ー']) assert.ok(about('kata', 'length').includes(s), `${lang} kata: ${s}`);
+    for (const s of ['っ', 'ー']) assert.ok(about('all', 'length').includes(s), `${lang} all: ${s}`);
   }
 });
 

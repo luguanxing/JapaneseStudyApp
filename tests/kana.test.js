@@ -190,6 +190,91 @@ test('详情：表里 104 个字都有发音说明', () => {
   }
 });
 
+// ---- 表最后的两块：外来音（只有片假名）、促音・长音（一格一个词） ----
+const block = (script, id, lang = 'zh', layout = 'default') => Kana.chart(script, lang, layout).find(sec => sec.id === id);
+const cellsOf = sec => sec.rows.flat().filter(Boolean);
+const shown = sec => sec.rows.map(row => row.map(c => (c ? `${c.kana} ${c.romaji}` : '-')));
+
+test('外来音：片假名 14 个，按辅音分组四个一排；平假名的表里没有这一块', () => {
+  const foreign = block('kata', 'foreign');
+  assert.equal(foreign.cols, 4);
+  assert.deepEqual(shown(foreign), [
+    ['ファ fa', 'フィ fi', 'フェ fe', 'フォ fo'],
+    ['ウィ wi', 'ウェ we', 'ウォ wo', '-'],
+    ['シェ she', 'ジェ je', 'チェ che', '-'],
+    ['ティ ti', 'ディ di', 'デュ dyu', 'ヴ vu'],
+  ]);
+  assert.ok(cellsOf(foreign).every(c => c.pair === '' && c.kataOnly === true));
+  assert.equal(block('hira', 'foreign'), undefined);
+  assert.deepEqual(shown(block('all', 'foreign')), shown(foreign)); // 「全部」里也只有片假名
+});
+
+test('促音・长音：平假名 16 个词、片假名 4 个，两个一排（左边普通，右边带 っ 或长音），多出来的音加粗', () => {
+  const hira = block('hira', 'length');
+  assert.equal(hira.cols, 2);
+  assert.deepEqual(hira.rows.map(row => row.map(c => c.kana)), [
+    ['きて', 'きって'], ['おと', 'おっと'], ['かこ', 'かっこ'], ['いえ', 'いいえ'],
+    ['ゆき', 'ゆうき'], ['とり', 'とおり'], ['ここ', 'こうこう'], ['おかあさん', 'とけい'],
+  ]);
+  const kitte = hira.rows[0][1];
+  assert.deepEqual([kitte.romaji, kitte.romajiHtml, kitte.meaning, kitte.word, kitte.pair], ['kitte', 'ki<b>tt</b>e', '邮票', true, '']);
+  assert.equal(hira.rows[0][0].romajiHtml, 'kite'); // 普通的那个没有加粗
+  assert.equal(hira.rows[3][1].romajiHtml, '<b>ii</b>e');
+  assert.equal(hira.rows[6][1].romajiHtml, 'k<b>oo</b>k<b>oo</b>');
+  assert.equal(hira.rows[7][1].romaji, 'tokee'); // えい 读 ee
+  assert.equal(block('hira', 'length', 'en').rows[0][1].meaning, 'stamp');
+  const kata = block('kata', 'length');
+  assert.deepEqual(kata.rows.map(row => row.map(c => `${c.kana} ${c.romaji}`)), [['ビル biru', 'ビール biiru'], ['ベッド beddo', 'コーヒー koohii']]);
+  const all = block('all', 'length');
+  assert.deepEqual(all.rows.map(row => row[0].kana), ['きて', 'おと', 'かこ', 'いえ', 'ゆき', 'とり', 'ここ', 'おかあさん', 'ビル', 'ベッド']);
+});
+
+test('两种排法：新的两块都接在最后，内容一样', () => {
+  for (const script of ['hira', 'kata', 'all']) {
+    const ids = script === 'hira' ? ['length'] : ['foreign', 'length'];
+    const def = Kana.chart(script);
+    const paired = Kana.chart(script, 'zh', 'paired');
+    assert.deepEqual(def.slice(-ids.length).map(sec => sec.id), ids, script);
+    assert.deepEqual(paired.slice(-ids.length), def.slice(-ids.length), script);
+  }
+});
+
+test('出题范围：加外来音只加片假名，加促音・长音按平假名 / 片假名加词', () => {
+  const size = opts => Kana.buildPool(opts).length;
+  assert.equal(size({ script: 'hira', foreign: true }), 46);
+  assert.equal(size({ script: 'kata', foreign: true }), 60);
+  assert.equal(size({ script: 'hira', length: true }), 62);
+  assert.equal(size({ script: 'kata', length: true }), 50);
+  assert.equal(size({ script: 'all', foreign: true, length: true }), 126);
+  assert.ok(Kana.buildPool({ script: 'kata', foreign: true }).some(c => c.kana === 'ヴ'));
+  assert.ok(Kana.buildPool({ script: 'kata', length: true }).some(c => c.kana === 'コーヒー'));
+});
+
+test('详情：外来音有拼法、发音提示和一个例词；词没有详情', () => {
+  const fa = Kana.detail('ファ');
+  assert.equal(fa.kataOnly, true);
+  assert.equal(fa.kata, 'ファ');
+  assert.equal(fa.romaji, 'fa');
+  assert.equal(fa.group, 'foreign');
+  assert.deepEqual(fa.parts, ['フ', 'ァ']);
+  assert.match(fa.sound, /fa/);
+  assert.deepEqual(fa.words.map(w => w.kana), ['ファン']);
+  assert.equal(fa.origin, null);
+  assert.deepEqual(Kana.detail('ふぁ'), fa); // 平假名写法也认
+  assert.match(Kana.detail('ヴ', 'zh').sound, /ブ/);
+  assert.match(Kana.detail('ティ', 'en').sound, /chi/);
+  assert.equal(Kana.detail('きって'), null);
+  assert.equal(Kana.detail('コーヒー'), null);
+});
+
+test('ん 的发音提示：在 k、g 前读 ng（りんご）', () => {
+  for (const lang of ['zh', 'en']) {
+    const { sound } = Kana.detail('ん', lang);
+    assert.match(sound, /ng/, lang);
+    assert.match(sound, /りんご/, lang);
+  }
+});
+
 // ---- 读音音频 ----
 const fs = require('node:fs');
 const path = require('node:path');

@@ -10,7 +10,7 @@ const { loadPage } = require('./fake_page.js');
 
 const HAN = /[㐀-鿿]/;
 const heads = sec => sec.rows.map(row => row.find(Boolean).kana); // 每排第一个字
-const kanaOf = chart => chart.flatMap(sec => sec.rows.flat().filter(Boolean).map(c => c.kana));
+const kanaOf = chart => chart.flatMap(sec => sec.rows.flat().filter(c => c && !c.word && !c.kataOnly).map(c => c.kana)); // 只数假名的几块
 
 // ---- 排法（kana.js） ----
 test('清浊对照：每排清音下面紧跟它的浊音，ぱ 行在 ば 行下面', () => {
@@ -50,7 +50,7 @@ test('默认排法不变：三块，清音、浊音・半浊音、拗音', () =>
   for (const script of ['hira', 'kata']) for (const lang of ['zh', 'en']) {
     assert.deepEqual(Kana.chart(script, lang, 'default'), Kana.chart(script, lang));
   }
-  assert.deepEqual(Kana.chart('hira').map(sec => sec.id), ['basic', 'dakuten', 'youon']);
+  assert.deepEqual(Kana.chart('hira').map(sec => sec.id), ['basic', 'dakuten', 'youon', 'length']);
 });
 
 // ---- 五十音页上的下拉框（gojuon.html） ----

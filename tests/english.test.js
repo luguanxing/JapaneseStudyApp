@@ -25,6 +25,22 @@ test('英文：表里 104 个字都有英文的发音说明', () => {
   }
 });
 
+test('英文：外来音 14 个都有英文的发音说明和例词；新两块的标题、说明、词的意思都是英文', () => {
+  const foreign = Kana.chart('kata', 'en').find(sec => sec.id === 'foreign').rows.flat().filter(Boolean);
+  assert.equal(foreign.length, 14);
+  for (const c of foreign) {
+    const d = Kana.detail(c.kana, 'en');
+    assert.ok(d.sound, c.kana);
+    assert.doesNotMatch(d.sound, CHINESE, `${c.kana}: ${d.sound}`);
+    assert.ok(d.words.length === 1 && d.words[0].meaning, c.kana);
+    assert.doesNotMatch(d.words[0].meaning, HAN, c.kana);
+  }
+  for (const sec of Kana.chart('all', 'en').filter(s => s.id === 'foreign' || s.id === 'length')) {
+    assert.doesNotMatch(sec.title + sec.about, CHINESE, sec.id);
+    for (const c of sec.rows.flat().filter(c => c && c.word)) assert.doesNotMatch(c.meaning, HAN, c.kana);
+  }
+});
+
 // 英文版不再单列外来语的英文原词：它的英文意思就是那个词（カメラ → camera）
 test('英文：例词和中文版是同一批词，每个都有英文意思', () => {
   for (const kana of BASIC) {

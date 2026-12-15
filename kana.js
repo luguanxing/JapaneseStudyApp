@@ -72,6 +72,79 @@
     },
   };
 
+  // ---- 表最后的两块 ----
+  // 外来音：外语里有、日语原来没有的音，只有片假名。和别的字一样用平假名做键（INDEX、音频文件名都按平假名），表上显示片假名
+  const FOREIGN = {
+    id: 'foreign', title: { zh: '外来音', en: 'Foreign sounds' }, cols: 4, rows: [
+      'ふぁ fa|ふぃ fi|ふぇ fe|ふぉ fo',
+      'うぃ wi|うぇ we|うぉ wo|-',
+      'しぇ she|じぇ je|ちぇ che|-',
+      'てぃ ti|でぃ di|でゅ dyu|ゔ vu',
+    ],
+    about: {
+      zh: '外语里有、日语原来没有的音：片假名加一个小写的 ァ・ィ・ゥ・ェ・ォ（デュ 用小写的 ュ）拼成，两个字合起来读一拍：フ＋ァ→ファ（fa）。'
+        + 'v 的音有时写成 ヴ，不过一般读得和 ブ 一样，也常直接写成 バ 行（ヴァイオリン＝バイオリン）。一共 14 个。',
+      en: 'Sounds Japanese did not have, used for foreign words: a katakana plus a small ァ, ィ, ゥ, ェ or ォ (a small ュ in デュ), '
+        + 'read together as one beat: フ + ァ → ファ (fa). The v sound is sometimes written ヴ, but it is usually said like ブ, '
+        + 'and the バ row is often used instead (ヴァイオリン = バイオリン, violin). 14 in all.',
+    },
+  };
+  // 外来音的详情：s = 发音提示（中文），se = 英文；w = 例词「片假名/英文原词/中文意思」
+  const FOREIGN_INFO = {
+    'ふぁ': { s: 'フ＋小写的 ァ，合起来读一拍 fa：上齿轻碰下唇吹气，像英语 fan 的 f，不是拼音的 h。不要读成 fu-a 两拍。', se: 'フ + a small ァ, one beat: fa. Touch your lower lip with your top teeth, as in "fan"; not two beats, fu-a.', w: 'ファン/fan/粉丝' },
+    'ふぃ': { s: 'フ＋小写的 ィ，读一拍 fi，像英语 film 的 fi。不要读成 fu-i 两拍。', se: 'フ + a small ィ, one beat: fi, as in "film"; not fu-i.', w: 'フィルム/film/胶卷' },
+    'ふぇ': { s: 'フ＋小写的 ェ，读一拍 fe，像英语 ferry 的 fe。', se: 'フ + a small ェ, one beat: fe, as in "ferry".', w: 'フェリー/ferry/渡轮' },
+    'ふぉ': { s: 'フ＋小写的 ォ，读一拍 fo，像英语 phone 的 pho。', se: 'フ + a small ォ, one beat: fo, as in "phone".', w: 'スマートフォン/smartphone/智能手机' },
+    'うぃ': { s: 'ウ＋小写的 ィ，读一拍 wi，像英语 wink 的 wi。', se: 'ウ + a small ィ, one beat: wi, as in "wink".', w: 'ウィンク/wink/眨眼' },
+    'うぇ': { s: 'ウ＋小写的 ェ，读一拍 we，像英语 web 的 we。', se: 'ウ + a small ェ, one beat: we, as in "web".', w: 'ウェブ/web/网络' },
+    'うぉ': { s: 'ウ＋小写的 ォ，读一拍 wo，像英语 walk 的 wa，嘴唇要圆。', se: 'ウ + a small ォ, one beat: wo, as in "walk".', w: 'ウォッチ/watch/手表' },
+    'しぇ': { s: 'シ＋小写的 ェ，读一拍 she，像英语 shed 的 she。', se: 'シ + a small ェ, one beat: she, as in "shed".', w: 'シェア/share/分享' },
+    'じぇ': { s: 'ジ＋小写的 ェ，读一拍 je，像英语 jet 的 je。', se: 'ジ + a small ェ, one beat: je, as in "jet".', w: 'ジェット/jet/喷气式飞机' },
+    'ちぇ': { s: 'チ＋小写的 ェ，读一拍 che，像英语 check 的 che。', se: 'チ + a small ェ, one beat: che, as in "check".', w: 'チェス/chess/国际象棋' },
+    'てぃ': { s: 'テ＋小写的 ィ，读一拍 ti，像英语 tea 的 ti。注意不是 チ（chi）。', se: 'テ + a small ィ, one beat: ti, as in "tea", not チ (chi).', w: 'ティッシュ/tissue/纸巾' },
+    'でぃ': { s: 'デ＋小写的 ィ，读一拍 di，像英语 dinner 的 di。注意不是 ジ（ji）。', se: 'デ + a small ィ, one beat: di, as in "dinner", not ジ (ji).', w: 'ディナー/dinner/晚餐' },
+    'でゅ': { s: 'デ＋小写的 ュ，读一拍 dyu，像英语 duet 的 du。', se: 'デ + a small ュ, one beat: dyu, as in "duet".', w: 'デュオ/duo/二人组合' },
+    'ゔ': { s: 'ウ 加两点，罗马字写 vu，用来写外语里的 v。不过多数日本人读得和 ブ（bu）一样，所以 ヴァイオリン 也写作 バイオリン。', se: 'ウ with two dots, romanized vu, for the v in foreign words. Most Japanese speakers say it just like ブ (bu), so ヴァイオリン is also written バイオリン.', w: 'ヴァイオリン/violin/小提琴' },
+  };
+  // 促音・长音：一格一个词，两个一排（左边普通，右边带 っ 或长音），平假名、片假名各一份。
+  // 「词 罗马字 中文意思/英文意思」，罗马字里 ** 包着的是多出来的音（页面上加粗）。例词是自己挑的常用词
+  const LENGTH = {
+    title: { zh: '促音・长音', en: 'Small っ & long vowels' },
+    hira: [
+      ['きて kite 来/come', 'きって ki**tt**e 邮票/stamp'],
+      ['おと oto 声音/sound', 'おっと o**tt**o 丈夫/husband'],
+      ['かこ kako 过去/the past', 'かっこ ka**kk**o 括号/brackets'],
+      ['いえ ie 家/house', 'いいえ **ii**e 不（是）/no'],
+      ['ゆき yuki 雪/snow', 'ゆうき y**uu**ki 勇气/courage'],
+      ['とり tori 鸟/bird', 'とおり t**oo**ri 大街/street'],
+      ['ここ koko 这里/here', 'こうこう k**oo**k**oo** 高中/high school'],
+      ['おかあさん ok**aa**san 妈妈/mother', 'とけい tok**ee** 钟表/clock'],
+    ],
+    kata: [
+      ['ビル biru 楼/building', 'ビール b**ii**ru 啤酒/beer'],
+      ['ベッド be**dd**o 床/bed', 'コーヒー k**oo**h**ii** 咖啡/coffee'],
+    ],
+    // 规则按平假名、片假名分开写（片假名的长音用 ー，不能把平假名的说明直接换成片假名）；「全部」两段都显示
+    about: {
+      hira: {
+        zh: 'っ（小写的 つ）是促音：停一拍，再发后面的辅音，罗马字把辅音写两遍，如 きって（kitte）。'
+          + '同一个元音写两次是长音，要拖成两拍，如 おかあさん（okaasan）。'
+          + '长的 ee 一般写成 えい（とけい tokee），少数写成 ええ；长的 oo 一般写成 おう（こうこう kookoo），少数写成 おお（とおり）。'
+          + '两个 n 连在一起写成 ん 加 な 行，不用 っ（こんな konna）。',
+        en: 'っ (a small つ) doubles the next consonant: pause for one beat, then say it. Romaji writes the consonant twice: きって (kitte). '
+          + 'The same vowel written twice is a long vowel, held for two beats: おかあさん (okaasan). '
+          + 'A long ee is usually written えい (とけい, tokee), sometimes ええ; a long oo is usually written おう (こうこう, kookoo), sometimes おお (とおり). '
+          + 'A double n is written ん plus a kana from the な row, not with っ (こんな, konna).',
+      },
+      kata: {
+        zh: 'ッ（小写的 ツ）是促音：停一拍，再发后面的辅音，如 ベッド（beddo）。'
+          + '片假名的长音不重复写元音，用一条横线「ー」表示，拖成两拍，如 ビール（biiru）、コーヒー（koohii）。',
+        en: 'ッ (a small ツ) doubles the next consonant: pause for one beat, then say it: ベッド (beddo). '
+          + 'Katakana marks a long vowel with a dash, ー, instead of a second vowel: ビール (biiru), コーヒー (koohii).',
+      },
+    },
+  };
+
   // 容易搞混的几个字：same = 读音相同的字，ime = 用输入法打字时要敲的字母，tip = 提醒（中文 / 英文）
   const NOTES = {
     'を': { same: 'お', ime: 'wo', tip: { zh: '只用作助词', en: 'Particle only' } },
@@ -135,7 +208,7 @@
     const toScript = text => (script === 'kata' ? toKatakana(text) : text);
     const titleOf = id => (en ? SECTION_EN[id] : SECTIONS.find(sec => sec.id === id).title);
     const aboutOf = id => SECTION_ABOUT[id][en ? 'en' : 'zh'];
-    return (layout === 'paired' ? pairedSections() : SECTIONS).map(sec => {
+    const kanaBlocks = (layout === 'paired' ? pairedSections() : SECTIONS).map(sec => {
       const paired = sec.id === 'paired'; // 合成的那块：ⓘ 里清音、浊音・半浊音的说明各占一行
       return {
         id: sec.id, cols: sec.cols,
@@ -150,12 +223,46 @@
         })),
       };
     });
+    // 后面接上：外来音（只有片假名，平假名的表里没有）、促音・长音（两种排法都一样）
+    return [...kanaBlocks, ...(script === 'hira' ? [] : [foreignBlock(en)]), lengthBlock(script, en)];
   }
 
-  // 出题范围：清音总是有，浊音、拗音可选；script 是 'all'（全部）时平假名、片假名的题都出
-  function buildPool({ script = 'hira', dakuten = false, youon = false, lang = 'zh' } = {}) {
-    if (script === 'all') return ['hira', 'kata'].flatMap(s => buildPool({ script: s, dakuten, youon, lang }));
-    const wanted = { basic: true, dakuten, youon };
+  function foreignBlock(en) {
+    const lang = en ? 'en' : 'zh';
+    return {
+      id: 'foreign', cols: FOREIGN.cols, title: FOREIGN.title[lang], about: FOREIGN.about[lang],
+      rows: FOREIGN.rows.map(row => row.split('|').map(token => {
+        const cell = makeCell(token, 'kata', en);
+        return cell && Object.assign(cell, { pair: '', kataOnly: true }); // 没有平假名写法
+      })),
+    };
+  }
+
+  // 一个词格：{ kana: 词, romaji: 罗马字, romajiHtml: 多出来的音包在 <b> 里, meaning, word: true }
+  function wordCell(token, en) {
+    const [kana, marked, ...rest] = token.split(' ');
+    const [zh, english] = rest.join(' ').split('/');
+    return {
+      kana, romaji: marked.replace(/\*\*/g, ''), romajiHtml: marked.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'),
+      meaning: en ? english : zh, pair: '', word: true,
+    };
+  }
+
+  function lengthBlock(script, en) {
+    const lang = en ? 'en' : 'zh';
+    const scripts = script === 'all' ? ['hira', 'kata'] : [script];
+    return {
+      id: 'length', cols: 2,
+      title: script === 'kata' ? toKatakana(LENGTH.title[lang]) : LENGTH.title[lang],
+      about: scripts.map(s => LENGTH.about[s][lang]).join('\n'),
+      rows: scripts.flatMap(s => LENGTH[s].map(row => row.map(token => wordCell(token, en)))),
+    };
+  }
+
+  // 出题范围：清音总是有，浊音、拗音、外来音（只有片假名）、促音・长音的词可选；script 是 'all'（全部）时平假名、片假名的题都出
+  function buildPool({ script = 'hira', dakuten = false, youon = false, foreign = false, length = false, lang = 'zh' } = {}) {
+    if (script === 'all') return ['hira', 'kata'].flatMap(s => buildPool({ script: s, dakuten, youon, foreign, length, lang }));
+    const wanted = { basic: true, dakuten, youon, foreign, length };
     return chart(script, lang)
       .filter(sec => wanted[sec.id])
       .flatMap(sec => sec.rows.flat().filter(Boolean));
@@ -260,7 +367,7 @@
     'ろ': { h: '呂', k: '呂', kp: '上面的「口」', s: '舌尖轻弹一下，l 加圆唇的 o。', lh: 'る', lk: 'コ', kj: '口', wh: 'いろ/色/颜色', wk: 'ロボット/robot/机器人' },
     'わ': { h: '和', k: '和', s: '像拼音 wa（哇），嘴唇不要太圆。', lh: 'ねれ', lk: 'ウク', wh: 'わたし/私/我', wk: 'ワイン/wine/葡萄酒' },
     'を': { h: '遠', k: '乎', s: '读音和 お 完全一样（o）。只用作助词，接在宾语后面，比如 みずをのむ（喝水）。输入法里打 wo。', lh: 'お', lk: 'ラ', wh: 'みずをのむ/水を飲む/喝水' },
-    'ん': { h: '无', k: '尓', kn: '来源说法不一，「尓」是其中一种说法', s: '鼻音，自己单独算一拍。读音会随后面的音变化：在 m、b、p 前面接近 m（比如 さんぽ），在词尾带一点鼻音。', lk: 'ソシ', wh: 'でんわ/電話/电话', wk: 'ライオン/lion/狮子' },
+    'ん': { h: '无', k: '尓', kn: '来源说法不一，「尓」是其中一种说法', s: '鼻音，自己单独算一拍。读音会随后面的音变化：在 m、b、p 前面接近 m（比如 さんぽ），在 k、g 前面读 ng（比如 りんご），在 n、t、d、s、z 前面读 n（比如 みんな），在元音前面或词尾带一点鼻音。', lk: 'ソシ', wh: 'でんわ/電話/电话', wk: 'ライオン/lion/狮子' },
   };
 
   // 英文版的说明：只放要翻译的字段，其余（汉字、长得像的字、例词的写法）和 INFO 共用。
@@ -311,7 +418,7 @@
     'ろ': { kp: 'the top part 口', s: 'The quick tongue tap of ら + the pure, rounded o of お.', wh: 'color', wk: 'robot' },
     'わ': { s: 'w + あ; don\'t round your lips too much.', wh: 'I; me', wk: 'wine' },
     'を': { s: 'Sounds exactly like お (o). It is used only as a particle after the object, e.g. みずをのむ (drink water). Type it as wo.', wh: 'drink water' },
-    'ん': { kn: 'its origin is disputed; 尓 is one of the theories', s: 'A nasal sound that counts as a beat of its own. It changes with the sound that follows: before m, b and p it sounds like m (e.g. さんぽ), and at the end of a word it is a light nasal hum.', wh: 'telephone', wk: 'lion' },
+    'ん': { kn: 'its origin is disputed; 尓 is one of the theories', s: 'A nasal sound that counts as a beat of its own. It changes with the sound that follows: before m, b and p it sounds like m (e.g. さんぽ), before k and g like the ng in "sing" (e.g. りんご), before n, t, d, s and z like n (e.g. みんな), and before a vowel or at the end of a word it is a light nasal hum.', wh: 'telephone', wk: 'lion' },
   };
 
   // 记法：字源之外，帮着把字形和读音连起来的联想。每个字 [平假名的, 片假名的]，详情页「字源」下面显示。
@@ -440,7 +547,7 @@
 
   // 每个平假名的读音和所在的表：{ romaji, group }
   const INDEX = {};
-  for (const sec of SECTIONS) {
+  for (const sec of [...SECTIONS, FOREIGN]) {
     for (const token of sec.rows.join('|').split('|')) {
       if (token === '-') continue;
       const [hira, romaji] = token.split(' ');
@@ -506,6 +613,11 @@
           ? `在「${v.base}」右上角加浊点「゛」，${change}。浊音要让声带振动（摸着喉咙能感觉到）；普通话的 b、d、g、z 其实都不振动，所以要读得比汉语更「浊」一点。`
           : `在「${v.base}」右上角加半浊点「゜」，${change}。读起来像拼音 p，要送气。`;
       }
+    } else if (entry.group === 'foreign') {
+      const info = FOREIGN_INFO[hira];
+      Object.assign(d, { kataOnly: true, parts: [...d.kata] }); // ファ → フ、ァ；ヴ 只有一个字
+      d.sound = en ? info.se : info.s;
+      d.words = [parseWord(info.w, 'english', en ? info.w.split('/')[1] : undefined)];
     } else {
       const [first, small] = [...hira];
       const big = String.fromCharCode(small.charCodeAt(0) + 1); // ゃ → や
@@ -543,6 +655,7 @@
   function audioList() {
     const list = [];
     for (const hira of Object.keys(INDEX)) {
+      if (INDEX[hira].group === 'foreign') continue; // 外来音的录音见下一步（任务 2）
       if (!SAME_SOUND[hira]) list.push({ kind: 'kana', text: hira, romaji: INDEX[hira].romaji, file: audioFile(hira) });
     }
     for (const hira of Object.keys(INFO)) {

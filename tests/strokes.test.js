@@ -15,7 +15,7 @@ function charsInChart() {
   for (const script of ['hira', 'kata'])
     for (const sec of Kana.chart(script))
       for (const row of sec.rows)
-        for (const cell of row) if (cell) for (const ch of cell.kana) chars.add(ch);
+        for (const cell of row) if (cell && !cell.word && !cell.kataOnly) for (const ch of cell.kana) chars.add(ch);
   return [...chars];
 }
 

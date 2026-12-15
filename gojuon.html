@@ -936,6 +936,7 @@
   const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function originHtml(d) {
+    if (!d.origin && d.group !== 'youon') return ''; // 外来音没有字源这一节
     if (d.group === 'youon') return T.youonOrigin(kanaChip(d.parts[0]), ja(d.parts[1]));
     const baseHira = d.base || d.hira;
     const baseKata = Kana.toKatakana(baseHira);
@@ -951,6 +952,7 @@
 
   // 记法：平假名、片假名各一条联想；浊音・半浊音先说加了什么点，下面借原来那个字的记法；拗音不用另记
   function memoHtml(d) {
+    if (!d.memo && d.group !== 'youon') return ''; // 外来音没有记法这一节
     if (d.group === 'youon') return T.youonMemo(kanaChip(d.parts[0]), ja(d.parts[1]));
     const baseHira = d.base || d.hira;
     const lead = d.base ? T.markMemo(d.mark, kanaChip(d.base), ja(d.base)) : '';

@@ -18,6 +18,7 @@ const chartHtml = page => page.one('#chart').innerHTML;
 const cells = html => [...html.matchAll(/<button type="button" class="([^"]*)" data-kana="([^"]+)"[^>]*>(.*?)<\/button>/g)]
   .map(([, cls, kana, inner]) => ({ cls, kana, inner }));
 // 格子右上角的 ⓘ：data-detail（点开哪个字）、读屏标签
+const kanaOnly = list => list.filter(c => ROMAJI[c.kana]); // 只看假名的三块（最后两块另有测试）
 const infos = html => [...html.matchAll(/<button type="button" class="cell-info" data-detail="([^"]+)" aria-label="([^"]*)">/g)]
   .map(([, kana, label]) => ({ kana, label }));
 const lastWrite = (page, name) => [...page.written].reverse().find(([n]) => n === name);
@@ -43,14 +44,14 @@ test('底部只剩「五十音表」「随机测试」，没有「详情」tab �
 // ---- 「全部」的五十音表 ----
 test('选「全部」：每格平假名、片假名并排，下面是读音；104 格，顺序跟平假名的表一样，两种排法都这样', () => {
   for (const layout of ['default', 'paired']) {
-    const list = cells(chartHtml(loadPage({ saved: { script: 'all', layout } })));
+    const list = kanaOnly(cells(chartHtml(loadPage({ saved: { script: 'all', layout } }))));
     assert.equal(list.length, 104, layout);
     for (const c of list) {
       assert.match(c.cls, /^cell pair\b/, c.kana);
       assert.ok(c.inner.includes(`${c.kana}<span class="k2">${Kana.toKatakana(c.kana)}</span>`), `${c.kana}：${c.inner}`);
       assert.ok(c.inner.endsWith(`<span class="r">${ROMAJI[c.kana]}</span>`), `${c.kana}：${c.inner}`);
     }
-    const hira = cells(chartHtml(loadPage({ saved: { script: 'hira', layout } })));
+    const hira = kanaOnly(cells(chartHtml(loadPage({ saved: { script: 'hira', layout } }))));
     assert.deepEqual(list.map(c => c.kana), hira.map(c => c.kana), layout);
   }
 });
@@ -65,9 +66,9 @@ test('「全部」的清浊对照：分组底色、じ・ぢ / ず・づ 的同�
 
 test('「全部」：每格右上角一个 ⓘ（104 个），和格子是并排的两个按钮，包在同一个 .cell-wrap 里', () => {
   const html = chartHtml(loadPage({ saved: { script: 'all' } }));
-  const list = infos(html);
+  const list = kanaOnly(infos(html));
   assert.equal(list.length, 104);
-  assert.deepEqual(list.map(i => i.kana), cells(html).map(c => c.kana));
+  assert.deepEqual(list.map(i => i.kana), kanaOnly(cells(html)).map(c => c.kana));
   for (const { kana, label } of list) assert.equal(label, T.detailLabel(kana));
   // 按钮里不能再套按钮：格子、ⓘ 各是一个按钮
   assert.match(html, /<div class="cell-wrap"><button type="button" class="cell pair" data-kana="あ"[^>]*>.*?<\/button><button type="button" class="cell-info" data-detail="あ"[^>]*>.*?<\/button><\/div>/);
@@ -105,12 +106,12 @@ test('平假名、片假名的表没有 ⓘ，格子跟以前一样', () => {
 test('点「全部」：表马上换、这个按钮按下去，记住，下次打开还是「全部」', () => {
   const page = loadPage();
   page.marked.find(el => el.dataset.script === 'all').fire('click');
-  assert.equal(infos(chartHtml(page)).length, 104);
+  assert.equal(kanaOnly(infos(chartHtml(page))).length, 104);
   assert.equal(saved(page).script, 'all');
   for (const el of page.marked.filter(el => el.dataset.script)) {
     assert.equal(el.attributes['aria-pressed'], String(el.dataset.script === 'all'), el.dataset.script);
   }
-  assert.equal(infos(chartHtml(loadPage({ saved: saved(page) }))).length, 104);
+  assert.equal(kanaOnly(infos(chartHtml(loadPage({ saved: saved(page) })))).length, 104);
 });
 
 // ---- 详情 ----

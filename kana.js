@@ -704,6 +704,8 @@
       stop: '停止',
       optDakuten: '加浊音・半浊音',
       optYouon: '加拗音',
+      optForeign: '加外来音',
+      optLength: '加促音・长音',
       placeholder: '想一想，它怎么读？',
       listen: '听发音',
       showDetail: '看详情', // 随机测试揭晓后，「听发音」右边的按钮
@@ -764,6 +766,8 @@
       stop: 'Stop',
       optDakuten: 'Include diacritics',
       optYouon: 'Include contracted sounds',
+      optForeign: 'Include foreign sounds',
+      optLength: 'Include っ & long vowels',
       placeholder: 'How do you read it?',
       listen: 'Listen',
       showDetail: 'Details',

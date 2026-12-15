@@ -264,6 +264,7 @@
     font-family: var(--kana); font-weight: 600;
   }
   .big.long { font-size: calc(var(--size) * .72); letter-spacing: -.1em; }
+  .big.word { font-size: min(calc(var(--size) * .42), 15vw); letter-spacing: 0; } /* 促音・长音的词，最长 5 个字（おかあさん） */
   .answer-box { display: flex; flex-direction: column; align-items: center; height: 148px; margin-top: 20px; text-align: center; }
   .placeholder { margin-top: 16px; font-size: 15px; color: var(--muted); }
   .answer { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: rise .22s ease-out; }
@@ -459,6 +460,8 @@
     <div class="opts">
       <label class="chip"><input type="checkbox" id="opt-dakuten"><span data-t="optDakuten">加浊音・半浊音</span></label>
       <label class="chip"><input type="checkbox" id="opt-youon"><span data-t="optYouon">加拗音</span></label>
+      <label class="chip" id="opt-foreign-chip"><input type="checkbox" id="opt-foreign"><span data-t="optForeign">加外来音</span></label>
+      <label class="chip"><input type="checkbox" id="opt-length"><span data-t="optLength">加促音・长音</span></label>
     </div>
     <div class="card" id="quiz-card">
       <div class="progress" id="quiz-progress"></div>
@@ -550,6 +553,8 @@
     script: ['kata', 'all'].includes(saved.script) ? saved.script : 'hira', // 平假名 / 片假名 / 全部（两种并排）
     dakuten: saved.dakuten === true,
     youon: saved.youon === true,
+    foreign: saved.foreign === true, // 随机测试加外来音（只有片假名，平假名模式下不出）
+    length: saved.length === true,   // 随机测试加促音・长音的词
     tab: saved.tab === 'quiz' ? 'quiz' : 'chart', // 以前有「详情」tab，存过它的也回到五十音表
     rate: RATES.includes(saved.rate) ? saved.rate : 1,
     layout: saved.layout === 'paired' ? 'paired' : 'default', // 五十音表的排法：默认 / 清浊对照
@@ -810,9 +815,12 @@
     $('#quiz-progress').textContent = `${quiz.index + 1} / ${total}` + (quiz.round > 1 ? T.round(quiz.round) : '');
     const big = $('#quiz-kana');
     big.textContent = card.kana;
-    big.classList.toggle('long', card.kana.length > 1);
-    $('#quiz-romaji').textContent = card.romaji;
+    big.classList.toggle('long', card.kana.length > 1 && !card.word);
+    big.classList.toggle('word', !!card.word); // 促音・长音的词：最长 5 个字，再小一点
+    if (card.word) $('#quiz-romaji').innerHTML = card.romajiHtml; // 多出来的音加粗
+    else $('#quiz-romaji').textContent = card.romaji;
     $('#quiz-sub').innerHTML = noteFor(card);
+    $('#quiz-detail').hidden = !!card.word; // 词没有详情
     $('#quiz-answer').hidden = !quiz.revealed;
     $('#quiz-placeholder').hidden = quiz.revealed;
     const isLast = quiz.index === total - 1;
@@ -827,8 +835,9 @@
   }
   // 揭晓时的小字：第一行是另一种写法（「全部」时平假名、片假名的题都有，看这个字是哪种）；ぢ・づ・を 多一行提醒
   function noteFor(card) {
+    if (card.word) return `<div>${card.meaning}</div>`; // 词：下面写意思
     const other = card.kana === Kana.toHiragana(card.kana) ? T.kata : T.hira;
-    const lines = [`${other} <span lang="ja">${card.pair}</span>`];
+    const lines = card.pair ? [`${other} <span lang="ja">${card.pair}</span>`] : []; // 外来音没有另一种写法
     const extra = [];
     if (card.same) extra.push(`${T.sameSound} <span lang="ja">${card.same}</span>`);
     if (card.tip) extra.push(card.tip);
@@ -865,7 +874,7 @@
     renderQuiz();
   });
 
-  for (const key of ['dakuten', 'youon']) {
+  for (const key of ['dakuten', 'youon', 'foreign', 'length']) {
     const box = $(`#opt-${key}`);
     box.checked = settings[key];
     box.addEventListener('change', () => {
@@ -1064,6 +1073,7 @@
     settings.script = script;
     saveSettings();
     $$('[data-script]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.script === script)));
+    $('#opt-foreign-chip').hidden = script === 'hira'; // 外来音只有片假名
     renderChart();
     newQuiz();
   }

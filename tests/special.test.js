@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Kana = require('../kana.js');
-const { loadPage, tapCell, tapInfo } = require('./fake_page.js');
+const { loadPage, tapCell, tapInfo, tapQuiz } = require('./fake_page.js');
 
 const chartHtml = page => page.one('#chart').innerHTML;
 // 表里某一块的格子：从它标题的 ⓘ 到下一个标题。没有这一块返回 null
@@ -112,4 +112,64 @@ test('详情翻页经过外来音：ヴ 的下一个是 あ，あ 的上一个�
   assert.equal(kata(), 'ヴ');
   for (let i = 0; i < 118; i++) page.one('#detail-next').fire('click');
   assert.equal(kata(), 'ヴ');
+});
+
+// ---- 随机测试 ----
+const KATA_WORDS = { 'ビル': ['biru', '楼'], 'ビール': ['b<b>ii</b>ru', '啤酒'], 'ベッド': ['be<b>dd</b>o', '床'], 'コーヒー': ['k<b>oo</b>h<b>ii</b>', '咖啡'] };
+const press = page => page.one('#quiz-btn').fire('click');
+const quizKana = page => page.one('#quiz-kana').textContent;
+
+test('随机测试多两个勾选项：加外来音、加促音・长音；英文版是英文', () => {
+  for (const [search, want] of [['', ['加外来音', '加促音・长音']], ['?lang=en', ['Include foreign sounds', 'Include っ & long vowels']]]) {
+    const page = loadPage({ search });
+    const text = key => page.marked.find(el => el.dataset.t === key).textContent;
+    assert.deepEqual([text('optForeign'), text('optLength')], want, search);
+  }
+});
+
+test('平假名模式：「加外来音」藏起来，题里没有外来音；切到片假名，它出来，题目多 14 个', () => {
+  const page = loadPage({ saved: { script: 'hira', foreign: true } }); // 以前在片假名里勾过
+  assert.equal(page.one('#opt-foreign').checked, true);
+  assert.equal(page.one('#opt-foreign-chip').hidden, true);
+  assert.match(page.one('#quiz-progress').textContent, /^1 \/ 46/);
+  page.marked.find(el => el.dataset.script === 'kata').fire('click');
+  assert.equal(page.one('#opt-foreign-chip').hidden, false);
+  assert.match(page.one('#quiz-progress').textContent, /^1 \/ 60/);
+  page.marked.find(el => el.dataset.script === 'hira').fire('click');
+  assert.equal(page.one('#opt-foreign-chip').hidden, true);
+});
+
+test('勾「加促音・长音」：马上重新出题，记住；词卡先只出词，揭晓后是加粗的罗马字和意思，没有「看详情」，自动读一遍', () => {
+  const page = loadPage({ saved: { script: 'kata' } });
+  const box = page.one('#opt-length');
+  box.checked = true;
+  box.fire('change');
+  assert.match(page.one('#quiz-progress').textContent, /^1 \/ 50/);
+  assert.equal(JSON.parse(page.store['gojuon:v1']).length, true);
+  for (let i = 0; i < 50 && !KATA_WORDS[quizKana(page)]; i++) { press(page); press(page); }
+  const word = quizKana(page);
+  assert.ok(KATA_WORDS[word], word);
+  assert.equal(page.one('#quiz-answer').hidden, true);
+  press(page); // 显示读音
+  const [romajiHtml, meaning] = KATA_WORDS[word];
+  assert.equal(page.one('#quiz-romaji').innerHTML, romajiHtml);
+  assert.ok(page.one('#quiz-sub').innerHTML.includes(meaning), page.one('#quiz-sub').innerHTML);
+  assert.equal(page.one('#quiz-detail').hidden, true);
+  assert.equal(page.plays.at(-1), Kana.audioFile(word));
+  for (let i = 0; i < 50 && KATA_WORDS[quizKana(page)]; i++) { press(page); press(page); } // 下一张普通的字：「看详情」又出来
+  assert.equal(page.one('#quiz-detail').hidden, false);
+});
+
+test('词卡能标记：一轮做完点「过标记内容」，出的就是标记过的词', () => {
+  const page = loadPage({ saved: { script: 'kata', length: true } });
+  for (let i = 0; i < 50; i++) {
+    press(page); // 显示读音
+    if (KATA_WORDS[quizKana(page)]) tapQuiz(page.one, '#quiz-mark');
+    if (i < 49) press(page); // 下一个（最后一个停在揭晓）
+  }
+  assert.deepEqual(JSON.parse(page.store['gojuon:v1']).marked.sort(), Object.keys(KATA_WORDS).sort());
+  assert.equal(page.one('#quiz-review').hidden, false);
+  page.one('#quiz-review').fire('click');
+  assert.match(page.one('#quiz-progress').textContent, /^1 \/ 4/);
+  assert.ok(KATA_WORDS[quizKana(page)], quizKana(page));
 });

@@ -237,9 +237,9 @@ test('长音：平假名 5 对、片假名 2 对，两个一排，多出来的�
   assert.equal(hira.rows[3][1].romajiHtml, 'k<b>oo</b>k<b>oo</b>');
   assert.equal(hira.rows[4][1].romaji, 'tokee'); // えい 读 ee
   const kata = block('kata', 'choon');
-  assert.deepEqual(kata.rows.map(row => row.map(c => `${c.kana} ${c.romaji}`)), [['ビル biru', 'ビール biiru'], ['コーヒー koohii', 'ケーキ keeki']]);
-  assert.equal(kata.rows[1][1].romajiHtml, 'k<b>ee</b>ki');
-  assert.equal(block('kata', 'choon', 'en').rows[1][1].meaning, 'cake');
+  assert.deepEqual(kata.rows.map(row => row.map(c => `${c.kana} ${c.romaji}`)), [['ビル biru', 'ビール biiru'], ['コーヒー koohii', 'メール meeru']]);
+  assert.equal(kata.rows[1][1].romajiHtml, 'm<b>ee</b>ru');
+  assert.equal(block('kata', 'choon', 'en').rows[1][1].meaning, 'email');
   assert.deepEqual(block('all', 'choon').rows.map(row => row[0].kana), ['いえ', 'ゆき', 'とり', 'ここ', 'おかあさん', 'ビル', 'コーヒー']);
 });
 
@@ -265,7 +265,7 @@ test('出题范围：加外来音只加片假名，加促音、加长音按平�
   assert.equal(size({ script: 'kata', length: true }), 46); // 以前「促音・长音」合在一起的选项不再认
   assert.ok(Kana.buildPool({ script: 'kata', foreign: true }).some(c => c.kana === 'ヴ'));
   assert.ok(Kana.buildPool({ script: 'kata', sokuon: true }).some(c => c.kana === 'バッグ'));
-  assert.ok(Kana.buildPool({ script: 'kata', choon: true }).some(c => c.kana === 'ケーキ'));
+  assert.ok(Kana.buildPool({ script: 'kata', choon: true }).some(c => c.kana === 'メール'));
   assert.ok(!Kana.buildPool({ script: 'kata', choon: true }).some(c => c.kana === 'バッグ'));
 });
 
@@ -285,7 +285,7 @@ test('详情：外来音有拼法、发音提示和一个例词；词没有详�
   assert.equal(Kana.detail('きって'), null);
   assert.equal(Kana.detail('コーヒー'), null);
   assert.equal(Kana.detail('バッグ'), null);
-  assert.equal(Kana.detail('ケーキ'), null);
+  assert.equal(Kana.detail('メール'), null);
 });
 
 test('外来音 ファ・フィ・フェ・フォ 的提示和 ふ 一致：辅音就是 ふ 的（双唇轻轻吹气），不教上齿碰下唇', () => {
@@ -345,7 +345,7 @@ test('没有 GENKI 原声的（ヴ 和促音、长音的词）用温和女声的
   assert.equal(Kana.audioFile('ヴ'), 'audio/voices/female/3094.mp3');
   assert.equal(Kana.audioFile('きって'), 'audio/voices/female/304d-3063-3066.mp3');
   assert.equal(Kana.audioFile('コーヒー'), 'audio/voices/female/3053-30fc-3072-30fc.mp3');
-  assert.equal(Kana.audioFile('ケーキ'), 'audio/voices/female/3051-30fc-304d.mp3');
+  assert.equal(Kana.audioFile('メール'), 'audio/voices/female/3081-30fc-308b.mp3');
   assert.equal(Kana.audioFile('ファ'), 'audio/kana/3075-3041.mp3');
   assert.equal(Kana.audioFile('ファ', 'kana', 'male'), 'audio/voices/male/3075-3041.mp3');
   assert.equal(Kana.audioFile('きって', 'kana', 'child'), 'audio/voices/child/304d-3063-3066.mp3');

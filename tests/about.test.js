@@ -44,7 +44,7 @@ test('外来音讲小写的 ァィゥェォ 和 ヴ；促音讲 っ（ッ）和 
     for (const s of ['えい', 'おう']) assert.ok(about('hira', 'choon').includes(s), `${lang} hira choon: ${s}`);
     assert.ok(!about('hira', 'choon').includes('っ'), `${lang} hira choon 不讲促音`);
     assert.ok(about('kata', 'sokuon').includes('ッ'), `${lang} kata sokuon`);
-    for (const s of ['ー', 'ケーキ']) assert.ok(about('kata', 'choon').includes(s), `${lang} kata choon: ${s}`);
+    for (const s of ['ー', 'メール']) assert.ok(about('kata', 'choon').includes(s), `${lang} kata choon: ${s}`);
     for (const s of ['っ', 'ッ']) assert.ok(about('all', 'sokuon').includes(s), `${lang} all sokuon: ${s}`);
     for (const s of ['えい', 'ー']) assert.ok(about('all', 'choon').includes(s), `${lang} all choon: ${s}`);
   }

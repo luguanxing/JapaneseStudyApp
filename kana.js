@@ -72,7 +72,7 @@
     },
   };
 
-  // ---- 表最后的两块 ----
+  // ---- 表最后的三块 ----
   // 外来音：外语里有、日语原来没有的音，只有片假名。和别的字一样用平假名做键（INDEX、音频文件名都按平假名），表上显示片假名
   const FOREIGN = {
     id: 'foreign', title: { zh: '外来音', en: 'Foreign sounds' }, cols: 4, rows: [
@@ -144,7 +144,7 @@
       ],
       kata: [
         ['ビル biru 楼/building', 'ビール b**ii**ru 啤酒/beer'],
-        ['コーヒー k**oo**h**ii** 咖啡/coffee', 'ケーキ k**ee**ki 蛋糕/cake'],
+        ['コーヒー k**oo**h**ii** 咖啡/coffee', 'メール m**ee**ru 邮件/email'],
       ],
       about: {
         hira: {
@@ -155,9 +155,9 @@
         },
         kata: {
           zh: '片假名的长音不重复写元音，用一条横线「ー」表示，拖成两拍，如 ビール（biiru）、コーヒー（koohii）。'
-            + '长的 ee 也一样用 ー，如 ケーキ（keeki）。',
+            + '长的 ee 也一样用 ー，如 メール（meeru）。',
           en: 'Katakana marks a long vowel with a dash, ー, instead of a second vowel: ビール (biiru), コーヒー (koohii). '
-            + 'A long ee takes ー too: ケーキ (keeki).',
+            + 'A long ee takes ー too: メール (meeru).',
         },
       },
     },

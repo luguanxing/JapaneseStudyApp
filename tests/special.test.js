@@ -32,7 +32,7 @@ test('片假名：表的最后是外来音 14 格（四个一排）、促音 2 �
   assert.equal(gridOf(html, 'sokuon'), 'cols-2');
   assert.equal(sokuon[1].inner, '<span class="k" lang="ja">バッグ</span><span class="r">ba<b>gg</b>u</span><span class="m">包</span>');
   const choon = blockCells(html, 'choon');
-  assert.deepEqual(choon.map(c => c.kana), ['ビル', 'ビール', 'コーヒー', 'ケーキ']);
+  assert.deepEqual(choon.map(c => c.kana), ['ビル', 'ビール', 'コーヒー', 'メール']);
   assert.equal(gridOf(html, 'choon'), 'cols-2');
   const coffee = choon[2];
   assert.match(coffee.cls, /\blength-word\b/);
@@ -67,7 +67,7 @@ test('全部：外来音格子只有片假名、有 ⓘ；词格没有 ⓘ；ⓘ
 
 test('英文：词格下面的意思是英文', () => {
   const html = chartHtml(loadPage({ search: '?lang=en', saved: { script: 'kata' } }));
-  assert.ok(blockCells(html, 'choon')[3].inner.endsWith('<span class="m">cake</span>'));
+  assert.ok(blockCells(html, 'choon')[3].inner.endsWith('<span class="m">email</span>'));
   assert.ok(blockCells(html, 'sokuon')[1].inner.endsWith('<span class="m">bag</span>'));
 });
 
@@ -137,7 +137,7 @@ test('详情翻页经过外来音：ヴ 的下一个是 あ，あ 的上一个�
 });
 
 // ---- 随机测试 ----
-const KATA_WORDS = { 'ビル': ['biru', '楼'], 'ビール': ['b<b>ii</b>ru', '啤酒'], 'コーヒー': ['k<b>oo</b>h<b>ii</b>', '咖啡'], 'ケーキ': ['k<b>ee</b>ki', '蛋糕'] }; // 片假名的长音
+const KATA_WORDS = { 'ビル': ['biru', '楼'], 'ビール': ['b<b>ii</b>ru', '啤酒'], 'コーヒー': ['k<b>oo</b>h<b>ii</b>', '咖啡'], 'メール': ['m<b>ee</b>ru', '邮件'] }; // 片假名的长音
 const press = page => page.one('#quiz-btn').fire('click');
 const quizKana = page => page.one('#quiz-kana').textContent;
 

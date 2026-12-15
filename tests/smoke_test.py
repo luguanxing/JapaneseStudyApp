@@ -41,7 +41,7 @@ def hiragana(kana):
 
 # 五十音表最后「促音」「长音」两块的词：平假名 16 个（促音 6、长音 10），片假名 6 个（促音 2、长音 4）
 SOKUON_WORDS = 'きて きって おと おっと かこ かっこ バグ バッグ'.split()
-CHOON_WORDS = 'いえ いいえ ゆき ゆうき とり とおり ここ こうこう おかあさん とけい ビル ビール コーヒー ケーキ'.split()
+CHOON_WORDS = 'いえ いいえ ゆき ゆうき とり とおり ここ こうこう おかあさん とけい ビル ビール コーヒー メール'.split()
 WORDS = SOKUON_WORDS + CHOON_WORDS
 HIRA_WORDS = SOKUON_WORDS[:6] + CHOON_WORDS[:10]  # 平假名的表上的词，按表的顺序
 
@@ -802,7 +802,7 @@ SPILLS = "sel => (e => e.scrollWidth > e.clientWidth + 1)(document.querySelector
 
 def check_special_readings(browser, p, base):
     """五十音表最后的几块：外来音（只有片假名，「全部」里也是）、促音、长音（一格一个词）；随机测试的新勾选项和词卡。
-    最窄的 iPhone（320 宽）、中英文、八种风格：这两块格子里的字、罗马字、意思都在格子里，勾选项排成一行、「显示读音」不被底栏挡住，
+    最窄的 iPhone（320 宽）、中英文、八种风格：这几块格子里的字、罗马字、意思都在格子里，勾选项排成一行、「显示读音」不被底栏挡住，
     词卡里最长的词（おかあさん）在字卡里，表和随机测试里都没有东西左右溢出。
     （英文的 Facebook、Twitter、Duolingo 风格，320 宽时页头本来就宽出几像素，这里不管页头）"""
     context = browser.new_context(**p.devices['iPhone 13'])
@@ -830,11 +830,11 @@ def check_special_readings(browser, p, base):
     expect(page.locator('#quiz-progress')).to_have_text(re.compile(r'^1 / 50'))
     kana = page.locator('#quiz-kana')
     for _ in range(60):
-        if kana.inner_text() in ('ビール', 'コーヒー', 'ケーキ'):
+        if kana.inner_text() in ('ビール', 'コーヒー', 'メール'):
             break
         page.click('#quiz-btn')
         page.click('#quiz-btn')
-    assert kana.inner_text() in ('ビール', 'コーヒー', 'ケーキ'), kana.inner_text()
+    assert kana.inner_text() in ('ビール', 'コーヒー', 'メール'), kana.inner_text()
     page.click('#quiz-btn')
     expect(page.locator('#quiz-romaji b').first).to_be_visible()
     # 揭晓后的读音本来就是粗体：多出来的音要另外标出来，看得出和别的字母不一样

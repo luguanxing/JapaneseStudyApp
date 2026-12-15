@@ -25,6 +25,14 @@ test('五十音表里用到的每个字（平假名、片假名、小写的ゃ�
   assert.deepEqual(chars.filter(ch => count(ch) === 0), []);
 });
 
+test('外来音用到的字都有笔顺（小写的 ァ・ィ・ェ・ォ 和 ヴ 也有），笔画数对', () => {
+  const foreign = Kana.chart('kata').find(sec => sec.id === 'foreign').rows.flat().filter(Boolean);
+  const chars = [...new Set(foreign.flatMap(c => [...c.kana]))];
+  assert.deepEqual(chars.filter(ch => count(ch) === 0), []);
+  // 小写的和大写的同样笔画；ヴ 是 ウ（3 笔）加两点
+  assert.deepEqual(['ァ', 'ィ', 'ェ', 'ォ', 'ヴ'].map(count), [2, 2, 3, 3, 5]);
+});
+
 test('清音和小写字的笔画数对', () => {
   const wrong = (HIRA_COUNT + ' ' + KATA_COUNT).split(' ')
     .map(t => [t[0], Number(t.slice(1))])

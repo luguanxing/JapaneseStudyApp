@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从 KanjiVG 取五十音表里用到的每个假名的笔顺，生成 strokes.js（详情页的「笔顺」用）。
+"""从 KanjiVG 取五十音表里用到的每个假名（含外来音）的笔顺，生成 strokes.js（详情页的「笔顺」用）。
 
 用法（在 app 目录下运行）：python3 tools/make_strokes.py
 来源：KanjiVG（https://kanjivg.tagaini.net），Copyright (C) 2009/2010/2011 Ulrich Apel，CC BY-SA 3.0。
@@ -27,7 +27,7 @@ HEADER = f"""/* 假名笔顺数据 —— 自动生成，别手改：python3 too
 def chars_in_chart():
     js = ("const K=require('./kana.js'); const s=new Set();"
           "for (const sc of ['hira','kata']) for (const sec of K.chart(sc)) for (const row of sec.rows)"
-          " for (const c of row) if (c) for (const ch of c.kana) s.add(ch);"
+          " for (const c of row) if (c && !c.word) for (const ch of c.kana) s.add(ch);"  # 促音・长音的词不用写笔顺
           "process.stdout.write(JSON.stringify([...s]))")
     return json.loads(subprocess.run(['node', '-e', js], cwd=APP, capture_output=True, text=True, check=True).stdout)
 

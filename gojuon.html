@@ -650,9 +650,13 @@
     playing = node;
   }
 
+  // 点格子、随机测试、详情里出声都用这一个 <audio>。每次新建的话，放完的要等垃圾回收才放手，
+  // iPhone 上每次出声又要把它们挨个过一遍，测试连做几轮就越点越卡
+  const tapAudio = new Audio();
+
   // 放一个音频文件（一遍）：先用 <audio>（iPhone 静音键打开也能响），不行换 Web Audio，再不行用系统语音念 fallbackText。
   // done：放完时调用（「播放」靠它接着读下一个）；el：用哪个 <audio>；rate：倍速（只有「播放」用，点格子都是原速）
-  function playFile(path, fallbackText, { done, el = new Audio(), rate = 1 } = {}) {
+  function playFile(path, fallbackText, { done, el = tapAudio, rate = 1 } = {}) {
     stopAudio();
     unlockWebAudio();
     const id = playId;

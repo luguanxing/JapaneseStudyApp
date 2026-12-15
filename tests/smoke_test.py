@@ -23,7 +23,8 @@ RECORD_PLAYBACK = """
 window.__plays = [];
 const realPlay = HTMLMediaElement.prototype.play;
 HTMLMediaElement.prototype.play = function () {
-  window.__plays.push({ src: this.currentSrc || this.src, rate: this.playbackRate });
+  // 记页面刚设的 src：点格子、随机测试共用一个 <audio>，换文件是异步的，play() 那一刻 currentSrc 还是上一个文件
+  window.__plays.push({ src: this.src || this.currentSrc, rate: this.playbackRate });
   return realPlay.call(this);
 };
 window.__spoken = [];

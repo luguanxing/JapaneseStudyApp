@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const Kana = require('../kana.js');
-const { loadPage, tapQuiz } = require('./fake_page.js');
+const { loadPage, tapQuiz, tapCell } = require('./fake_page.js');
 
 const PAGE = fs.readFileSync(path.join(__dirname, '..', 'gojuon.html'), 'utf8');
 const T = Kana.text('zh');
@@ -175,4 +175,18 @@ test('「过标记内容」就在「再来一轮」上面，中间没有别的�
   assert.match(PAGE, /<button type="button" class="primary review" id="quiz-review" data-t="reviewMarked" hidden>过标记内容<\/button>\s*<button type="button" class="primary" id="quiz-btn"/);
   assert.deepEqual([T.mark, T.reviewMarked], ['标记复习', '过标记内容']);
   assert.deepEqual([Kana.text('en').mark, Kana.text('en').reviewMarked], ['Mark', 'Review marked']);
+});
+
+// 2026-12-15 以前每出一次声就新建一个 <audio>：放完的要等垃圾回收才放手，iPhone 上每次出声又要把它们挨个过一遍，
+// 测试连做几轮就越点越卡
+test('随机测试连做三轮、点「听发音」、点表里的格子：出声一直用同一个 <audio>，不会点一下多一个', () => {
+  const page = openQuiz('hira');
+  const total = Kana.buildPool({ script: 'hira' }).length;
+  for (let i = 0; i < 3 * 2 * total; i++) page.one('#quiz-btn').fire('click'); // 每个字都显示读音（出声），再下一个
+  page.one('#quiz-btn').fire('click');
+  page.one('#quiz-speak').fire('click');
+  tapCell(page.one, 'あ');
+  tapCell(page.one, 'か');
+  assert.equal(page.players.length, 3 * total + 4);
+  assert.equal(new Set(page.players).size, 1);
 });

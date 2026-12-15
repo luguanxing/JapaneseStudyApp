@@ -813,6 +813,11 @@ def check_special_readings(browser, p, base):
     page.click('.seg [data-script="kata"]')
     titles = page.locator('#chart h2').all_inner_texts()
     assert titles[-2:] == ['外来音', '促音・长音'], titles
+    # 促音・长音两个词一排：两格上沿对齐、一样高（样式不能和详情里例词那几行撞名）
+    pairs = page.evaluate("""() => { const cells = [...document.querySelectorAll('#chart .grid.cols-2 .cell')].map(c => c.getBoundingClientRect());
+      const out = []; for (let i = 0; i + 1 < cells.length; i += 2) out.push([cells[i].top, cells[i + 1].top, cells[i].height, cells[i + 1].height]);
+      return out; }""")
+    assert len(pairs) == 2 and all(abs(a - b) < 0.5 and abs(h1 - h2) < 0.5 for a, b, h1, h2 in pairs), ('词格没对齐', pairs)
     page.click('#chart .cell[data-kana="ファ"]')
     page.wait_for_function('window.__played.length > 0')
     assert last_played(page).endswith('/audio/kana/3075-3041.mp3'), last_played(page)  # GENKI 原声
@@ -841,7 +846,7 @@ def check_special_readings(browser, p, base):
             page.goto(f'{base}/gojuon.html?lang={lang}&style={style}', wait_until='domcontentloaded')
             for script in ('kata', 'all'):
                 page.locator(f'.seg [data-script="{script}"]').dispatch_event('click')
-                out = page.evaluate(f'({OUT_OF_CELL})("#chart .grid.cols-4 .cell, #chart .cell.word")')
+                out = page.evaluate(f'({OUT_OF_CELL})("#chart .grid.cols-4 .cell, #chart .cell.length-word")')
                 assert not out, (lang, style, script, '出了格子', out)
                 assert not page.evaluate(f'({SPILLS})("#chart")'), (lang, style, script, '表左右溢出')
             page.locator('[data-tab="quiz"]').dispatch_event('click')
@@ -852,7 +857,7 @@ def check_special_readings(browser, p, base):
             assert btn['y'] + btn['height'] <= bar['y'], (lang, style, '「显示读音」被底栏挡住', btn, bar)
             # 词卡用最长的词（おかあさん）量：字在字卡里
             page.evaluate("""() => { const big = document.querySelector('#quiz-kana');
-              big.classList.remove('long'); big.classList.add('word'); big.textContent = 'おかあさん'; }""")
+              big.classList.remove('long'); big.classList.add('length-word'); big.textContent = 'おかあさん'; }""")
             card = page.locator('#quiz-card').bounding_box()
             word = page.evaluate(f'({TEXT_BOX})(document.querySelector("#quiz-kana"))')
             assert card['x'] + 8 <= word['x'] and word['x'] + word['width'] <= card['x'] + card['width'] - 8, (lang, style, '词卡放不下', card, word)
@@ -1012,7 +1017,7 @@ def check_styles(browser, p, base):
     page.click('a[data-page]')
     expect(page).to_have_url(re.compile(r'gojuon\.html\?from=home&style=spotify$'))
     expect(html).to_have_attribute('data-style', 'spotify')
-    expect(page.locator('#chart .cell[data-kana]:not(.word)')).to_have_count(104)
+    expect(page.locator('#chart .cell[data-kana]:not(.length-word)')).to_have_count(104)
     page.go_back()
     expect(html).to_have_attribute('data-style', 'spotify')
 
@@ -1076,8 +1081,8 @@ def main():
         page.goto(url, wait_until='domcontentloaded')
 
         # 五十音表：清音 46 + 浊音・半浊音 25 + 拗音 33，后面接促音・长音的 16 个词
-        expect(page.locator('#chart .cell[data-kana]:not(.word)')).to_have_count(104)
-        expect(page.locator('#chart .cell.word')).to_have_count(16)
+        expect(page.locator('#chart .cell[data-kana]:not(.length-word)')).to_have_count(104)
+        expect(page.locator('#chart .cell.length-word')).to_have_count(16)
         expect(page.locator('#chart .cell[data-kana="し"]')).to_contain_text('shi')
         expect(page.locator('#chart .cell[data-kana="ん"]')).to_contain_text('n')
 
@@ -1128,7 +1133,7 @@ def main():
         expect(page.locator('[data-tab]')).to_have_count(2)
         page.click('[data-tab="chart"]')
         page.click('.seg [data-script="all"]')
-        cells = page.locator('#chart .cell[data-kana]:not(.word)')
+        cells = page.locator('#chart .cell[data-kana]:not(.length-word)')
         expect(cells).to_have_count(118)  # 104 个假名 + 14 个外来音（促音・长音的词另算）
         expect(page.locator('#chart .cell[data-kana="あ"]')).to_contain_text('ア')
         expect(page.locator('#chart .cell-info')).to_have_count(118)

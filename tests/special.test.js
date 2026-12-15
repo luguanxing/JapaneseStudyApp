@@ -31,7 +31,7 @@ test('片假名：表的最后是外来音 14 格（四个一排）、促音・�
   assert.deepEqual(words.map(c => c.kana), ['ビル', 'ビール', 'ベッド', 'コーヒー']);
   assert.equal(gridOf(html, 'length'), 'cols-2');
   const coffee = words[3];
-  assert.match(coffee.cls, /\bword\b/);
+  assert.match(coffee.cls, /\blength-word\b/);
   assert.equal(coffee.inner, '<span class="k" lang="ja">コーヒー</span><span class="r">k<b>oo</b>h<b>ii</b></span><span class="m">咖啡</span>');
 });
 
@@ -41,7 +41,7 @@ test('平假名：没有外来音；促音・长音 16 个词，点一下放的�
   assert.equal(blockCells(html, 'foreign'), null);
   const words = blockCells(html, 'length');
   assert.equal(words.length, 16);
-  assert.ok(words.every(c => /\bword\b/.test(c.cls)));
+  assert.ok(words.every(c => /\blength-word\b/.test(c.cls)));
   tapCell(page.one, 'きって');
   assert.equal(page.plays.at(-1), 'audio/voices/female/304d-3063-3066.mp3');
 });

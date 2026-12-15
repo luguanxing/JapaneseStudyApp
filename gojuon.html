@@ -512,7 +512,7 @@
   <div class="sheet-body">
     <div class="sheet-inner">
       <div class="hero">
-        <div class="glyph"><span class="big2" id="detail-hira" lang="ja"></span><small data-t="hira">平假名</small></div>
+        <div class="glyph" id="detail-hira-glyph"><span class="big2" id="detail-hira" lang="ja"></span><small data-t="hira">平假名</small></div>
         <div class="glyph"><span class="big2" id="detail-kata" lang="ja"></span><small data-t="kata">片假名</small></div>
       </div>
       <div class="hero-sub">
@@ -889,7 +889,7 @@
   // ---- 详情：「全部」里格子右上角的 ⓘ 点开 ----
   const REPLAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.3 6.3A8 8 0 1 1 4 12"/><path d="M6.3 2.3v4h4"/></svg>';
   const SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
-  let detailList = []; // 「上一个 / 下一个」的顺序：五十音表现在的排法（默认 / 清浊对照），104 个字转一圈
+  let detailList = []; // 「上一个 / 下一个」的顺序：五十音表现在的排法（默认 / 清浊对照），104 个假名加 14 个外来音转一圈
   let detailAt = 0;
 
   const ja = text => `<span lang="ja">${text}</span>`;
@@ -912,11 +912,13 @@
   }
 
   function strokesHtml(d) {
-    if (![...(d.hira + d.kata)].every(ch => STROKES[ch])) return '';
+    // 外来音只有片假名：只写片假名那组（フ 和小写的 ァ 两个字）
+    const sets = d.kataOnly ? [['kata', T.kata, d.kata]] : [['hira', T.hira, d.hira], ['kata', T.kata, d.kata]];
+    if (!sets.every(([, , text]) => [...text].every(ch => STROKES[ch]))) return '';
     const set = (script, label, text) =>
       `<button type="button" class="stroke-set" data-script="${script}" aria-label="${T.strokeLabel(label, text)}">` +
       `<span class="stroke-boxes">${[...text].map(strokeSvg).join('')}</span><span class="stroke-cap">${label}</span></button>`;
-    return `<div class="strokes">${set('hira', T.hira, d.hira)}${set('kata', T.kata, d.kata)}</div>` +
+    return `<div class="strokes">${sets.map(args => set(...args)).join('')}</div>` +
       `<p class="stroke-note">${T.strokeNote('<a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a>')}</p>`;
   }
 
@@ -989,6 +991,7 @@
   }
 
   function renderDetail(d) {
+    $('#detail-hira-glyph').hidden = !!d.kataOnly; // 外来音没有平假名写法
     for (const [id, text] of [['#detail-hira', d.hira], ['#detail-kata', d.kata]]) {
       $(id).textContent = text;
       $(id).classList.toggle('long', text.length > 1);
@@ -1015,8 +1018,9 @@
   function openDetail(kana) {
     const d = Kana.detail(kana, LANG);
     if (!d) return;
-    detailList = Kana.chart('hira', LANG, settings.layout).flatMap(sec => sec.rows.flat().filter(Boolean)).map(c => c.kana);
-    detailAt = detailList.indexOf(d.hira);
+    // 「上一个 / 下一个」：表上有详情的字按表的顺序转一圈（104 个假名，后面接 14 个外来音；促音・长音的词没有详情）
+    detailList = Kana.chart('all', LANG, settings.layout).flatMap(sec => sec.rows.flat().filter(c => c && !c.word)).map(c => c.kana);
+    detailAt = detailList.findIndex(k => Kana.toHiragana(k) === d.hira);
     renderDetail(d);
     $('#detail').hidden = false;
     document.body.classList.add('sheet-open');

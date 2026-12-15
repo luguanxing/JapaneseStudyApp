@@ -82,3 +82,34 @@ test('「播放」读到放不出来、系统也念不了的格子，不会卡�
   t.mock.timers.tick(READ_GAP); // 接着读 う
   assert.equal(page.plays.at(-1), Kana.audioFile('う'));
 });
+
+// ---- 外来音的详情 ----
+test('外来音的详情：只有片假名（平假名那半藏起来），笔顺一组两个字，有发音和例词，放 GENKI 原声', () => {
+  const page = loadPage({ saved: { script: 'all' } });
+  tapInfo(page.one, 'ファ');
+  assert.equal(page.one('#detail').hidden, false);
+  assert.equal(page.one('#detail-hira-glyph').hidden, true);
+  assert.equal(page.one('#detail-kata').textContent, 'ファ');
+  assert.equal(page.one('#detail-romaji').textContent, 'fa');
+  const html = page.one('#detail-sections').innerHTML;
+  assert.deepEqual([...html.matchAll(/class="stroke-set" data-script="(\w+)"/g)].map(m => m[1]), ['kata']);
+  assert.equal((html.match(/class="stroke-svg"/g) || []).length, 2); // フ 和小写的 ァ
+  assert.ok(html.includes('发音') && html.includes('例词') && html.includes('ファン'), html);
+  assert.equal(page.plays.at(-1), 'audio/kana/3075-3041.mp3');
+  tapInfo(page.one, 'あ'); // 回到普通的字：平假名那半又出来
+  assert.equal(page.one('#detail-hira-glyph').hidden, false);
+});
+
+test('详情翻页经过外来音：ヴ 的下一个是 あ，あ 的上一个是 ヴ；一共 118 个，翻一圈回到原处', () => {
+  const page = loadPage({ saved: { script: 'all' } });
+  const kata = () => page.one('#detail-kata').textContent;
+  tapInfo(page.one, 'ヴ');
+  assert.equal(kata(), 'ヴ');
+  assert.ok(page.one('#detail-prev').innerHTML.includes('デュ'));
+  page.one('#detail-next').fire('click');
+  assert.equal(kata(), 'ア');
+  page.one('#detail-prev').fire('click');
+  assert.equal(kata(), 'ヴ');
+  for (let i = 0; i < 118; i++) page.one('#detail-next').fire('click');
+  assert.equal(kata(), 'ヴ');
+});

@@ -91,10 +91,10 @@
   };
   // 外来音的详情：s = 发音提示（中文），se = 英文；w = 例词「片假名/英文原词/中文意思」
   const FOREIGN_INFO = {
-    'ふぁ': { s: 'フ＋小写的 ァ，合起来读一拍 fa：上齿轻碰下唇吹气，像英语 fan 的 f，不是拼音的 h。不要读成 fu-a 两拍。', se: 'フ + a small ァ, one beat: fa. Touch your lower lip with your top teeth, as in "fan"; not two beats, fu-a.', w: 'ファン/fan/粉丝' },
-    'ふぃ': { s: 'フ＋小写的 ィ，读一拍 fi，像英语 film 的 fi。不要读成 fu-i 两拍。', se: 'フ + a small ィ, one beat: fi, as in "film"; not fu-i.', w: 'フィルム/film/胶卷' },
-    'ふぇ': { s: 'フ＋小写的 ェ，读一拍 fe，像英语 ferry 的 fe。', se: 'フ + a small ェ, one beat: fe, as in "ferry".', w: 'フェリー/ferry/渡轮' },
-    'ふぉ': { s: 'フ＋小写的 ォ，读一拍 fo，像英语 phone 的 pho。', se: 'フ + a small ォ, one beat: fo, as in "phone".', w: 'スマートフォン/smartphone/智能手机' },
+    'ふぁ': { s: 'フ＋小写的 ァ，合起来读一拍 fa。辅音就是 ふ 的：双唇靠近、轻轻吹气，牙齿不碰嘴唇，听起来接近英语 fan 的 f。不要读成 fu-a 两拍。', se: 'フ + a small ァ, one beat: fa. The consonant is the one in ふ: lips close together, a soft puff of air, teeth not touching the lip. It sounds close to the f in "fan". Not two beats, fu-a.', w: 'ファン/fan/粉丝' },
+    'ふぃ': { s: 'フ＋小写的 ィ，读一拍 fi。辅音是 ふ 的（双唇吹气），听起来接近英语 film 的 fi。不要读成 fu-i 两拍。', se: 'フ + a small ィ, one beat: fi, with the lip-only f of ふ; close to "film". Not fu-i.', w: 'フィルム/film/胶卷' },
+    'ふぇ': { s: 'フ＋小写的 ェ，读一拍 fe。辅音是 ふ 的（双唇吹气），听起来接近英语 ferry 的 fe。', se: 'フ + a small ェ, one beat: fe, with the lip-only f of ふ; close to "ferry".', w: 'フェリー/ferry/渡轮' },
+    'ふぉ': { s: 'フ＋小写的 ォ，读一拍 fo。辅音是 ふ 的（双唇吹气），听起来接近英语 phone 的 pho。', se: 'フ + a small ォ, one beat: fo, with the lip-only f of ふ; close to "phone".', w: 'スマートフォン/smartphone/智能手机' },
     'うぃ': { s: 'ウ＋小写的 ィ，读一拍 wi，像英语 wink 的 wi。', se: 'ウ + a small ィ, one beat: wi, as in "wink".', w: 'ウィンク/wink/眨眼' },
     'うぇ': { s: 'ウ＋小写的 ェ，读一拍 we，像英语 web 的 we。', se: 'ウ + a small ェ, one beat: we, as in "web".', w: 'ウェブ/web/网络' },
     'うぉ': { s: 'ウ＋小写的 ォ，读一拍 wo，像英语 walk 的 wa，嘴唇要圆。', se: 'ウ + a small ォ, one beat: wo, as in "walk".', w: 'ウォッチ/watch/手表' },

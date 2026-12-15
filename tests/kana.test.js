@@ -267,6 +267,17 @@ test('详情：外来音有拼法、发音提示和一个例词；词没有详�
   assert.equal(Kana.detail('コーヒー'), null);
 });
 
+test('外来音 ファ・フィ・フェ・フォ 的提示和 ふ 一致：辅音就是 ふ 的（双唇轻轻吹气），不教上齿碰下唇', () => {
+  for (const kana of ['ファ', 'フィ', 'フェ', 'フォ']) {
+    const zh = Kana.detail(kana, 'zh').sound;
+    const en = Kana.detail(kana, 'en').sound;
+    assert.match(zh, /ふ/, zh);
+    assert.doesNotMatch(zh, /上齿/, zh);
+    assert.match(en, /ふ/, en);
+    assert.doesNotMatch(en, /top teeth|teeth on/, en);
+  }
+});
+
 test('ん 的发音提示：在 k、g 前读 ng（りんご）', () => {
   for (const lang of ['zh', 'en']) {
     const { sound } = Kana.detail('ん', lang);

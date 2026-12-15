@@ -845,6 +845,17 @@ def check_special_readings(browser, p, base):
     page.click('[data-tab="chart"]')
 
     # 320 宽时英文有几种风格的页头本来就宽出几像素，按位置点会点到底栏上：直接发 click 给按钮
+    # 390 宽、英文、片假名：四个勾选项一行放不下，后面的整个藏在右边。还有没露出来的时候右边淡出一截，提示还能滑；滑到头就不淡了
+    page.goto(f'{base}/gojuon.html?lang=en', wait_until='domcontentloaded')
+    page.locator('[data-tab="quiz"]').dispatch_event('click')
+    hint = "(o => [o.scrollWidth > o.clientWidth + 1, getComputedStyle(o).webkitMaskImage || getComputedStyle(o).maskImage])(document.querySelector('.opts'))"
+    more, mask = page.evaluate(hint)
+    assert more and mask not in ('', 'none'), ('勾选项还有没露出来的，却看不出来', more, mask)
+    page.evaluate("(o => { o.scrollLeft = o.scrollWidth; o.dispatchEvent(new Event('scroll')); })(document.querySelector('.opts'))")
+    page.wait_for_timeout(100)
+    assert page.evaluate(hint)[1] in ('', 'none'), ('滑到头了还在淡出', page.evaluate(hint))
+    page.locator('[data-tab="chart"]').dispatch_event('click')
+
     page.set_viewport_size({'width': 320, 'height': 640})
     for lang in ('zh', 'en'):
         for style in STYLES:

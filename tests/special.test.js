@@ -83,6 +83,21 @@ test('「播放」读到放不出来、系统也念不了的格子，不会卡�
   assert.equal(page.plays.at(-1), Kana.audioFile('う'));
 });
 
+test('「播放」：系统语音在、但不念也不报完（不是点了才念的），过一会儿也接着读下一格', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const page = loadPage({ saved: { script: 'hira' }, speech: 'silent' });
+  page.run(`{ const play = Audio.prototype.play;
+    Audio.prototype.play = function () { return this.src.endsWith('/3044.mp3') ? Promise.reject(new Error('没有文件')) : play.call(this); }; }`);
+  page.one('#play-all').fire('click');
+  page.players.at(-1).onended();
+  t.mock.timers.tick(READ_GAP); // 读 い：录音放不出来，改用系统语音，可它不念
+  await settle();
+  assert.deepEqual(JSON.parse(page.run('JSON.stringify(speechSynthesis.spoken)')), ['い']);
+  t.mock.timers.tick(5000); // 等一会儿
+  t.mock.timers.tick(READ_GAP);
+  assert.equal(page.plays.at(-1), Kana.audioFile('う'));
+});
+
 // ---- 外来音的详情 ----
 test('外来音的详情：只有片假名（平假名那半藏起来），笔顺一组两个字，有发音和例词，放 GENKI 原声', () => {
   const page = loadPage({ saved: { script: 'all' } });

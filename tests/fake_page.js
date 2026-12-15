@@ -111,7 +111,8 @@ function fakeStorage(store) {
 // 打开五十音页，什么都不点。search：网址 ? 后面那段（比如 '?from=home&lang=en'）；saved：页面存在手机里的设置；
 // html：换成别的页面内容（比如 tools/make_artifact.js 做的网页版）。返回的 appended 是脚本往 <head> 里加的元素，
 // run(代码) 在这个页面里跑一段代码（比如声音包载完了）
-function loadPage({ search = '', saved = { dakuten: true, youon: true }, html = fs.readFileSync(path.join(APP, 'gojuon.html'), 'utf8') } = {}) {
+// speech: 'silent' = 有系统语音，但不念也不报完（iPhone 上不是点了才念的、没有日语声音时会这样）；不给就是没有系统语音
+function loadPage({ search = '', saved = { dakuten: true, youon: true }, html = fs.readFileSync(path.join(APP, 'gojuon.html'), 'utf8'), speech } = {}) {
   const { document, written, marked, one, screen, appended } = fakeDocument(html);
   const store = { 'gojuon:v1': JSON.stringify(saved) }; // 页面存进 localStorage 的东西
   const plays = []; // 放过的音频文件，按顺序
@@ -137,6 +138,10 @@ function loadPage({ search = '', saved = { dakuten: true, youon: true }, html = 
     addEventListener(type, fn) { if (type === 'scroll') onScroll.push(fn); },
     Element: function Element() {}, // 没有 animate：笔顺直接显示写好的字
   };
+  if (speech === 'silent') {
+    sandbox.speechSynthesis = { speaking: false, pending: false, spoken: [], speak(u) { this.spoken.push(u.text); }, cancel() {}, getVoices: () => [] };
+    sandbox.SpeechSynthesisUtterance = function SpeechSynthesisUtterance(text) { this.text = text; };
+  }
   runScripts(html, sandbox, 'gojuon.html');
   const run = code => vm.runInContext(code, sandbox);
   return { written, marked, one, document, store, plays, players, scrolls, moveTo, appended, run };

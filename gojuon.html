@@ -254,6 +254,11 @@
     .opts::-webkit-scrollbar { display: none; }
     .chip { flex: none; gap: 5px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
     .chip input { width: 15px; height: 15px; }
+    /* 右边还有没露出来的勾选项：右边淡出一截，提示还能往左滑（JS 按滑到哪儿加上 / 去掉 .more） */
+    .opts.more {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    }
   }
 
   .card {
@@ -677,7 +682,21 @@
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'ja-JP';
     utterance.rate = 0.8;
-    if (onEnd) utterance.onend = utterance.onerror = onEnd;
+    if (onEnd) {
+      // 「播放」等它念完才读下一格。系统语音有时不念也不报完（iPhone 上不是点了才念的、没有日语声音），不能一直卡着：
+      // 过一会儿还没开始念，或者念得比估的还久，就当念完了。onEnd 只算一次
+      let ended = false;
+      const end = () => {
+        if (ended) return;
+        ended = true;
+        clearTimeout(notStarted);
+        clearTimeout(tooLong);
+        onEnd();
+      };
+      const notStarted = setTimeout(() => { if (!speechSynthesis.speaking && !speechSynthesis.pending) end(); }, 800);
+      const tooLong = setTimeout(end, 2000 + 500 * text.length);
+      utterance.onend = utterance.onerror = end;
+    }
     const voice = speechSynthesis.getVoices().find(v => /^ja([-_]|$)/i.test(v.lang));
     if (voice) utterance.voice = voice;
     speechSynthesis.speak(utterance);
@@ -885,6 +904,14 @@
     renderQuiz();
   });
 
+  // 窄屏上勾选项排成一行左右滑（见 CSS）：右边还有没露全的，就让右边淡出，提示还能滑
+  const optsRow = $('.opts');
+  function hintMoreOptions() {
+    optsRow.classList.toggle('more', optsRow.scrollWidth - optsRow.scrollLeft - optsRow.clientWidth > 1);
+  }
+  optsRow.addEventListener('scroll', hintMoreOptions, { passive: true });
+  addEventListener('resize', hintMoreOptions);
+
   for (const key of ['dakuten', 'youon', 'foreign', 'length']) {
     const box = $(`#opt-${key}`);
     box.checked = settings[key];
@@ -1085,6 +1112,7 @@
     saveSettings();
     $$('[data-script]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.script === script)));
     $('#opt-foreign-chip').hidden = script === 'hira'; // 外来音只有片假名
+    hintMoreOptions();
     renderChart();
     newQuiz();
   }
@@ -1094,6 +1122,7 @@
     saveSettings();
     $('#view-chart').hidden = tab !== 'chart';
     $('#view-quiz').hidden = tab !== 'quiz';
+    hintMoreOptions(); // 随机测试露出来以后才量得出勾选项那排有多宽
     $$('[data-tab]').forEach(b => {
       if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');

@@ -190,7 +190,7 @@ test('详情：表里 104 个字都有发音说明', () => {
   }
 });
 
-// ---- 表最后的两块：外来音（只有片假名）、促音・长音（一格一个词） ----
+// ---- 表最后的几块：外来音（只有片假名）、促音、长音（一格一个词） ----
 const block = (script, id, lang = 'zh', layout = 'default') => Kana.chart(script, lang, layout).find(sec => sec.id === id);
 const cellsOf = sec => sec.rows.flat().filter(Boolean);
 const shown = sec => sec.rows.map(row => row.map(c => (c ? `${c.kana} ${c.romaji}` : '-')));

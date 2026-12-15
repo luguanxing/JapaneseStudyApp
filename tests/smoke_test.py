@@ -39,17 +39,19 @@ def hiragana(kana):
     return ''.join(chr(ord(c) - 0x60) if 0x30A1 <= ord(c) <= 0x30F6 else c for c in kana)
 
 
-# 五十音表最后「促音・长音」那块的 20 个词（平假名 16 个、片假名 4 个）
-LENGTH_WORDS = ('きて きって おと おっと かこ かっこ いえ いいえ ゆき ゆうき とり とおり ここ こうこう おかあさん とけい '
-                'ビル ビール ベッド コーヒー').split()
+# 五十音表最后「促音」「长音」两块的词：平假名 16 个（促音 6、长音 10），片假名 6 个（促音 2、长音 4）
+SOKUON_WORDS = 'きて きって おと おっと かこ かっこ バグ バッグ'.split()
+CHOON_WORDS = 'いえ いいえ ゆき ゆうき とり とおり ここ こうこう おかあさん とけい ビル ビール コーヒー ケーキ'.split()
+WORDS = SOKUON_WORDS + CHOON_WORDS
+HIRA_WORDS = SOKUON_WORDS[:6] + CHOON_WORDS[:10]  # 平假名的表上的词，按表的顺序
 
 
 def kana_audio(kana):
     """表上一格对应的音频文件（独立按规则算，不用页面的代码）：片假名按平假名算，を・ぢ・づ 用 お・じ・ず 的。
-    GENKI 原声没录过的（ヴ 和促音・长音的词）用温和女声的录音。"""
+    GENKI 原声没录过的（ヴ 和促音、长音的词）用温和女声的录音。"""
     hira = hiragana(kana)
     hira = {'を': 'お', 'ぢ': 'じ', 'づ': 'ず'}.get(hira, hira)
-    folder = 'audio/voices/female/' if kana in LENGTH_WORDS or hira == 'ゔ' else 'audio/kana/'
+    folder = 'audio/voices/female/' if kana in WORDS or hira == 'ゔ' else 'audio/kana/'
     return folder + '-'.join(f'{ord(c):x}' for c in hira) + '.mp3'
 
 
@@ -232,11 +234,11 @@ def check_play_all(browser, p, url):
     finish_clip(page)
     assert len(played(page)) == n, played(page)[n:]
 
-    # 平假名从头读到尾：表里 104 个字、再接促音・长音的 16 个词，按顺序每个读一遍，读完按钮变回「播放」
+    # 平假名从头读到尾：表里 104 个字、再接促音、长音的 16 个词，按顺序每个读一遍，读完按钮变回「播放」
     page.click('[data-script="hira"]')
     order = page.eval_on_selector_all('#chart .cell[data-kana]', 'cs => cs.map(c => c.dataset.kana)')
     assert len(order) == 120
-    assert order[-16:] == LENGTH_WORDS[:16], order[-16:]
+    assert order[-16:] == HIRA_WORDS, order[-16:]
     page.evaluate('window.__plays = []')
     btn.click()
     for _ in range(len(order) - 1):
@@ -799,7 +801,7 @@ SPILLS = "sel => (e => e.scrollWidth > e.clientWidth + 1)(document.querySelector
 
 
 def check_special_readings(browser, p, base):
-    """五十音表最后的两块：外来音（只有片假名，「全部」里也是）、促音・长音（一格一个词）；随机测试的两个新勾选项和词卡。
+    """五十音表最后的几块：外来音（只有片假名，「全部」里也是）、促音、长音（一格一个词）；随机测试的新勾选项和词卡。
     最窄的 iPhone（320 宽）、中英文、八种风格：这两块格子里的字、罗马字、意思都在格子里，勾选项排成一行、「显示读音」不被底栏挡住，
     词卡里最长的词（おかあさん）在字卡里，表和随机测试里都没有东西左右溢出。
     （英文的 Facebook、Twitter、Duolingo 风格，320 宽时页头本来就宽出几像素，这里不管页头）"""
@@ -809,30 +811,30 @@ def check_special_readings(browser, p, base):
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(f'{base}/gojuon.html', wait_until='domcontentloaded')
-    expect(page.locator('#chart h2')).to_have_count(4)  # 平假名：三块假名 + 促音・长音，没有外来音
+    expect(page.locator('#chart h2')).to_have_count(5)  # 平假名：三块假名 + 促音 + 长音，没有外来音
     page.click('.seg [data-script="kata"]')
     titles = page.locator('#chart h2').all_inner_texts()
-    assert titles[-2:] == ['外来音', '促音・长音'], titles
-    # 促音・长音两个词一排：两格上沿对齐、一样高（样式不能和详情里例词那几行撞名）
+    assert titles[-3:] == ['外来音', '促音', '长音'], titles
+    # 促音、长音两个词一排：两格上沿对齐、一样高（样式不能和详情里例词那几行撞名）；片假名促音 1 排、长音 2 排
     pairs = page.evaluate("""() => { const cells = [...document.querySelectorAll('#chart .grid.cols-2 .cell')].map(c => c.getBoundingClientRect());
       const out = []; for (let i = 0; i + 1 < cells.length; i += 2) out.push([cells[i].top, cells[i + 1].top, cells[i].height, cells[i + 1].height]);
       return out; }""")
-    assert len(pairs) == 2 and all(abs(a - b) < 0.5 and abs(h1 - h2) < 0.5 for a, b, h1, h2 in pairs), ('词格没对齐', pairs)
+    assert len(pairs) == 3 and all(abs(a - b) < 0.5 and abs(h1 - h2) < 0.5 for a, b, h1, h2 in pairs), ('词格没对齐', pairs)
     page.click('#chart .cell[data-kana="ファ"]')
     page.wait_for_function('window.__played.length > 0')
     assert last_played(page).endswith('/audio/kana/3075-3041.mp3'), last_played(page)  # GENKI 原声
 
-    # 随机测试：勾「加促音・长音」，翻到一张有加粗的词卡，揭晓：罗马字里有粗体，没有「看详情」
+    # 随机测试：勾「加长音」，翻到一张有加粗的词卡，揭晓：罗马字里有粗体，没有「看详情」
     page.click('[data-tab="quiz"]')
-    page.check('#opt-length')
+    page.check('#opt-choon')
     expect(page.locator('#quiz-progress')).to_have_text(re.compile(r'^1 / 50'))
     kana = page.locator('#quiz-kana')
     for _ in range(60):
-        if kana.inner_text() in ('ビール', 'ベッド', 'コーヒー'):
+        if kana.inner_text() in ('ビール', 'コーヒー', 'ケーキ'):
             break
         page.click('#quiz-btn')
         page.click('#quiz-btn')
-    assert kana.inner_text() in ('ビール', 'ベッド', 'コーヒー'), kana.inner_text()
+    assert kana.inner_text() in ('ビール', 'コーヒー', 'ケーキ'), kana.inner_text()
     page.click('#quiz-btn')
     expect(page.locator('#quiz-romaji b').first).to_be_visible()
     # 揭晓后的读音本来就是粗体：多出来的音要另外标出来，看得出和别的字母不一样
@@ -841,11 +843,11 @@ def check_special_readings(browser, p, base):
     distinct = abs(look[0] - look[1]) >= 300 or look[2] != look[3] or look[4] != look[5]  # 粗一档（800 → 900）看不出来
     assert distinct, ('揭晓后看不出多出来的音', look)
     expect(page.locator('#quiz-detail')).to_be_hidden()
-    page.uncheck('#opt-length')
+    page.uncheck('#opt-choon')
     page.click('[data-tab="chart"]')
 
     # 320 宽时英文有几种风格的页头本来就宽出几像素，按位置点会点到底栏上：直接发 click 给按钮
-    # 390 宽、英文、片假名：四个勾选项一行放不下，后面的整个藏在右边。还有没露出来的时候右边淡出一截，提示还能滑；滑到头就不淡了
+    # 390 宽、英文、片假名：五个勾选项一行放不下，后面的整个藏在右边。还有没露出来的时候右边淡出一截，提示还能滑；滑到头就不淡了
     page.goto(f'{base}/gojuon.html?lang=en', wait_until='domcontentloaded')
     page.locator('[data-tab="quiz"]').dispatch_event('click')
     hint = "(o => [o.scrollWidth > o.clientWidth + 1, getComputedStyle(o).webkitMaskImage || getComputedStyle(o).maskImage])(document.querySelector('.opts'))"
@@ -1096,7 +1098,7 @@ def main():
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(url, wait_until='domcontentloaded')
 
-        # 五十音表：清音 46 + 浊音・半浊音 25 + 拗音 33，后面接促音・长音的 16 个词
+        # 五十音表：清音 46 + 浊音・半浊音 25 + 拗音 33，后面接促音、长音的 16 个词
         expect(page.locator('#chart .cell[data-kana]:not(.length-word)')).to_have_count(104)
         expect(page.locator('#chart .cell.length-word')).to_have_count(16)
         expect(page.locator('#chart .cell[data-kana="し"]')).to_contain_text('shi')
@@ -1150,7 +1152,7 @@ def main():
         page.click('[data-tab="chart"]')
         page.click('.seg [data-script="all"]')
         cells = page.locator('#chart .cell[data-kana]:not(.length-word)')
-        expect(cells).to_have_count(118)  # 104 个假名 + 14 个外来音（促音・长音的词另算）
+        expect(cells).to_have_count(118)  # 104 个假名 + 14 个外来音（促音、长音的词另算）
         expect(page.locator('#chart .cell[data-kana="あ"]')).to_contain_text('ア')
         expect(page.locator('#chart .cell-info')).to_have_count(118)
 

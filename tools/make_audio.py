@@ -189,7 +189,7 @@ def main():
 
     manifest = json.loads(subprocess.run(['node', '-e', "process.stdout.write(JSON.stringify(require('./kana.js').audioList()))"],
                                          cwd=APP, capture_output=True, text=True, check=True).stdout)
-    # GENKI 原声没录过的（ヴ、促音・长音的词）只用 AI 声音录（tools/make_voices.py），这里不生成
+    # GENKI 原声没录过的（ヴ、促音和长音的词）只用 AI 声音录（tools/make_voices.py），这里不生成
     manifest = [it for it in manifest if it.get('genki', True)]
     redo = set(args.redo.split(',')) if args.redo else set()
     only = set(args.only.split(',')) if args.only else None

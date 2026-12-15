@@ -114,7 +114,7 @@ def check(ipa):
         cwd=APP, capture_output=True, text=True, check=True).stdout)
     missing = sorted({it['file'] for it in plan if it['file'].startswith('audio/kana/')} - {n[len(web):] for n in names})
     assert not missing, missing
-    # 设置里「声音」的每种 AI 声音：五十音的 101 个假名一个不缺；别的文件都是表上用得到的（外来音、促音・长音的词）
+    # 设置里「声音」的每种 AI 声音：五十音的 101 个假名一个不缺；别的文件都是表上用得到的（外来音、促音和长音的词）
     voices = json.loads(subprocess.run(['node', '-e', "process.stdout.write(JSON.stringify(require('./kana.js').VOICES))"],
                                        cwd=APP, capture_output=True, text=True, check=True).stdout)
     name_of = lambda f: f.rsplit('/', 1)[1]

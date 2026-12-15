@@ -1,4 +1,4 @@
-// 五十音表最后的两块：外来音（只有片假名）、促音・长音（一格一个词）；它们的详情和随机测试。运行：node --test
+// 五十音表最后的几块：外来音（只有片假名）、促音、长音（一格一个词）；它们的详情和随机测试。运行：node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Kana = require('../kana.js');
@@ -21,27 +21,33 @@ const gridOf = (html, id) => {
 const infos = html => [...html.matchAll(/class="cell-info" data-detail="([^"]+)"/g)].map(m => m[1]);
 
 // ---- 表 ----
-test('片假名：表的最后是外来音 14 格（四个一排）、促音・长音 4 个词（两个一排）', () => {
+test('片假名：表的最后是外来音 14 格（四个一排）、促音 2 个词、长音 4 个词（两个一排）', () => {
   const html = chartHtml(loadPage({ saved: { script: 'kata' } }));
   const foreign = blockCells(html, 'foreign');
   assert.deepEqual(foreign.map(c => c.kana), ['ファ', 'フィ', 'フェ', 'フォ', 'ウィ', 'ウェ', 'ウォ', 'シェ', 'ジェ', 'チェ', 'ティ', 'ディ', 'デュ', 'ヴ']);
   assert.equal(gridOf(html, 'foreign'), 'cols-4');
   assert.ok(foreign[0].inner.includes('<span class="r">fa</span>'), foreign[0].inner);
-  const words = blockCells(html, 'length');
-  assert.deepEqual(words.map(c => c.kana), ['ビル', 'ビール', 'ベッド', 'コーヒー']);
-  assert.equal(gridOf(html, 'length'), 'cols-2');
-  const coffee = words[3];
+  const sokuon = blockCells(html, 'sokuon');
+  assert.deepEqual(sokuon.map(c => c.kana), ['バグ', 'バッグ']);
+  assert.equal(gridOf(html, 'sokuon'), 'cols-2');
+  assert.equal(sokuon[1].inner, '<span class="k" lang="ja">バッグ</span><span class="r">ba<b>gg</b>u</span><span class="m">包</span>');
+  const choon = blockCells(html, 'choon');
+  assert.deepEqual(choon.map(c => c.kana), ['ビル', 'ビール', 'コーヒー', 'ケーキ']);
+  assert.equal(gridOf(html, 'choon'), 'cols-2');
+  const coffee = choon[2];
   assert.match(coffee.cls, /\blength-word\b/);
   assert.equal(coffee.inner, '<span class="k" lang="ja">コーヒー</span><span class="r">k<b>oo</b>h<b>ii</b></span><span class="m">咖啡</span>');
 });
 
-test('平假名：没有外来音；促音・长音 16 个词，点一下放的是温和女声的录音（GENKI 原声没录过）', () => {
+test('平假名：没有外来音；促音 6 个词、长音 10 个词，点一下放的是温和女声的录音（GENKI 原声没录过）', () => {
   const page = loadPage({ saved: { script: 'hira' } });
   const html = chartHtml(page);
   assert.equal(blockCells(html, 'foreign'), null);
-  const words = blockCells(html, 'length');
-  assert.equal(words.length, 16);
-  assert.ok(words.every(c => /\blength-word\b/.test(c.cls)));
+  const sokuon = blockCells(html, 'sokuon');
+  const choon = blockCells(html, 'choon');
+  assert.deepEqual([sokuon.length, choon.length], [6, 10]);
+  assert.ok([...sokuon, ...choon].every(c => /\blength-word\b/.test(c.cls)));
+  assert.ok(sokuon.every(c => !/[いうおー]{2}|けい/.test(c.kana)) && choon.every(c => !c.kana.includes('っ'))); // 两块的词不混
   tapCell(page.one, 'きって');
   assert.equal(page.plays.at(-1), 'audio/voices/female/304d-3063-3066.mp3');
 });
@@ -51,8 +57,8 @@ test('全部：外来音格子只有片假名、有 ⓘ；词格没有 ⓘ；ⓘ
   const foreign = blockCells(html, 'foreign');
   assert.equal(foreign.length, 14);
   for (const c of foreign) assert.doesNotMatch(c.inner, /k2/, c.kana);
-  const words = blockCells(html, 'length');
-  assert.equal(words.length, 20);
+  const words = [...blockCells(html, 'sokuon'), ...blockCells(html, 'choon')];
+  assert.deepEqual([blockCells(html, 'sokuon').length, blockCells(html, 'choon').length], [8, 14]);
   const list = infos(html);
   assert.equal(list.length, 118);
   assert.ok(list.includes('ファ') && list.includes('ヴ'));
@@ -61,7 +67,8 @@ test('全部：外来音格子只有片假名、有 ⓘ；词格没有 ⓘ；ⓘ
 
 test('英文：词格下面的意思是英文', () => {
   const html = chartHtml(loadPage({ search: '?lang=en', saved: { script: 'kata' } }));
-  assert.ok(blockCells(html, 'length')[3].inner.endsWith('<span class="m">coffee</span>'));
+  assert.ok(blockCells(html, 'choon')[3].inner.endsWith('<span class="m">cake</span>'));
+  assert.ok(blockCells(html, 'sokuon')[1].inner.endsWith('<span class="m">bag</span>'));
 });
 
 // ---- 「播放」 ----
@@ -130,16 +137,37 @@ test('详情翻页经过外来音：ヴ 的下一个是 あ，あ 的上一个�
 });
 
 // ---- 随机测试 ----
-const KATA_WORDS = { 'ビル': ['biru', '楼'], 'ビール': ['b<b>ii</b>ru', '啤酒'], 'ベッド': ['be<b>dd</b>o', '床'], 'コーヒー': ['k<b>oo</b>h<b>ii</b>', '咖啡'] };
+const KATA_WORDS = { 'ビル': ['biru', '楼'], 'ビール': ['b<b>ii</b>ru', '啤酒'], 'コーヒー': ['k<b>oo</b>h<b>ii</b>', '咖啡'], 'ケーキ': ['k<b>ee</b>ki', '蛋糕'] }; // 片假名的长音
 const press = page => page.one('#quiz-btn').fire('click');
 const quizKana = page => page.one('#quiz-kana').textContent;
 
-test('随机测试多两个勾选项：加外来音、加促音・长音；英文版是英文', () => {
-  for (const [search, want] of [['', ['加外来音', '加促音・长音']], ['?lang=en', ['Include foreign sounds', 'Include っ & long vowels']]]) {
+test('随机测试多三个勾选项：加外来音、加促音、加长音；英文版是英文', () => {
+  for (const [search, want] of [['', ['加外来音', '加促音', '加长音']], ['?lang=en', ['Include foreign sounds', 'Include double consonants', 'Include long vowels']]]) {
     const page = loadPage({ search });
     const text = key => page.marked.find(el => el.dataset.t === key).textContent;
-    assert.deepEqual([text('optForeign'), text('optLength')], want, search);
+    assert.deepEqual([text('optForeign'), text('optSokuon'), text('optChoon')], want, search);
   }
+});
+
+test('以前存过「加促音・长音」（length）：打开不出错，加促音、加长音都没勾', () => {
+  const page = loadPage({ saved: { script: 'kata', length: true } });
+  assert.deepEqual([page.one('#opt-sokuon').checked, page.one('#opt-choon').checked], [false, false]);
+  assert.match(page.one('#quiz-progress').textContent, /^1 \/ 46/);
+  const box = page.one('#opt-choon');
+  box.checked = true;
+  box.fire('change'); // 存一次：新的两个键在，旧的 length 不再留着
+  const saved = JSON.parse(page.store['gojuon:v1']);
+  assert.deepEqual([saved.sokuon, saved.choon, 'length' in saved], [false, true, false]);
+});
+
+test('勾「加促音」：片假名多 バグ、バッグ 两题，记住', () => {
+  const page = loadPage({ saved: { script: 'kata' } });
+  const box = page.one('#opt-sokuon');
+  box.checked = true;
+  box.fire('change');
+  assert.match(page.one('#quiz-progress').textContent, /^1 \/ 48/);
+  const saved = JSON.parse(page.store['gojuon:v1']);
+  assert.deepEqual([saved.sokuon, saved.choon], [true, false]);
 });
 
 test('平假名模式：「加外来音」藏起来，题里没有外来音；切到片假名，它出来，题目多 14 个', () => {
@@ -154,13 +182,13 @@ test('平假名模式：「加外来音」藏起来，题里没有外来音；�
   assert.equal(page.one('#opt-foreign-chip').hidden, true);
 });
 
-test('勾「加促音・长音」：马上重新出题，记住；词卡先只出词，揭晓后是加粗的罗马字和意思，没有「看详情」，自动读一遍', () => {
+test('勾「加长音」：马上重新出题，记住；词卡先只出词，揭晓后是加粗的罗马字和意思，没有「看详情」，自动读一遍', () => {
   const page = loadPage({ saved: { script: 'kata' } });
-  const box = page.one('#opt-length');
+  const box = page.one('#opt-choon');
   box.checked = true;
   box.fire('change');
   assert.match(page.one('#quiz-progress').textContent, /^1 \/ 50/);
-  assert.equal(JSON.parse(page.store['gojuon:v1']).length, true);
+  assert.equal(JSON.parse(page.store['gojuon:v1']).choon, true);
   for (let i = 0; i < 50 && !KATA_WORDS[quizKana(page)]; i++) { press(page); press(page); }
   const word = quizKana(page);
   assert.ok(KATA_WORDS[word], word);
@@ -176,7 +204,7 @@ test('勾「加促音・长音」：马上重新出题，记住；词卡先只�
 });
 
 test('词卡能标记：一轮做完点「过标记内容」，出的就是标记过的词', () => {
-  const page = loadPage({ saved: { script: 'kata', length: true } });
+  const page = loadPage({ saved: { script: 'kata', choon: true } });
   for (let i = 0; i < 50; i++) {
     press(page); // 显示读音
     if (KATA_WORDS[quizKana(page)]) tapQuiz(page.one, '#quiz-mark');

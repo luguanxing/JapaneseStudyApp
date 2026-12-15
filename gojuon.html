@@ -189,7 +189,7 @@
   .grid.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } /* 外来音 */
-  .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* 促音・长音的词 */
+  .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* 促音、长音的词 */
   .cell {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
     min-height: 64px; padding: 6px 2px;
@@ -200,7 +200,7 @@
   .cell .k { font-family: var(--kana); font-weight: 600; font-size: 28px; line-height: 1.15; }
   .cols-3 .cell .k, .cols-4 .cell .k { letter-spacing: -.1em; }
   .cell .r { font-size: 12px; color: var(--muted); }
-  /* 促音・长音的词：字小一点，罗马字里多出来的音加粗，下面一行小字是意思。
+  /* 促音、长音的词：字小一点，罗马字里多出来的音加粗，下面一行小字是意思。
      类名不用 .word：详情里例词那几行用的是 .word（.word + .word 有上边距、分隔线），撞名会让右边那格往下掉 */
   .cell.length-word .k { font-size: 22px; letter-spacing: 0; }
   .cell.length-word .r { font-size: 13px; }
@@ -278,8 +278,8 @@
     font-family: var(--kana); font-weight: 600;
   }
   .big.long { font-size: calc(var(--size) * .72); letter-spacing: -.1em; }
-  .big.length-word { font-size: min(calc(var(--size) * .42), 15vw); letter-spacing: 0; } /* 促音・长音的词，最长 5 个字（おかあさん） */
-  /* 揭晓后的读音本来就是粗体：促音・长音多出来的音加下划线标出来 */
+  .big.length-word { font-size: min(calc(var(--size) * .42), 15vw); letter-spacing: 0; } /* 促音、长音的词，最长 5 个字（おかあさん） */
+  /* 揭晓后的读音本来就是粗体：促音、长音多出来的音加下划线标出来 */
   #quiz-romaji b { font-weight: inherit; text-decoration: underline; text-decoration-thickness: .1em; text-underline-offset: .14em; }
   .answer-box { display: flex; flex-direction: column; align-items: center; height: 148px; margin-top: 20px; text-align: center; }
   .placeholder { margin-top: 16px; font-size: 15px; color: var(--muted); }
@@ -477,7 +477,8 @@
       <label class="chip"><input type="checkbox" id="opt-dakuten"><span data-t="optDakuten">加浊音・半浊音</span></label>
       <label class="chip"><input type="checkbox" id="opt-youon"><span data-t="optYouon">加拗音</span></label>
       <label class="chip" id="opt-foreign-chip"><input type="checkbox" id="opt-foreign"><span data-t="optForeign">加外来音</span></label>
-      <label class="chip"><input type="checkbox" id="opt-length"><span data-t="optLength">加促音・长音</span></label>
+      <label class="chip"><input type="checkbox" id="opt-sokuon"><span data-t="optSokuon">加促音</span></label>
+      <label class="chip"><input type="checkbox" id="opt-choon"><span data-t="optChoon">加长音</span></label>
     </div>
     <div class="card" id="quiz-card">
       <div class="progress" id="quiz-progress"></div>
@@ -570,7 +571,8 @@
     dakuten: saved.dakuten === true,
     youon: saved.youon === true,
     foreign: saved.foreign === true, // 随机测试加外来音（只有片假名，平假名模式下不出）
-    length: saved.length === true,   // 随机测试加促音・长音的词
+    sokuon: saved.sokuon === true,   // 随机测试加促音的词
+    choon: saved.choon === true,     // 随机测试加长音的词（以前合在一起的 length 不再用）
     tab: saved.tab === 'quiz' ? 'quiz' : 'chart', // 以前有「详情」tab，存过它的也回到五十音表
     rate: RATES.includes(saved.rate) ? saved.rate : 1,
     layout: saved.layout === 'paired' ? 'paired' : 'default', // 五十音表的排法：默认 / 清浊对照
@@ -708,7 +710,7 @@
   // 一格：平假名、片假名时是字和读音；「全部」时平假名、片假名并排，右上角再放一个 ⓘ 按钮点开这个字的详情
   // （按钮里不能再套按钮，所以格子和 ⓘ 是并排的两个按钮，包在 .cell-wrap 里）
   function cellHtml(c, all) {
-    // 促音・长音的词：一格一个词，下面是罗马字（多出来的音加粗）和意思；没有详情，「全部」里也没有 ⓘ
+    // 促音、长音的词：一格一个词，下面是罗马字（多出来的音加粗）和意思；没有详情，「全部」里也没有 ⓘ
     if (c.word) return `<button type="button" class="cell length-word" data-kana="${c.kana}" aria-label="${c.kana} ${c.romaji} ${c.meaning}"><span class="k" lang="ja">${c.kana}</span><span class="r">${c.romajiHtml}</span><span class="m">${c.meaning}</span></button>`;
     const two = all && c.pair; // 外来音只有片假名：「全部」里也不配平假名
     const cls = `cell${all ? ' pair' : ''}${c.tint ? ` tint tint-${c.tint}` : ''}${c.twin ? ` twin-${c.twin}` : ''}`;
@@ -846,7 +848,7 @@
     const big = $('#quiz-kana');
     big.textContent = card.kana;
     big.classList.toggle('long', card.kana.length > 1 && !card.word);
-    big.classList.toggle('length-word', !!card.word); // 促音・长音的词：最长 5 个字，再小一点
+    big.classList.toggle('length-word', !!card.word); // 促音、长音的词：最长 5 个字，再小一点
     if (card.word) $('#quiz-romaji').innerHTML = card.romajiHtml; // 多出来的音加粗
     else $('#quiz-romaji').textContent = card.romaji;
     $('#quiz-sub').innerHTML = noteFor(card);
@@ -912,7 +914,7 @@
   optsRow.addEventListener('scroll', hintMoreOptions, { passive: true });
   addEventListener('resize', hintMoreOptions);
 
-  for (const key of ['dakuten', 'youon', 'foreign', 'length']) {
+  for (const key of ['dakuten', 'youon', 'foreign', 'sokuon', 'choon']) {
     const box = $(`#opt-${key}`);
     box.checked = settings[key];
     box.addEventListener('change', () => {
@@ -1065,7 +1067,7 @@
   function openDetail(kana) {
     const d = Kana.detail(kana, LANG);
     if (!d) return;
-    // 「上一个 / 下一个」：表上有详情的字按表的顺序转一圈（104 个假名，后面接 14 个外来音；促音・长音的词没有详情）
+    // 「上一个 / 下一个」：表上有详情的字按表的顺序转一圈（104 个假名，后面接 14 个外来音；促音、长音的词没有详情）
     detailList = Kana.chart('all', LANG, settings.layout).flatMap(sec => sec.rows.flat().filter(c => c && !c.word)).map(c => c.kana);
     detailAt = detailList.findIndex(k => Kana.toHiragana(k) === d.hira);
     renderDetail(d);

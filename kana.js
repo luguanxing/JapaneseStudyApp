@@ -106,41 +106,59 @@
     'でゅ': { s: 'デ＋小写的 ュ，读一拍 dyu，像英语 duet 的 du。', se: 'デ + a small ュ, one beat: dyu, as in "duet".', w: 'デュオ/duo/二人组合' },
     'ゔ': { s: 'ウ 加两点，罗马字写 vu，用来写外语里的 v。不过多数日本人读得和 ブ（bu）一样，所以 ヴァイオリン 也写作 バイオリン。', se: 'ウ with two dots, romanized vu, for the v in foreign words. Most Japanese speakers say it just like ブ (bu), so ヴァイオリン is also written バイオリン.', w: 'ヴァイオリン/violin/小提琴' },
   };
-  // 促音・长音：一格一个词，两个一排（左边普通，右边带 っ 或长音），平假名、片假名各一份。
-  // 「词 罗马字 中文意思/英文意思」，罗马字里 ** 包着的是多出来的音（页面上加粗）。例词是自己挑的常用词
-  const LENGTH = {
-    title: { zh: '促音・长音', en: 'Small っ & long vowels' },
-    hira: [
-      ['きて kite 来/come', 'きって ki**tt**e 邮票/stamp'],
-      ['おと oto 声音/sound', 'おっと o**tt**o 丈夫/husband'],
-      ['かこ kako 过去/the past', 'かっこ ka**kk**o 括号/brackets'],
-      ['いえ ie 家/house', 'いいえ **ii**e 不（是）/no'],
-      ['ゆき yuki 雪/snow', 'ゆうき y**uu**ki 勇气/courage'],
-      ['とり tori 鸟/bird', 'とおり t**oo**ri 大街/street'],
-      ['ここ koko 这里/here', 'こうこう k**oo**k**oo** 高中/high school'],
-      ['おかあさん ok**aa**san 妈妈/mother', 'とけい tok**ee** 钟表/clock'],
-    ],
-    kata: [
-      ['ビル biru 楼/building', 'ビール b**ii**ru 啤酒/beer'],
-      ['ベッド be**dd**o 床/bed', 'コーヒー k**oo**h**ii** 咖啡/coffee'],
-    ],
-    // 规则按平假名、片假名分开写（片假名的长音用 ー，不能把平假名的说明直接换成片假名）；「全部」两段都显示
-    about: {
-      hira: {
-        zh: 'っ（小写的 つ）是促音：停一拍，再发后面的辅音，罗马字把辅音写两遍，如 きって（kitte）。'
-          + '同一个元音写两次是长音，要拖成两拍，如 おかあさん（okaasan）。'
-          + '长的 ee 一般写成 えい（とけい tokee），少数写成 ええ；长的 oo 一般写成 おう（こうこう kookoo），少数写成 おお（とおり）。'
-          + '两个 n 连在一起写成 ん 加 な 行，不用 っ（こんな konna）。',
-        en: 'っ (a small つ) doubles the next consonant: pause for one beat, then say it. Romaji writes the consonant twice: きって (kitte). '
-          + 'The same vowel written twice is a long vowel, held for two beats: おかあさん (okaasan). '
-          + 'A long ee is usually written えい (とけい, tokee), sometimes ええ; a long oo is usually written おう (こうこう, kookoo), sometimes おお (とおり). '
-          + 'A double n is written ん plus a kana from the な row, not with っ (こんな, konna).',
+  // 促音、长音：各一块，一格一个词，两个一排（左边普通，右边带 っ 或长音），平假名、片假名各一份。
+  // 「词 罗马字 中文意思/英文意思」，罗马字里 ** 包着的是多出来的音（页面上加粗）。例词是自己挑的常用词。
+  // 说明按平假名、片假名分开写（片假名的长音用 ー，不能把平假名的说明直接换成片假名）；「全部」两段都显示
+  const WORD_BLOCKS = {
+    sokuon: {
+      title: { zh: '促音', en: 'Double consonants' },
+      hira: [
+        ['きて kite 来/come', 'きって ki**tt**e 邮票/stamp'],
+        ['おと oto 声音/sound', 'おっと o**tt**o 丈夫/husband'],
+        ['かこ kako 过去/the past', 'かっこ ka**kk**o 括号/brackets'],
+      ],
+      kata: [
+        ['バグ bagu 程序错误/software bug', 'バッグ ba**gg**u 包/bag'],
+      ],
+      about: {
+        hira: {
+          zh: 'っ（小写的 つ）是促音：停一拍，再发后面的辅音，罗马字把辅音写两遍，如 きって（kitte）。'
+            + '两个 n 连在一起写成 ん 加 な 行，不用 っ（こんな konna）。',
+          en: 'っ (a small つ) doubles the next consonant: pause for one beat, then say it. Romaji writes the consonant twice: きって (kitte). '
+            + 'A double n is written ん plus a kana from the な row, not with っ (こんな, konna).',
+        },
+        kata: {
+          zh: 'ッ（小写的 ツ）是促音：停一拍，再发后面的辅音，如 バッグ（baggu）。',
+          en: 'ッ (a small ツ) doubles the next consonant: pause for one beat, then say it: バッグ (baggu).',
+        },
       },
-      kata: {
-        zh: 'ッ（小写的 ツ）是促音：停一拍，再发后面的辅音，如 ベッド（beddo）。'
-          + '片假名的长音不重复写元音，用一条横线「ー」表示，拖成两拍，如 ビール（biiru）、コーヒー（koohii）。',
-        en: 'ッ (a small ツ) doubles the next consonant: pause for one beat, then say it: ベッド (beddo). '
-          + 'Katakana marks a long vowel with a dash, ー, instead of a second vowel: ビール (biiru), コーヒー (koohii).',
+    },
+    choon: {
+      title: { zh: '长音', en: 'Long vowels' },
+      hira: [
+        ['いえ ie 家/house', 'いいえ **ii**e 不（是）/no'],
+        ['ゆき yuki 雪/snow', 'ゆうき y**uu**ki 勇气/courage'],
+        ['とり tori 鸟/bird', 'とおり t**oo**ri 大街/street'],
+        ['ここ koko 这里/here', 'こうこう k**oo**k**oo** 高中/high school'],
+        ['おかあさん ok**aa**san 妈妈/mother', 'とけい tok**ee** 钟表/clock'],
+      ],
+      kata: [
+        ['ビル biru 楼/building', 'ビール b**ii**ru 啤酒/beer'],
+        ['コーヒー k**oo**h**ii** 咖啡/coffee', 'ケーキ k**ee**ki 蛋糕/cake'],
+      ],
+      about: {
+        hira: {
+          zh: '同一个元音写两次是长音，要拖成两拍，如 おかあさん（okaasan）。'
+            + '长的 ee 一般写成 えい（とけい tokee），少数写成 ええ；长的 oo 一般写成 おう（こうこう kookoo），少数写成 おお（とおり）。',
+          en: 'The same vowel written twice is a long vowel, held for two beats: おかあさん (okaasan). '
+            + 'A long ee is usually written えい (とけい, tokee), sometimes ええ; a long oo is usually written おう (こうこう, kookoo), sometimes おお (とおり).',
+        },
+        kata: {
+          zh: '片假名的长音不重复写元音，用一条横线「ー」表示，拖成两拍，如 ビール（biiru）、コーヒー（koohii）。'
+            + '长的 ee 也一样用 ー，如 ケーキ（keeki）。',
+          en: 'Katakana marks a long vowel with a dash, ー, instead of a second vowel: ビール (biiru), コーヒー (koohii). '
+            + 'A long ee takes ー too: ケーキ (keeki).',
+        },
       },
     },
   };
@@ -223,8 +241,11 @@
         })),
       };
     });
-    // 后面接上：外来音（只有片假名，平假名的表里没有）、促音・长音（两种排法都一样）
-    return [...kanaBlocks, ...(script === 'hira' ? [] : [foreignBlock(en)]), lengthBlock(script, en)];
+    // 后面接上：外来音（只有片假名，平假名的表里没有）、促音、长音（两种排法都一样）
+    return [
+      ...kanaBlocks, ...(script === 'hira' ? [] : [foreignBlock(en)]),
+      ...Object.keys(WORD_BLOCKS).map(id => wordBlock(id, script, en)),
+    ];
   }
 
   function foreignBlock(en) {
@@ -248,21 +269,22 @@
     };
   }
 
-  function lengthBlock(script, en) {
+  // 促音或长音那一块（id 是 'sokuon' / 'choon'）；script 是 'all' 时平假名的词在前、片假名的在后
+  function wordBlock(id, script, en) {
     const lang = en ? 'en' : 'zh';
+    const words = WORD_BLOCKS[id];
     const scripts = script === 'all' ? ['hira', 'kata'] : [script];
     return {
-      id: 'length', cols: 2,
-      title: script === 'kata' ? toKatakana(LENGTH.title[lang]) : LENGTH.title[lang],
-      about: scripts.map(s => LENGTH.about[s][lang]).join('\n'),
-      rows: scripts.flatMap(s => LENGTH[s].map(row => row.map(token => wordCell(token, en)))),
+      id, cols: 2, title: words.title[lang],
+      about: scripts.map(s => words.about[s][lang]).join('\n'),
+      rows: scripts.flatMap(s => words[s].map(row => row.map(token => wordCell(token, en)))),
     };
   }
 
-  // 出题范围：清音总是有，浊音、拗音、外来音（只有片假名）、促音・长音的词可选；script 是 'all'（全部）时平假名、片假名的题都出
-  function buildPool({ script = 'hira', dakuten = false, youon = false, foreign = false, length = false, lang = 'zh' } = {}) {
-    if (script === 'all') return ['hira', 'kata'].flatMap(s => buildPool({ script: s, dakuten, youon, foreign, length, lang }));
-    const wanted = { basic: true, dakuten, youon, foreign, length };
+  // 出题范围：清音总是有，浊音、拗音、外来音（只有片假名）、促音的词、长音的词可选；script 是 'all'（全部）时平假名、片假名的题都出
+  function buildPool({ script = 'hira', dakuten = false, youon = false, foreign = false, sokuon = false, choon = false, lang = 'zh' } = {}) {
+    if (script === 'all') return ['hira', 'kata'].flatMap(s => buildPool({ script: s, dakuten, youon, foreign, sokuon, choon, lang }));
+    const wanted = { basic: true, dakuten, youon, foreign, sokuon, choon };
     return chart(script, lang)
       .filter(sec => wanted[sec.id])
       .flatMap(sec => sec.rows.flat().filter(Boolean));
@@ -638,7 +660,7 @@
   // 另外还有默认的 genki（GENKI 原声）
   const VOICES = ['female', 'male', 'elder', 'anime', 'child'];
 
-  // GENKI 原声有没有这个字的录音：表里的假名和外来音都有（外来音另有一轨），ヴ 和促音・长音的词没有
+  // GENKI 原声有没有这个字的录音：表里的假名和外来音都有（外来音另有一轨），ヴ 和促音、长音的词没有
   const hasGenki = hira => !!INDEX[hira] && hira !== 'ゔ';
   const GENKI_STAND_IN = 'female'; // 选「GENKI 原声」时，GENKI 没录过的用温和女声
 
@@ -666,9 +688,11 @@
       const text = group === 'foreign' ? toKatakana(hira) : hira; // 外来音按片假名念
       list.push({ kind: 'kana', text, romaji, group, genki: hasGenki(hira), file: audioFile(text) });
     }
-    for (const script of ['hira', 'kata']) {
-      for (const c of LENGTH[script].flat().map(token => wordCell(token, false))) {
-        list.push({ kind: 'kana', text: c.kana, romaji: c.romaji, group: 'length', genki: false, file: audioFile(c.kana) });
+    for (const id of Object.keys(WORD_BLOCKS)) { // 促音、长音的词：group 是哪一块
+      for (const script of ['hira', 'kata']) {
+        for (const c of WORD_BLOCKS[id][script].flat().map(token => wordCell(token, false))) {
+          list.push({ kind: 'kana', text: c.kana, romaji: c.romaji, group: id, genki: false, file: audioFile(c.kana) });
+        }
       }
     }
     for (const hira of Object.keys(INFO)) {
@@ -705,7 +729,8 @@
       optDakuten: '加浊音・半浊音',
       optYouon: '加拗音',
       optForeign: '加外来音',
-      optLength: '加促音・长音',
+      optSokuon: '加促音',
+      optChoon: '加长音',
       placeholder: '想一想，它怎么读？',
       listen: '听发音',
       showDetail: '看详情', // 随机测试揭晓后，「听发音」右边的按钮
@@ -767,7 +792,8 @@
       optDakuten: 'Include diacritics',
       optYouon: 'Include contracted sounds',
       optForeign: 'Include foreign sounds',
-      optLength: 'Include っ & long vowels',
+      optSokuon: 'Include double consonants',
+      optChoon: 'Include long vowels',
       placeholder: 'How do you read it?',
       listen: 'Listen',
       showDetail: 'Details',

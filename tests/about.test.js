@@ -35,13 +35,18 @@ test('浊音・半浊音的说明讲到读音相同的两组：じ・ぢ 都读 
   }
 });
 
-test('外来音讲小写的 ァィゥェォ 和 ヴ；促音・长音平假名讲 っ、えい、おう、ん，片假名讲 ッ 和 ー，「全部」两样都讲', () => {
+test('外来音讲小写的 ァィゥェォ 和 ヴ；促音讲 っ（ッ）和 ん，长音讲 えい、おう 和 ー；「全部」两样都讲', () => {
   for (const lang of ['zh', 'en']) {
     const about = (script, id) => Kana.chart(script, lang).find(sec => sec.id === id).about;
     for (const s of ['ァ', 'ィ', 'ゥ', 'ェ', 'ォ', 'ヴ']) assert.ok(about('kata', 'foreign').includes(s), `${lang}: ${s}`);
-    for (const s of ['っ', 'えい', 'おう', 'ん']) assert.ok(about('hira', 'length').includes(s), `${lang} hira: ${s}`);
-    for (const s of ['ッ', 'ー']) assert.ok(about('kata', 'length').includes(s), `${lang} kata: ${s}`);
-    for (const s of ['っ', 'ー']) assert.ok(about('all', 'length').includes(s), `${lang} all: ${s}`);
+    for (const s of ['っ', 'ん']) assert.ok(about('hira', 'sokuon').includes(s), `${lang} hira sokuon: ${s}`);
+    for (const s of ['えい', 'おう']) assert.ok(!about('hira', 'sokuon').includes(s), `${lang} hira sokuon 不讲长音: ${s}`);
+    for (const s of ['えい', 'おう']) assert.ok(about('hira', 'choon').includes(s), `${lang} hira choon: ${s}`);
+    assert.ok(!about('hira', 'choon').includes('っ'), `${lang} hira choon 不讲促音`);
+    assert.ok(about('kata', 'sokuon').includes('ッ'), `${lang} kata sokuon`);
+    for (const s of ['ー', 'ケーキ']) assert.ok(about('kata', 'choon').includes(s), `${lang} kata choon: ${s}`);
+    for (const s of ['っ', 'ッ']) assert.ok(about('all', 'sokuon').includes(s), `${lang} all sokuon: ${s}`);
+    for (const s of ['えい', 'ー']) assert.ok(about('all', 'choon').includes(s), `${lang} all choon: ${s}`);
   }
 });
 

@@ -35,7 +35,7 @@ test('英文：外来音 14 个都有英文的发音说明和例词；新两块�
     assert.ok(d.words.length === 1 && d.words[0].meaning, c.kana);
     assert.doesNotMatch(d.words[0].meaning, HAN, c.kana);
   }
-  for (const sec of Kana.chart('all', 'en').filter(s => s.id === 'foreign' || s.id === 'length')) {
+  for (const sec of Kana.chart('all', 'en').filter(s => ['foreign', 'sokuon', 'choon'].includes(s.id))) {
     assert.doesNotMatch(sec.title + sec.about, CHINESE, sec.id);
     for (const c of sec.rows.flat().filter(c => c && c.word)) assert.doesNotMatch(c.meaning, HAN, c.kana);
   }

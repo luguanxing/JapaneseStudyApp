@@ -50,7 +50,7 @@ test('默认排法不变：三块，清音、浊音・半浊音、拗音', () =>
   for (const script of ['hira', 'kata']) for (const lang of ['zh', 'en']) {
     assert.deepEqual(Kana.chart(script, lang, 'default'), Kana.chart(script, lang));
   }
-  assert.deepEqual(Kana.chart('hira').map(sec => sec.id), ['basic', 'dakuten', 'youon', 'length']);
+  assert.deepEqual(Kana.chart('hira').map(sec => sec.id), ['basic', 'dakuten', 'youon', 'sokuon', 'choon']);
 });
 
 // ---- 五十音页上的下拉框（gojuon.html） ----

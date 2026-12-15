@@ -209,29 +209,43 @@ test('外来音：片假名 14 个，按辅音分组四个一排；平假名的�
   assert.deepEqual(shown(block('all', 'foreign')), shown(foreign)); // 「全部」里也只有片假名
 });
 
-test('促音・长音：平假名 16 个词、片假名 4 个，两个一排（左边普通，右边带 っ 或长音），多出来的音加粗', () => {
-  const hira = block('hira', 'length');
+test('促音：平假名 3 对、片假名 1 对，两个一排（左边普通，右边带 っ），多出来的音加粗', () => {
+  const hira = block('hira', 'sokuon');
   assert.equal(hira.cols, 2);
-  assert.deepEqual(hira.rows.map(row => row.map(c => c.kana)), [
-    ['きて', 'きって'], ['おと', 'おっと'], ['かこ', 'かっこ'], ['いえ', 'いいえ'],
-    ['ゆき', 'ゆうき'], ['とり', 'とおり'], ['ここ', 'こうこう'], ['おかあさん', 'とけい'],
-  ]);
+  assert.equal(hira.title, '促音');
+  assert.equal(block('kata', 'sokuon', 'en').title, 'Double consonants');
+  assert.deepEqual(hira.rows.map(row => row.map(c => c.kana)), [['きて', 'きって'], ['おと', 'おっと'], ['かこ', 'かっこ']]);
   const kitte = hira.rows[0][1];
   assert.deepEqual([kitte.romaji, kitte.romajiHtml, kitte.meaning, kitte.word, kitte.pair], ['kitte', 'ki<b>tt</b>e', '邮票', true, '']);
   assert.equal(hira.rows[0][0].romajiHtml, 'kite'); // 普通的那个没有加粗
-  assert.equal(hira.rows[3][1].romajiHtml, '<b>ii</b>e');
-  assert.equal(hira.rows[6][1].romajiHtml, 'k<b>oo</b>k<b>oo</b>');
-  assert.equal(hira.rows[7][1].romaji, 'tokee'); // えい 读 ee
-  assert.equal(block('hira', 'length', 'en').rows[0][1].meaning, 'stamp');
-  const kata = block('kata', 'length');
-  assert.deepEqual(kata.rows.map(row => row.map(c => `${c.kana} ${c.romaji}`)), [['ビル biru', 'ビール biiru'], ['ベッド beddo', 'コーヒー koohii']]);
-  const all = block('all', 'length');
-  assert.deepEqual(all.rows.map(row => row[0].kana), ['きて', 'おと', 'かこ', 'いえ', 'ゆき', 'とり', 'ここ', 'おかあさん', 'ビル', 'ベッド']);
+  assert.equal(block('hira', 'sokuon', 'en').rows[0][1].meaning, 'stamp');
+  const kata = block('kata', 'sokuon');
+  assert.deepEqual(kata.rows.map(row => row.map(c => `${c.kana} ${c.romaji}`)), [['バグ bagu', 'バッグ baggu']]);
+  assert.equal(kata.rows[0][1].romajiHtml, 'ba<b>gg</b>u');
+  assert.deepEqual(block('all', 'sokuon').rows.map(row => row[0].kana), ['きて', 'おと', 'かこ', 'バグ']);
 });
 
-test('两种排法：新的两块都接在最后，内容一样', () => {
+test('长音：平假名 5 对、片假名 2 对，两个一排，多出来的音加粗', () => {
+  const hira = block('hira', 'choon');
+  assert.equal(hira.cols, 2);
+  assert.equal(hira.title, '长音');
+  assert.equal(block('kata', 'choon', 'en').title, 'Long vowels');
+  assert.deepEqual(hira.rows.map(row => row.map(c => c.kana)), [
+    ['いえ', 'いいえ'], ['ゆき', 'ゆうき'], ['とり', 'とおり'], ['ここ', 'こうこう'], ['おかあさん', 'とけい'],
+  ]);
+  assert.equal(hira.rows[0][1].romajiHtml, '<b>ii</b>e');
+  assert.equal(hira.rows[3][1].romajiHtml, 'k<b>oo</b>k<b>oo</b>');
+  assert.equal(hira.rows[4][1].romaji, 'tokee'); // えい 读 ee
+  const kata = block('kata', 'choon');
+  assert.deepEqual(kata.rows.map(row => row.map(c => `${c.kana} ${c.romaji}`)), [['ビル biru', 'ビール biiru'], ['コーヒー koohii', 'ケーキ keeki']]);
+  assert.equal(kata.rows[1][1].romajiHtml, 'k<b>ee</b>ki');
+  assert.equal(block('kata', 'choon', 'en').rows[1][1].meaning, 'cake');
+  assert.deepEqual(block('all', 'choon').rows.map(row => row[0].kana), ['いえ', 'ゆき', 'とり', 'ここ', 'おかあさん', 'ビル', 'コーヒー']);
+});
+
+test('两种排法：新的几块都接在最后，内容一样', () => {
   for (const script of ['hira', 'kata', 'all']) {
-    const ids = script === 'hira' ? ['length'] : ['foreign', 'length'];
+    const ids = script === 'hira' ? ['sokuon', 'choon'] : ['foreign', 'sokuon', 'choon'];
     const def = Kana.chart(script);
     const paired = Kana.chart(script, 'zh', 'paired');
     assert.deepEqual(def.slice(-ids.length).map(sec => sec.id), ids, script);
@@ -239,15 +253,20 @@ test('两种排法：新的两块都接在最后，内容一样', () => {
   }
 });
 
-test('出题范围：加外来音只加片假名，加促音・长音按平假名 / 片假名加词', () => {
+test('出题范围：加外来音只加片假名，加促音、加长音按平假名 / 片假名加词', () => {
   const size = opts => Kana.buildPool(opts).length;
   assert.equal(size({ script: 'hira', foreign: true }), 46);
   assert.equal(size({ script: 'kata', foreign: true }), 60);
-  assert.equal(size({ script: 'hira', length: true }), 62);
-  assert.equal(size({ script: 'kata', length: true }), 50);
-  assert.equal(size({ script: 'all', foreign: true, length: true }), 126);
+  assert.equal(size({ script: 'hira', sokuon: true }), 52);
+  assert.equal(size({ script: 'hira', choon: true }), 56);
+  assert.equal(size({ script: 'kata', sokuon: true }), 48);
+  assert.equal(size({ script: 'kata', choon: true }), 50);
+  assert.equal(size({ script: 'all', foreign: true, sokuon: true, choon: true }), 128);
+  assert.equal(size({ script: 'kata', length: true }), 46); // 以前「促音・长音」合在一起的选项不再认
   assert.ok(Kana.buildPool({ script: 'kata', foreign: true }).some(c => c.kana === 'ヴ'));
-  assert.ok(Kana.buildPool({ script: 'kata', length: true }).some(c => c.kana === 'コーヒー'));
+  assert.ok(Kana.buildPool({ script: 'kata', sokuon: true }).some(c => c.kana === 'バッグ'));
+  assert.ok(Kana.buildPool({ script: 'kata', choon: true }).some(c => c.kana === 'ケーキ'));
+  assert.ok(!Kana.buildPool({ script: 'kata', choon: true }).some(c => c.kana === 'バッグ'));
 });
 
 test('详情：外来音有拼法、发音提示和一个例词；词没有详情', () => {
@@ -265,6 +284,8 @@ test('详情：外来音有拼法、发音提示和一个例词；词没有详�
   assert.match(Kana.detail('ティ', 'en').sound, /chi/);
   assert.equal(Kana.detail('きって'), null);
   assert.equal(Kana.detail('コーヒー'), null);
+  assert.equal(Kana.detail('バッグ'), null);
+  assert.equal(Kana.detail('ケーキ'), null);
 });
 
 test('外来音 ファ・フィ・フェ・フォ 的提示和 ふ 一致：辅音就是 ふ 的（双唇轻轻吹气），不教上齿碰下唇', () => {
@@ -320,22 +341,23 @@ test('声音是 genki、没写或不认识：还是 GENKI 原声；例词不分�
   assert.equal(Kana.audioFile('アイス', 'word', 'female'), 'audio/word/30a2-30a4-30b9.mp3');
 });
 
-test('没有 GENKI 原声的（ヴ 和促音・长音的词）用温和女声的录音；外来音其余 13 个用 GENKI 原声；选了 AI 声音就都用它', () => {
+test('没有 GENKI 原声的（ヴ 和促音、长音的词）用温和女声的录音；外来音其余 13 个用 GENKI 原声；选了 AI 声音就都用它', () => {
   assert.equal(Kana.audioFile('ヴ'), 'audio/voices/female/3094.mp3');
   assert.equal(Kana.audioFile('きって'), 'audio/voices/female/304d-3063-3066.mp3');
   assert.equal(Kana.audioFile('コーヒー'), 'audio/voices/female/3053-30fc-3072-30fc.mp3');
+  assert.equal(Kana.audioFile('ケーキ'), 'audio/voices/female/3051-30fc-304d.mp3');
   assert.equal(Kana.audioFile('ファ'), 'audio/kana/3075-3041.mp3');
   assert.equal(Kana.audioFile('ファ', 'kana', 'male'), 'audio/voices/male/3075-3041.mp3');
   assert.equal(Kana.audioFile('きって', 'kana', 'child'), 'audio/voices/child/304d-3063-3066.mp3');
   assert.equal(Kana.audioFile('あ'), 'audio/kana/3042.mp3'); // 原来的不变
 });
 
-test('要生成的音频清单：101 个假名 + 14 个外来音 + 20 个词，再加每个例词；文件名不重复；有 GENKI 原声的 114 个', () => {
+test('要生成的音频清单：101 个假名 + 14 个外来音 + 22 个词（促音 8、长音 14），再加每个例词；文件名不重复；有 GENKI 原声的 114 个', () => {
   const list = Kana.audioList();
   const kana = list.filter(a => a.kind === 'kana');
-  const byGroup = Object.fromEntries(['basic', 'dakuten', 'youon', 'foreign', 'length'].map(g => [g, kana.filter(a => a.group === g).length]));
-  assert.deepEqual(byGroup, { basic: 45, dakuten: 23, youon: 33, foreign: 14, length: 20 }); // を・ぢ・づ 和 お・じ・ず 共用
-  assert.equal(kana.length, 135);
+  const byGroup = Object.fromEntries(['basic', 'dakuten', 'youon', 'foreign', 'sokuon', 'choon'].map(g => [g, kana.filter(a => a.group === g).length]));
+  assert.deepEqual(byGroup, { basic: 45, dakuten: 23, youon: 33, foreign: 14, sokuon: 8, choon: 14 }); // を・ぢ・づ 和 お・じ・ず 共用
+  assert.equal(kana.length, 137);
   assert.equal(kana.filter(a => a.genki).length, 114);
   assert.deepEqual(kana.filter(a => !a.genki).map(a => a.text).slice(0, 3), ['ヴ', 'きて', 'きって']);
   assert.equal(kana.find(a => a.text === 'ファ').file, 'audio/kana/3075-3041.mp3'); // 外来音按片假名念
@@ -372,10 +394,10 @@ test('每种 AI 声音里 101 个基本假名的音频都在（缺了就运行 t
   }
 });
 
-test('每种 AI 声音里外来音和促音・长音的词也都在', { todo: '等用户看过界面后用 tools/make_voices.py 录' }, () => {
+test('每种 AI 声音里外来音和促音、长音的词也都在', { todo: '等用户看过界面后用 tools/make_voices.py 录' }, () => {
   for (const voice of Kana.VOICES) {
     const { count, missing } = missingInVoice(voice, a => !BASE_GROUPS.has(a.group));
-    assert.equal(count, 34, voice);
+    assert.equal(count, 36, voice);
     assert.deepEqual(missing, [], voice);
   }
 });

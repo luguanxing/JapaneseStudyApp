@@ -589,7 +589,7 @@
   //      例词暂时用系统语音 ----
   const WORD_AUDIO_READY = false; // 例词音频（audio/word）生成完以后改成 true
   const VOICE = (v => (Kana.VOICES.includes(v) ? v : 'genki'))(new URLSearchParams(location.search).get('voice'));
-  // 网页版（tools/make_artifact.js 打包时）改成 true：网页版一个链接最多放 511 个文件，AI 声音五百多个文件放不下，
+  // 网页版（tools/make_artifact.js 打包时）改成 true：网页版一个链接最多放 511 个文件，AI 声音六百多个文件放不下，
   // 每种声音打成一个 audio/voices/<声音>.js（每个文件的 base64），打开页面时载进来
   const VOICE_PACKS = false;
   if (VOICE_PACKS && VOICE !== 'genki') {

@@ -41,9 +41,10 @@ def hiragana(kana):
 
 
 # 五十音表最后「促音」「长音」两块的词：平假名 16 个（促音 6、长音 10），片假名 6 个（促音 2、长音 4）
-SOKUON_WORDS = 'きて きって おと おっと かこ かっこ バグ バッグ'.split()
+SOKUON_WORDS = 'きて きって おと おっと かこ かっこ ハト ハット'.split()
 CHOON_WORDS = 'いえ いいえ ゆき ゆうき とり とおり ここ こうこう おかあさん とけい ビル ビール コーヒー メール'.split()
 WORDS = SOKUON_WORDS + CHOON_WORDS
+FOREIGN_SOUNDS = 'ファ フィ フェ フォ ウィ ウェ ウォ シェ ジェ チェ ティ ディ デュ ヴ'.split()  # 外来音（只有片假名）
 HIRA_WORDS = SOKUON_WORDS[:6] + CHOON_WORDS[:10]  # 平假名的表上的词，按表的顺序
 
 
@@ -562,8 +563,8 @@ AUDIO_DURATION = """src => new Promise(done => {
 
 
 def voice_audio(kana, voice):
-    """某个 AI 声音里假名的录音（独立按规则算）：和 GENKI 原声同名，放在 audio/voices/<声音>/"""
-    return kana_audio(kana).replace('audio/kana/', f'audio/voices/{voice}/')
+    """某个 AI 声音里一格的录音（独立按规则算）：文件名和 GENKI 原声的一样，放在 audio/voices/<声音>/"""
+    return f'audio/voices/{voice}/' + kana_audio(kana).rsplit('/', 1)[1]
 
 
 def last_played(page):
@@ -617,21 +618,21 @@ def check_voice(browser, p, base):
     page.click('#play-all')
     page.wait_for_function(f"window.__played.at(-1).src.endsWith('{voice_audio('あ', 'female')}')")
     page.click('#play-all')
-    for voice in VOICES:  # 每种声音的 101 个录音浏览器都解得开；解出来不削波（采样碰到满刻度 ±1 就是破音）
+    for voice in VOICES:  # 每种声音表上每一格的录音浏览器都解得开、长短合理；解出来不削波（采样碰到满刻度 ±1 就是破音）
         if voice == 'genki':
             continue
         bad, clipped = page.evaluate("""async files => {
           // 按录音本来的 44.1 kHz 解（不重采样）；浏览器解出来超过 ±1 的采样会截成 ±1，所以数碰到 ±1 的
           const bad = [], clipped = [], ctx = new OfflineAudioContext(1, 1, 44100);
-          for (const f of files) {
+          for (const [f, longest] of files) {
             const d = await new Promise(done => { const a = new Audio(); a.onloadedmetadata = () => done(a.duration); a.onerror = () => done(-1); a.src = f; });
-            if (!(d > 0.15 && d < 1.5)) { bad.push([f, d]); continue; }
+            if (!(d > 0.15 && d < longest)) { bad.push([f, d]); continue; }
             const pcm = (await ctx.decodeAudioData(await (await fetch(f)).arrayBuffer())).getChannelData(0);
             const full = pcm.filter(v => Math.abs(v) >= 1).length;
             if (full) clipped.push([f, full]);
           }
           return [bad, clipped];
-        }""", [voice_audio(k, voice) for k in ALL_KANA])
+        }""", [[voice_audio(k, voice), 1.5] for k in ALL_KANA + FOREIGN_SOUNDS] + [[voice_audio(w, voice), 2.5] for w in WORDS])
         assert not bad, (voice, bad)
         assert not clipped, (voice, '削波（文件，碰到满刻度的采样数）', clipped)
     assert not errors, f'页面报错：{errors}'

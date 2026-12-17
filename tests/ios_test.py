@@ -114,17 +114,15 @@ def check(ipa):
         cwd=APP, capture_output=True, text=True, check=True).stdout)
     missing = sorted({it['file'] for it in plan if it['file'].startswith('audio/kana/')} - {n[len(web):] for n in names})
     assert not missing, missing
-    # 设置里「声音」的每种 AI 声音：五十音的 101 个假名一个不缺；别的文件都是表上用得到的（外来音、促音和长音的词）
+    # 设置里「声音」的每种 AI 声音：五十音表上每一格（101 个假名、外来音 14 个、促音和长音的词 22 个）一个不缺，也没有多的
     voices = json.loads(subprocess.run(['node', '-e', "process.stdout.write(JSON.stringify(require('./kana.js').VOICES))"],
                                        cwd=APP, capture_output=True, text=True, check=True).stdout)
     name_of = lambda f: f.rsplit('/', 1)[1]
-    base_files = {name_of(it['file']) for it in plan if it['kind'] == 'kana' and it['group'] in ('basic', 'dakuten', 'youon')}
-    known_files = {name_of(it['file']) for it in plan if it['kind'] == 'kana'}
-    assert len(base_files) == 101, len(base_files)
+    cell_files = {name_of(it['file']) for it in plan if it['kind'] == 'kana'}
+    assert len(cell_files) == 137, len(cell_files)
     for voice in voices:
         have = {n.rsplit('/', 1)[1] for n in names if n.startswith(f'{web}audio/voices/{voice}/') and n.endswith('.mp3')}
-        assert base_files <= have, (voice, sorted(base_files - have))
-        assert have <= known_files, (voice, sorted(have - known_files))
+        assert have == cell_files, (voice, '缺', sorted(cell_files - have), '多', sorted(have - cell_files))
     assert not [n for n in names if n.endswith('.DS_Store')]
 
     # 只在本地用的功能：local/ 里的文件原样带上，网页里的 Google 字体换成 App 里带的（在上一层的 fonts/ 里）；工具、测试、说明不带

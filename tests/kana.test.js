@@ -220,9 +220,9 @@ test('促音：平假名 3 对、片假名 1 对，两个一排（左边普通�
   assert.equal(hira.rows[0][0].romajiHtml, 'kite'); // 普通的那个没有加粗
   assert.equal(block('hira', 'sokuon', 'en').rows[0][1].meaning, 'stamp');
   const kata = block('kata', 'sokuon');
-  assert.deepEqual(kata.rows.map(row => row.map(c => `${c.kana} ${c.romaji}`)), [['バグ bagu', 'バッグ baggu']]);
-  assert.equal(kata.rows[0][1].romajiHtml, 'ba<b>gg</b>u');
-  assert.deepEqual(block('all', 'sokuon').rows.map(row => row[0].kana), ['きて', 'おと', 'かこ', 'バグ']);
+  assert.deepEqual(kata.rows.map(row => row.map(c => `${c.kana} ${c.romaji}`)), [['ハト hato', 'ハット hatto']]);
+  assert.equal(kata.rows[0][1].romajiHtml, 'ha<b>tt</b>o');
+  assert.deepEqual(block('all', 'sokuon').rows.map(row => row[0].kana), ['きて', 'おと', 'かこ', 'ハト']);
 });
 
 test('长音：平假名 5 对、片假名 2 对，两个一排，多出来的音加粗', () => {
@@ -264,9 +264,9 @@ test('出题范围：加外来音只加片假名，加促音、加长音按平�
   assert.equal(size({ script: 'all', foreign: true, sokuon: true, choon: true }), 128);
   assert.equal(size({ script: 'kata', length: true }), 46); // 以前「促音・长音」合在一起的选项不再认
   assert.ok(Kana.buildPool({ script: 'kata', foreign: true }).some(c => c.kana === 'ヴ'));
-  assert.ok(Kana.buildPool({ script: 'kata', sokuon: true }).some(c => c.kana === 'バッグ'));
+  assert.ok(Kana.buildPool({ script: 'kata', sokuon: true }).some(c => c.kana === 'ハット'));
   assert.ok(Kana.buildPool({ script: 'kata', choon: true }).some(c => c.kana === 'メール'));
-  assert.ok(!Kana.buildPool({ script: 'kata', choon: true }).some(c => c.kana === 'バッグ'));
+  assert.ok(!Kana.buildPool({ script: 'kata', choon: true }).some(c => c.kana === 'ハット'));
 });
 
 test('详情：外来音有拼法、发音提示和一个例词；词没有详情', () => {
@@ -284,7 +284,7 @@ test('详情：外来音有拼法、发音提示和一个例词；词没有详�
   assert.match(Kana.detail('ティ', 'en').sound, /chi/);
   assert.equal(Kana.detail('きって'), null);
   assert.equal(Kana.detail('コーヒー'), null);
-  assert.equal(Kana.detail('バッグ'), null);
+  assert.equal(Kana.detail('ハット'), null);
   assert.equal(Kana.detail('メール'), null);
 });
 
@@ -394,7 +394,7 @@ test('每种 AI 声音里 101 个基本假名的音频都在（缺了就运行 t
   }
 });
 
-test('每种 AI 声音里外来音、促音和长音的词的音频都在', { todo: '等用户看过界面后用 tools/make_voices.py 录' }, () => {
+test('每种 AI 声音里外来音、促音和长音的词的音频都在（缺了就运行 tools/make_voices.py）', () => {
   for (const voice of Kana.VOICES) {
     const { count, missing } = missingInVoice(voice, a => !BASE_GROUPS.has(a.group));
     assert.equal(count, 36, voice);

@@ -19,7 +19,7 @@ class Rows(unittest.TestCase):
         # 词按表上的一对一行；一对里没有短的（おかあさん、コーヒー…）就加上去掉长音的读法，只拿来比长短
         self.assertEqual(mv.extra_rows(), [
             ['ファ', 'フィ', 'フェ', 'フォ'], ['ウィ', 'ウェ', 'ウォ', 'シェ'], ['ジェ', 'チェ', 'ティ'], ['ディ', 'デュ', 'ヴ'],
-            ['きて', 'きって'], ['おと', 'おっと'], ['かこ', 'かっこ'], ['バグ', 'バッグ'],
+            ['きて', 'きって'], ['おと', 'おっと'], ['かこ', 'かっこ'], ['ハト', 'ハット'],
             ['いえ', 'いいえ'], ['ゆき', 'ゆうき'], ['とり', 'とおり'], ['ここ', 'こうこう'],
             ['おかあさん', 'とけい', 'おかさん', 'とけ'], ['ビル', 'ビール'], ['コーヒー', 'メール', 'コヒ', 'メル'],
         ])
@@ -54,6 +54,10 @@ class Hearing(unittest.TestCase):
         self.assertTrue(mv.heard_right('ぶ', 'ヴ'))             # 多数人把 ヴ 读得和 ブ 一样
         self.assertTrue(mv.heard_right('ゔ', 'ヴ'))
         self.assertFalse(mv.heard_right('う', 'ヴ'))
+        self.assertTrue(mv.heard_right('を', 'ウォ'))           # 听写把 wo 写成 を（小孩的 ウォ，2026-12-17）
+        self.assertTrue(mv.heard_right('ヲ', 'ウォ'))
+        self.assertFalse(mv.heard_right('お', 'ウォ'))
+        self.assertFalse(mv.heard_right('わ', 'ウォ'))
         self.assertTrue(mv.heard_right('ふぁ', 'ファ'))
         self.assertFalse(mv.heard_right('ふあ', 'ファ'))        # 两拍不行
         self.assertFalse(mv.heard_right('はあ', 'は'))          # 单个假名还是要一模一样

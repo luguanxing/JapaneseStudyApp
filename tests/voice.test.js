@@ -1,6 +1,6 @@
 // 设置里的「声音」：默认 GENKI 原声，也能换成 tools/make_voices.py 用 ElevenLabs 做的几种 AI 声音。
 // 设置记住选的哪个（app:voice），点进五十音时网址带上 voice=…，五十音页里所有假名读音（点格子、播放、详情、随机测试）都用它。
-// 网页版一个链接最多放 511 个文件，五种声音 505 个文件放不下，所以每种声音打成一个 audio/voices/<声音>.js。运行：node --test
+// 网页版一个链接最多放 511 个文件，五种声音 685 个文件放不下，所以每种声音打成一个 audio/voices/<声音>.js。运行：node --test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

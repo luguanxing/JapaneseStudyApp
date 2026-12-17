@@ -28,9 +28,9 @@ test('片假名：表的最后是外来音 14 格（四个一排）、促音 2 �
   assert.equal(gridOf(html, 'foreign'), 'cols-4');
   assert.ok(foreign[0].inner.includes('<span class="r">fa</span>'), foreign[0].inner);
   const sokuon = blockCells(html, 'sokuon');
-  assert.deepEqual(sokuon.map(c => c.kana), ['バグ', 'バッグ']);
+  assert.deepEqual(sokuon.map(c => c.kana), ['ハト', 'ハット']);
   assert.equal(gridOf(html, 'sokuon'), 'cols-2');
-  assert.equal(sokuon[1].inner, '<span class="k" lang="ja">バッグ</span><span class="r">ba<b>gg</b>u</span><span class="m">包</span>');
+  assert.equal(sokuon[1].inner, '<span class="k" lang="ja">ハット</span><span class="r">ha<b>tt</b>o</span><span class="m">帽子</span>');
   const choon = blockCells(html, 'choon');
   assert.deepEqual(choon.map(c => c.kana), ['ビル', 'ビール', 'コーヒー', 'メール']);
   assert.equal(gridOf(html, 'choon'), 'cols-2');
@@ -68,7 +68,7 @@ test('全部：外来音格子只有片假名、有 ⓘ；词格没有 ⓘ；ⓘ
 test('英文：词格下面的意思是英文', () => {
   const html = chartHtml(loadPage({ search: '?lang=en', saved: { script: 'kata' } }));
   assert.ok(blockCells(html, 'choon')[3].inner.endsWith('<span class="m">email</span>'));
-  assert.ok(blockCells(html, 'sokuon')[1].inner.endsWith('<span class="m">bag</span>'));
+  assert.ok(blockCells(html, 'sokuon')[1].inner.endsWith('<span class="m">hat</span>'));
 });
 
 // ---- 「播放」 ----
@@ -160,7 +160,7 @@ test('以前存过「加促音・长音」（length）：打开不出错，加�
   assert.deepEqual([saved.sokuon, saved.choon, 'length' in saved], [false, true, false]);
 });
 
-test('勾「加促音」：片假名多 バグ、バッグ 两题，记住', () => {
+test('勾「加促音」：片假名多 ハト、ハット 两题，记住', () => {
   const page = loadPage({ saved: { script: 'kata' } });
   const box = page.one('#opt-sokuon');
   box.checked = true;

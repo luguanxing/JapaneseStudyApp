@@ -4,7 +4,7 @@
 //     外壳已经按刘海、底部横条留了上下白，首页的 main 自己就不再留一遍。
 //   gojuon.html（五十音页）放在旁边，原样，只把 Google 字体的链接改成普通的（网页版不让跑写在标签上的 onload），
 //     再打开 VOICE_PACKS：设置里的 AI 声音用打包的。
-//   AI 声音（audio/voices/<声音>/ 里一个假名一个 mp3）：网页版一个链接最多放 511 个文件，五种声音 505 个放不下，
+//   AI 声音（audio/voices/<声音>/ 里一个假名一个 mp3）：网页版一个链接最多放 511 个文件，五种声音 685 个放不下，
 //     每种声音打成一个 audio/voices/<声音>.js（每个文件的 base64，键是 App 里的文件路径）。
 //     设置里选声音时读的那一声「あ」（audio/voices/<声音>/3042.mp3）还是单独发。
 //   kana.js、strokes.js、themes.css、audio/kana/ 不用改，直接发。

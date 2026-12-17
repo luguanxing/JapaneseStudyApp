@@ -39,8 +39,8 @@ The app opens on a home screen with one icon per module. The gear at the top rig
   Chinese or English.
 - **App 图标 App Icon**（只在 iPhone App 里，是设置里的第三行）：右边显示现在用的图标，点进去换手机主屏幕上的 App 图标。一共 12 款，点一下就换，现在用的那款打勾。每换一次，iOS 都会弹一个框说图标已更改。<br>
   (iPhone app only, the third row in Settings) Shows the icon in use; tap it to change the app's icon on the home screen. There are 12 to choose from: tap one to switch, and the one in use is ticked. iOS shows a short notice each time.
-- **声音 Voice**：假名用哪个声音读，五十音里点格子、播放、详情、随机测试都跟着换。默认是 GENKI 原声，另外有五种 AI 声音：温和女声、标准男声、老年男声、动漫女声、小孩。选好马上读一声「あ」。AI 声音用 ElevenLabs 生成（[tools/make_voices.py](tools/make_voices.py)），每个假名都让 Gemini 不看答案听写过，听错的重新生成。例词还是系统语音。外来音和促音、长音的词还没录 AI 声音，暂时也用系统语音；选 GENKI 原声时，外来音里有 13 个是 GENKI 原声。<br>
-  Which voice reads the kana; tapping a cell, Play, the detail page and the quiz all follow it. The default is the GENKI recording, and there are five AI voices: gentle female, standard male, elderly male, anime girl and child. Picking one plays あ right away. The AI voices were made with ElevenLabs ([tools/make_voices.py](tools/make_voices.py)); every kana was checked by a blind Gemini transcription and remade if misheard. Example words still use the system voice. The foreign sounds and the double-consonant and long-vowel words have no AI recordings yet, so the system voice reads them for now; with the GENKI voice, 13 of the foreign sounds use the GENKI recording.
+- **声音 Voice**：假名用哪个声音读，五十音里点格子、播放、详情、随机测试都跟着换。默认是 GENKI 原声，另外有五种 AI 声音：温和女声、标准男声、老年男声、动漫女声、小孩。选好马上读一声「あ」。AI 声音用 ElevenLabs 生成（[tools/make_voices.py](tools/make_voices.py)），表上每一格都让 Gemini 不看答案听写过，听错的重新生成；听写听不出长短，所以促音、长音的词另外量过长短，不够长的也重新生成。选 GENKI 原声时，GENKI 没录过的 ヴ 和促音、长音的词用温和女声。例词还是系统语音。<br>
+  Which voice reads the kana; tapping a cell, Play, the detail page and the quiz all follow it. The default is the GENKI recording, and there are five AI voices: gentle female, standard male, elderly male, anime girl and child. Picking one plays あ right away. The AI voices were made with ElevenLabs ([tools/make_voices.py](tools/make_voices.py)); every cell was checked by a blind Gemini transcription and remade if misheard. A transcription can't hear length, so the double-consonant and long-vowel words were also timed and remade if too short. With the GENKI voice, ヴ and those words, which GENKI never recorded, use the gentle female voice. Example words still use the system voice.
 
 <p>
   <img src="docs/screenshots/home.png" width="540" alt="首页和设置 · Home and Settings">
@@ -106,6 +106,7 @@ python3 -m http.server 8000
 node --test --test-skip-pattern '的音频都在'   # 没有 audio/ 时，跳过检查录音的几项
 node --test                                   # 有 audio/ 时跑全部
 python3 tests/ios_test.py                     # 打一个 IPA，检查里面的内容（需要 audio/）
+python3 tests/make_voices_test.py             # 生成 AI 声音的工具里不联网的几步（需要 numpy、scipy）
 python3 tests/smoke_test.py                   # 用 WebKit 把页面点一遍（需要 pip install playwright && playwright install webkit）
 ```
 

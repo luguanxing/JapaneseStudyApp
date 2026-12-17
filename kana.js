@@ -118,7 +118,7 @@
         ['かこ kako 过去/the past', 'かっこ ka**kk**o 括号/brackets'],
       ],
       kata: [
-        ['バグ bagu 程序错误/software bug', 'バッグ ba**gg**u 包/bag'],
+        ['ハト hato 鸽子/pigeon', 'ハット ha**tt**o 帽子/hat'],
       ],
       about: {
         hira: {
@@ -128,8 +128,8 @@
             + 'A double n is written ん plus a kana from the な row, not with っ (こんな, konna).',
         },
         kata: {
-          zh: 'ッ（小写的 ツ）是促音：停一拍，再发后面的辅音，如 バッグ（baggu）。',
-          en: 'ッ (a small ツ) doubles the next consonant: pause for one beat, then say it: バッグ (baggu).',
+          zh: 'ッ（小写的 ツ）是促音：停一拍，再发后面的辅音，如 ハット（hatto）。',
+          en: 'ッ (a small ツ) doubles the next consonant: pause for one beat, then say it: ハット (hatto).',
         },
       },
     },

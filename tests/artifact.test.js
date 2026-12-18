@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const vm = require('node:vm');
 const { buildArtifact, localFiles } = require('../tools/make_artifact.js');
 
 const APP = path.join(__dirname, '..');
@@ -64,13 +65,12 @@ function tempApp(files) {
   return dir;
 }
 
-test('只在本地的功能（local/）：网页、脚本、音频都发布，网页里的 Google 字体换成普通链接；工具、测试、说明文档不发', () => {
+test('只在本地的功能（local/）：网页、脚本都发布，网页里的 Google 字体换成普通链接；工具、测试、说明文档不发', () => {
   const font = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&display=swap"';
   const dir = tempApp({
     'local/apps.js': 'window.LOCAL_APPS = [];',
     'local/book.html': `${font} media="print" onload="this.media='all'">\n<p>本</p>`,
     'local/book/ch1.js': 'x',
-    'local/book/audio/3042.mp3': 'mp3',
     'local/book/tools/make.py': 'py',
     'local/book/design.md': 'md',
     'local/tests/book.test.js': 't',
@@ -79,10 +79,36 @@ test('只在本地的功能（local/）：网页、脚本、音频都发布，�
   });
   try {
     const files = localFiles(dir);
-    assert.deepEqual(Object.keys(files).sort(), ['local/apps.js', 'local/book.html', 'local/book/audio/3042.mp3', 'local/book/ch1.js']);
-    assert.equal(String(files['local/book.html']), `${font}>\n<p>本</p>`);
+    assert.deepEqual(Object.keys(files).sort(), ['local/apps.js', 'local/book.html', 'local/book/ch1.js']);
+    assert.equal(String(files['local/book.html']), `${font}>\n<p>本</p>`); // 没有录音包：网页不加东西
     assert.doesNotMatch(String(files['local/book.html']), INLINE_HANDLER);
-    assert.deepEqual(files['local/book/audio/3042.mp3'], Buffer.from('mp3'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('本地录音打包（网页版一个链接最多 511 个文件）：叫 audio 的文件夹里直接放的 mp3 合成一个 pack.js，键是相对 local/ 的路径；子文件夹里的照旧一个个发；网页里 defer 载它', () => {
+  const dir = tempApp({
+    'local/book.html': '<head>\n<title>本</title>\n</head>\n<body></body>',
+    'local/book/audio/3042.mp3': 'mp3',
+    'local/book/audio/3044.mp3': 'mp3-2',
+    'local/book/audio/sub/K01.mp3': 'track',
+    'local/book/audio/list.json': '[]',
+  });
+  try {
+    const files = localFiles(dir);
+    assert.deepEqual(Object.keys(files).sort(), ['local/book.html', 'local/book/audio/list.json', 'local/book/audio/pack.js', 'local/book/audio/sub/K01.mp3']);
+    const sandbox = { window: {} };
+    vm.runInNewContext(String(files['local/book/audio/pack.js']), sandbox);
+    assert.deepEqual(JSON.parse(JSON.stringify(sandbox.window.LOCAL_AUDIO)), { // vm 里造的对象：转一下再比
+      'book/audio/3042.mp3': Buffer.from('mp3').toString('base64'),
+      'book/audio/3044.mp3': Buffer.from('mp3-2').toString('base64'),
+    });
+    assert.equal(String(files['local/book.html']), '<head>\n<title>本</title>\n<script defer src="book/audio/pack.js"></script>\n</head>\n<body></body>');
+    // 已经有别的包（先载的）：合进去，不覆盖
+    const both = { window: { LOCAL_AUDIO: { 'x/audio/a.mp3': 'QQ==' } } };
+    vm.runInNewContext(String(files['local/book/audio/pack.js']), both);
+    assert.equal(Object.keys(both.window.LOCAL_AUDIO).length, 3);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

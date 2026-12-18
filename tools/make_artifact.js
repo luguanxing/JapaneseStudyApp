@@ -9,6 +9,8 @@
 //     设置里选声音时读的那一声「あ」（audio/voices/<声音>/3042.mp3）还是单独发。
 //   kana.js、strokes.js、themes.css、audio/kana/ 不用改，直接发。
 //   只在本地用的功能（local/，不上传 GitHub）：网页、脚本、音频都发，网页里的 Google 字体和五十音页一样换成普通链接；
+//     叫 audio 的文件夹里直接放的 mp3（一个词一个，有几百个）不一个个发，合成一个 <那个文件夹>/pack.js
+//     （window.LOCAL_AUDIO['<相对 local/ 的路径>'] = base64），local 里的网页 defer 载它，播放器先查包；子文件夹里的整段录音照旧单独发。
 //     工具（tools/）、测试（tests/）、*.py、*.md 不发。
 // 用法（在 app 目录下）：node tools/make_artifact.js   → 写到 build/artifact/（build/ 不进 git）
 const fs = require('node:fs');
@@ -54,12 +56,24 @@ function localFiles(appDir) {
       if (name.startsWith('.')) continue;
       if (fs.statSync(full).isDirectory()) {
         if (!LOCAL_SKIP_DIRS.has(name)) walk(sub);
+      } else if (name.endsWith('.mp3') && path.posix.basename(rel) === 'audio') {
+        (packs[`${rel}/pack.js`] ||= {})[sub.slice('local/'.length)] = fs.readFileSync(full).toString('base64');
       } else if (!/\.(py|md)$/.test(name)) {
         files[sub] = name.endsWith('.html') ? plainFontLink(fs.readFileSync(full, 'utf8')) : fs.readFileSync(full);
       }
     }
   };
+  const packs = {}; // 'local/…/audio/pack.js' → { '…/audio/<名字>.mp3': base64 }
   if (fs.existsSync(path.join(appDir, 'local'))) walk('local');
+  const packList = Object.keys(packs).sort();
+  for (const pack of packList) {
+    files[pack] = `(window.LOCAL_AUDIO = window.LOCAL_AUDIO || {}, Object.assign(window.LOCAL_AUDIO, ${JSON.stringify(packs[pack])}));\n`;
+  }
+  // local 里的网页：在 </head> 前载每一个包（defer：页面先画出来，包在后台下载；没下完时播放器照旧找文件、找不到就用系统语音）
+  for (const name of Object.keys(files).filter(n => n.endsWith('.html') && packList.length)) {
+    const tags = packList.map(pack => `<script defer src="${path.posix.relative(path.posix.dirname(name), pack)}"></script>\n`).join('');
+    files[name] = files[name].includes('</head>') ? files[name].replace('</head>', `${tags}</head>`) : tags + files[name];
+  }
   return files;
 }
 
